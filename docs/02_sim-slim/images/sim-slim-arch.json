@@ -1,5 +1,5 @@
 {
-  "title": "qakit --slim 구현 아키텍처 변경 (2단계, 1fd21d5)",
+  "title": "qakit --slim 구현 아키텍처 변경 (3단계, f0db3b8)",
   "plan": false,
   "layers": [
     {
@@ -200,7 +200,32 @@
     },
     {
       "name": "문서 · 스킬",
-      "boxes": []
+      "boxes": [
+        {
+          "id": "cmds",
+          "kind": "mod",
+          "name": "docs/commands.md",
+          "lines": [
+            "하고 싶은 것별 한 줄 · 전역 옵션 --slim"
+          ]
+        },
+        {
+          "id": "cli",
+          "kind": "mod",
+          "name": "skills/qa-kit/references/cli.md",
+          "lines": [
+            "전역 옵션 --slim 상세"
+          ]
+        },
+        {
+          "id": "skill",
+          "kind": "mod",
+          "name": "skills/qa-kit/SKILL.md",
+          "lines": [
+            "AI가 --slim을 쓰는 때 · 로그인 먼저 묻기"
+          ]
+        }
+      ]
     },
     {
       "name": "실행기",

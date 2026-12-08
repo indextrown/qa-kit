@@ -74,7 +74,7 @@ li.task.done{color:var(--gp-muted)}
 <header>
 <div class="eyebrow">ios-qa-kit (qakit CLI) · 02_sim-slim</div>
 <h1>qakit 슬림 시뮬레이터 옵션 (<code>--slim</code>)</h1>
-<ul class="meta"><li>프로젝트: ios-qa-kit (qakit CLI)</li><li>브랜치: <code>feature/sim-slim</code> (develop <code>fe914ac</code>에서 땀)</li><li>상태: 구현 중 (단계 2/4, <code>1fd21d5</code>, 2026-12-08)</li><li>작성일: 2026-12-08</li><li>출처: 사용자 요청(2026-12-08) "명령실행할 떄 옵션으로 명령 추가시 slim slim인가 그걸로 시뮬레이터에서 필요없는 프로세스 죽일수있고 안쓰면 기본적인 시뮬레이터쓰게하고싶어", "simslim 먼저 파이썬에 넣는 스펙으로 고쳐줘 기존 기획은 유지하고, 새로 기획 만들어줘"</li><li>같은 내용: <code>tech-spec.html</code> · <a href="https://claude.ai/artifact/D9UR7BcgggP9bo8CKCyPzZ">아티팩트</a></li></ul>
+<ul class="meta"><li>프로젝트: ios-qa-kit (qakit CLI)</li><li>브랜치: <code>feature/sim-slim</code> (develop <code>fe914ac</code>에서 땀)</li><li>상태: 구현 중 (단계 3/4, <code>f0db3b8</code>, 2026-12-08)</li><li>작성일: 2026-12-08</li><li>출처: 사용자 요청(2026-12-08) "명령실행할 떄 옵션으로 명령 추가시 slim slim인가 그걸로 시뮬레이터에서 필요없는 프로세스 죽일수있고 안쓰면 기본적인 시뮬레이터쓰게하고싶어", "simslim 먼저 파이썬에 넣는 스펙으로 고쳐줘 기존 기획은 유지하고, 새로 기획 만들어줘"</li><li>같은 내용: <code>tech-spec.html</code> · <a href="https://claude.ai/artifact/D9UR7BcgggP9bo8CKCyPzZ">아티팩트</a></li></ul>
 <p class="lede">지금 파이썬 qakit에 전역 옵션 <code>--slim</code>을 더해요. 이 옵션을 주면 SimSlim으로 백그라운드 서비스를 끈 슬림 전용 시뮬레이터에서 실행하고, 주지 않으면 지금처럼 기본 시뮬레이터를 써요.</p>
 
 <nav class="toc"><a href="#overview">한눈에 보기</a><a href="#s2">요약</a><a href="#s3">개념 정리</a><a href="#s4">요구사항과 동작</a><a href="#s5">구현 설계</a><a href="#s6">결정과 질문</a><a href="#s7">개발 체크리스트</a><a href="#s8">근거 1. 이 저장소 코드 (fe914ac, 2026-12-08)</a><a href="#s9">근거 2. 웹 (2026-12-08)</a><a href="#s10">진행과 이력</a></nav>
@@ -291,7 +291,7 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 <p>대상: <code>docs/commands.md</code>, <code>skills/qa-kit/references/cli.md</code>, <code>skills/qa-kit/SKILL.md</code></p>
 <p>건드리지 않을 것: <code>lib/</code>, <code>tests/</code>, <code>docs/01_rust-port/</code></p>
 <p>완료 조건: <code>grep -q -e '--slim' docs/commands.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/references/cli.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/SKILL.md &amp;&amp; grep -q 'brew install mobai-app/tap/simslim' docs/commands.md</code> 종료 코드 0</p>
-<ul class="tasks"><li class="task"><input type="checkbox" disabled> 검사 먼저: 완료 조건 명령을 돌려 종료 코드 1을 봐요.</li><li class="task"><input type="checkbox" disabled> <code>docs/commands.md</code> 전역 옵션 표에 <code>--slim</code>과 설치 명령, 첫 실행에 앱 설치와 로그인이 다시 필요하다는 안내를 더해요.</li><li class="task"><input type="checkbox" disabled> <code>skills/qa-kit/references/cli.md</code>와 <code>SKILL.md</code>에 AI가 언제 <code>--slim</code>을 쓰는지(메모리를 아낄 때, 푸시 · 유니버설 링크 시나리오에는 쓰지 않기)를 적어요.</li></ul>
+<ul class="tasks"><li class="task done"><input type="checkbox" disabled checked> 검사 먼저: 완료 조건 명령을 돌려 종료 코드 1을 봐요. — 확인: 실패 <code>grep -q -e '--slim' docs/commands.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/references/cli.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/SKILL.md &amp;&amp; grep -q 'brew install mobai-app/tap/simslim' docs/commands.md</code> 종료 코드 1 → 통과 종료 코드 0 (<code>f0db3b8</code>)</li><li class="task done"><input type="checkbox" disabled checked> <code>docs/commands.md</code> 전역 옵션 표에 <code>--slim</code>과 설치 명령, 첫 실행에 앱 설치와 로그인이 다시 필요하다는 안내를 더해요. — 확인: <code>grep -q -e '--slim' docs/commands.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/references/cli.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/SKILL.md &amp;&amp; grep -q 'brew install mobai-app/tap/simslim' docs/commands.md</code> 종료 코드 0, 하고 싶은 것별 표에도 한 줄 더함 (<code>f0db3b8</code>)</li><li class="task done"><input type="checkbox" disabled checked> <code>skills/qa-kit/references/cli.md</code>와 <code>SKILL.md</code>에 AI가 언제 <code>--slim</code>을 쓰는지(메모리를 아낄 때, 푸시 · 유니버설 링크 시나리오에는 쓰지 않기)를 적어요. — 확인: <code>grep -q -e '--slim' docs/commands.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/references/cli.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/SKILL.md &amp;&amp; grep -q 'brew install mobai-app/tap/simslim' docs/commands.md</code> 종료 코드 0, <code>python3 -m unittest discover -s tests</code> 종료 코드 0(127개) (<code>f0db3b8</code>)</li></ul>
 <h3>4. 실제 맥에서 통합 확인 (R1, R2, R3, R4)</h3>
 <p>대상: 코드 변경 없음. 이 맥의 Homebrew와 시뮬레이터</p>
 <p>건드리지 않을 것: 저장소 파일 전부, 기본 시뮬레이터의 앱 데이터</p>
@@ -317,9 +317,9 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 <section id="s10"><h2>진행과 이력</h2>
 <details>
 <summary>구현 기록과 버전 이력 보기</summary>
-<h3>구현 기록 (<code>1fd21d5</code>, 2026-12-08)</h3>
-<p>기준 커밋은 <code>fe914ac</code>예요. 2단계까지의 diff예요.</p>
-<figure><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" class="arch-svg" viewBox="0 0 980 1189" role="img" aria-label="qakit --slim 구현 아키텍처 변경 (2단계, 1fd21d5)" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif">
+<h3>구현 기록 (<code>f0db3b8</code>, 2026-12-08)</h3>
+<p>기준 커밋은 <code>fe914ac</code>예요. 3단계까지의 diff예요.</p>
+<figure><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" class="arch-svg" viewBox="0 0 980 1295" role="img" aria-label="qakit --slim 구현 아키텍처 변경 (3단계, f0db3b8)" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif">
 <style>
 svg.arch-svg{--a-bg:#ffffff;--a-band:#f1f4f7;--a-fg:#1b2430;--a-muted:#5d6b78;--a-add:#1f9d55;--a-add-bg:#e8f6ee;--a-mod:#d9730d;--a-mod-bg:#fdf0e3;--a-del:#d93636;--a-del-bg:#fdecec;--a-same:#8a96a3;--a-box:#ffffff}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) svg.arch-svg,svg.arch-svg:root{--a-bg:#12171d;--a-band:#1b232c;--a-fg:#e4e9ee;--a-muted:#98a6b3;--a-add:#4cc38a;--a-add-bg:#15302a;--a-mod:#f0a050;--a-mod-bg:#33261a;--a-del:#f07070;--a-del-bg:#3a1d1f;--a-same:#7d8995;--a-box:#151c23}}
@@ -331,7 +331,7 @@ svg.arch-svg .del{fill:var(--a-del-bg);stroke:var(--a-del);stroke-width:1.8;stro
 svg.arch-svg .s-add{fill:var(--a-add)}svg.arch-svg .s-mod{fill:var(--a-mod)}svg.arch-svg .s-del{fill:var(--a-del)}svg.arch-svg .ar{fill:none;stroke:var(--a-muted);stroke-width:1.4}svg.arch-svg .ah{fill:var(--a-muted)}svg.arch-svg .al{font-size:10.5px;fill:var(--a-muted)}svg.arch-svg .alb{fill:var(--a-band);opacity:.92}
 </style>
 <defs><marker id="g6-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
-<rect class="bg" x="0" y="0" width="980" height="1189"/>
+<rect class="bg" x="0" y="0" width="980" height="1295"/>
 <rect class="band" x="6" y="10" width="968" height="56" rx="8"/>
 <text class="lay" x="18" y="34">맥 앱</text>
 <text class="sub" x="18" y="50">App/Sources</text>
@@ -357,13 +357,12 @@ svg.arch-svg .s-add{fill:var(--a-add)}svg.arch-svg .s-mod{fill:var(--a-mod)}svg.
 <rect class="band" x="6" y="936" width="968" height="81" rx="8"/>
 <text class="lay" x="18" y="960">테스트</text>
 <text class="sub" x="18" y="976">tests</text>
-<rect class="band" x="6" y="1025" width="968" height="56" rx="8"/>
+<rect class="band" x="6" y="1025" width="968" height="162" rx="8"/>
 <text class="lay" x="18" y="1049">문서 · 스킬</text>
-<text class="l" x="225" y="1051">바뀌지 않음</text>
-<rect class="band" x="6" y="1089" width="968" height="56" rx="8"/>
-<text class="lay" x="18" y="1113">실행기</text>
-<text class="sub" x="18" y="1129">ScenarioRunner · AutoID</text>
-<text class="l" x="225" y="1115">바뀌지 않음</text>
+<rect class="band" x="6" y="1195" width="968" height="56" rx="8"/>
+<text class="lay" x="18" y="1219">실행기</text>
+<text class="sub" x="18" y="1235">ScenarioRunner · AutoID</text>
+<text class="l" x="225" y="1221">바뀌지 않음</text>
 <path class="ar" d="M393,158 L400,194" marker-end="url(#g6-ah)"/>
 <path class="ar" d="M575,220.5 L603,229" marker-end="url(#g6-ah)"/>
 <path class="ar" d="M486,407.5 L514,416" marker-end="url(#g6-ah)"/>
@@ -429,20 +428,29 @@ svg.arch-svg .s-add{fill:var(--a-add)}svg.arch-svg .s-mod{fill:var(--a-mod)}svg.
 <rect class="add" x="477" y="950" width="176" height="53" rx="6"/>
 <text class="t" x="489" y="970"><tspan class="s-add">+ </tspan>test_slim_ui.py</text>
 <text class="l" x="489" y="988">ui · MCP · doctor 13개</text>
+<rect class="mod" x="225" y="1039" width="273" height="53" rx="6"/>
+<text class="t" x="237" y="1059"><tspan class="s-mod">~ </tspan>docs/commands.md</text>
+<text class="l" x="237" y="1077">하고 싶은 것별 한 줄 · 전역 옵션 --slim</text>
+<rect class="mod" x="526" y="1039" width="273.48" height="53" rx="6"/>
+<text class="t" x="538" y="1059"><tspan class="s-mod">~ </tspan>skills/qa-kit/references/cli.md</text>
+<text class="l" x="538" y="1077">전역 옵션 --slim 상세</text>
+<rect class="mod" x="225" y="1120" width="280" height="53" rx="6"/>
+<text class="t" x="237" y="1140"><tspan class="s-mod">~ </tspan>skills/qa-kit/SKILL.md</text>
+<text class="l" x="237" y="1158">AI가 --slim을 쓰는 때 · 로그인 먼저 묻기</text>
 <rect class="alb" x="398.5" y="169" width="58.4" height="15" rx="3"/><text class="al" x="402.5" y="180">SLIM_ARG</text>
 <rect class="alb" x="476.65" y="368" width="46.7" height="13" rx="3"/><text class="al" x="480.65" y="379">없을 때</text>
 <rect class="alb" x="188.4" y="644.75" width="20.6" height="15" rx="3"/><text class="al" x="192.4" y="655.75">on</text>
 <rect class="alb" x="167.4" y="498.25" width="29.6" height="15" rx="3"/><text class="al" x="171.4" y="509.25">시작</text>
-<text class="lay" x="18" y="1175">범례</text>
-<rect class="add" x="82" y="1163" width="18" height="14" rx="3"/>
-<text class="l" x="106" y="1175">+ 추가</text>
-<rect class="mod" x="166" y="1163" width="18" height="14" rx="3"/>
-<text class="l" x="190" y="1175">~ 변경</text>
-<rect class="del" x="250" y="1163" width="18" height="14" rx="3"/>
-<text class="l" x="274" y="1175">- 삭제</text>
-<rect class="same" x="334" y="1163" width="18" height="14" rx="3"/>
-<text class="l" x="358" y="1175">그대로 씀</text>
-<text class="l" x="435" y="1175">화살표: 부르는 방향 · 채택 · 주입</text>
+<text class="lay" x="18" y="1281">범례</text>
+<rect class="add" x="82" y="1269" width="18" height="14" rx="3"/>
+<text class="l" x="106" y="1281">+ 추가</text>
+<rect class="mod" x="166" y="1269" width="18" height="14" rx="3"/>
+<text class="l" x="190" y="1281">~ 변경</text>
+<rect class="del" x="250" y="1269" width="18" height="14" rx="3"/>
+<text class="l" x="274" y="1281">- 삭제</text>
+<rect class="same" x="334" y="1269" width="18" height="14" rx="3"/>
+<text class="l" x="358" y="1281">그대로 씀</text>
+<text class="l" x="435" y="1281">화살표: 부르는 방향 · 채택 · 주입</text>
 </svg></div><details class="text-fig"><summary>텍스트로 보기</summary><pre><code>
 맥 앱 App/Sources                     바뀌지 않음
 CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위 명령 뒤에서도 (SUPPRESS) · SLIM_ARG 대입
@@ -463,18 +471,20 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
                                       (그대로) xcrun simctl  list · create · rename · delete · boot
 테스트 tests                          + test_slim.py  가짜 simctl · simslim으로 17개
                                       + test_slim_ui.py  ui · MCP · doctor 13개
-문서 · 스킬                           바뀌지 않음
+문서 · 스킬                           ~ docs/commands.md  하고 싶은 것별 한 줄 · 전역 옵션 --slim
+                                      ~ skills/qa-kit/references/cli.md  전역 옵션 --slim 상세
+                                      ~ skills/qa-kit/SKILL.md  AI가 --slim을 쓰는 때 · 로그인 먼저 묻기
 실행기 ScenarioRunner · AutoID        바뀌지 않음
 
 흐름: main() → find_workspace(SLIM_ARG), find_workspace → use_slim_simulator, _ensure_booted → ensure_slim_simulator(없을 때), ensure_slim_simulator → simslim(on), cmd_ui → _ensure_booted(시작), cmd_doctor → doctor_simulator</code></pre></details></figure>
-<div class="table-wrap"><table><thead><tr><th>레이어</th><th>추가</th><th>변경</th><th>삭제</th></tr></thead><tbody><tr><td>CLI 입구</td><td>—</td><td><code>lib/qakit/90_update_main.py</code></td><td>—</td></tr><tr><td>작업공간</td><td>—</td><td><code>lib/qakit/00_base.py</code></td><td>—</td></tr><tr><td>시뮬레이터</td><td>—</td><td><code>lib/qakit/10_device.py</code></td><td>—</td></tr><tr><td>서버 · AI</td><td>—</td><td><code>lib/qakit/86_ui_server.py</code>, <code>lib/qakit/85_mcp_ai.py</code></td><td>—</td></tr><tr><td>점검</td><td>—</td><td><code>lib/qakit/30_setup.py</code></td><td>—</td></tr><tr><td>테스트</td><td><code>tests/test_slim.py</code>, <code>tests/test_slim_ui.py</code></td><td>—</td><td>—</td></tr><tr><td>맥 앱 · 문서 · 스킬 · 실행기</td><td>바뀌지 않음</td><td>바뀌지 않음</td><td>바뀌지 않음</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>레이어</th><th>추가</th><th>변경</th><th>삭제</th></tr></thead><tbody><tr><td>CLI 입구</td><td>—</td><td><code>lib/qakit/90_update_main.py</code></td><td>—</td></tr><tr><td>작업공간</td><td>—</td><td><code>lib/qakit/00_base.py</code></td><td>—</td></tr><tr><td>시뮬레이터</td><td>—</td><td><code>lib/qakit/10_device.py</code></td><td>—</td></tr><tr><td>서버 · AI</td><td>—</td><td><code>lib/qakit/86_ui_server.py</code>, <code>lib/qakit/85_mcp_ai.py</code></td><td>—</td></tr><tr><td>점검</td><td>—</td><td><code>lib/qakit/30_setup.py</code></td><td>—</td></tr><tr><td>테스트</td><td><code>tests/test_slim.py</code>, <code>tests/test_slim_ui.py</code></td><td>—</td><td>—</td></tr><tr><td>문서 · 스킬</td><td>—</td><td><code>docs/commands.md</code>, <code>skills/qa-kit/references/cli.md</code>, <code>skills/qa-kit/SKILL.md</code></td><td>—</td></tr><tr><td>맥 앱 · 실행기</td><td>바뀌지 않음</td><td>바뀌지 않음</td><td>바뀌지 않음</td></tr></tbody></table></div>
 <p>계획 밖 변경 (커밋 전, 추적하지 않는 파일):</p>
 <div class="table-wrap"><table><thead><tr><th>파일</th><th>이유</th><th>결정 번호</th></tr></thead><tbody><tr><td><code>docs/01_rust-port/tech-spec.md</code> · <code>docs/01_rust-port/tech-spec.html</code> · <code>docs/01_rust-port/images/overview-1.svg</code> · <code>docs/01_rust-port/images/overview-2.svg</code> · <code>docs/01_rust-port/images/overview-3.svg</code> · <code>docs/01_rust-port/images/overview-4.svg</code> · <code>docs/01_rust-port/images/rust-port-arch-plan.json</code> · <code>docs/01_rust-port/images/rust-port-arch-plan.svg</code> · <code>docs/01_rust-port/images/wide-before-after.json</code> · <code>docs/01_rust-port/images/wide-before-after.svg</code> · <code>docs/01_rust-port/images/wide-stages.json</code> · <code>docs/01_rust-port/images/wide-stages.svg</code></td><td>Rust 이식 기획 폴더예요. <code>feature/rust-port</code>에서 만든 뒤 커밋하지 않은 채 작업 트리에 남아 있어서 이 브랜치에는 커밋하지 않아요</td><td>D-6</td></tr></tbody></table></div>
-<ul><li>바꾸지 않고 쓴 것: <code>simulator_udid</code>, <code>sim_lock</code>, <code>fail()</code>, <code>run()</code>, <code>ui_server_for</code>(작업공간 바꾸기)예요.</li><li>연동한 것: <code>xcrun simctl</code>(list · create · rename · delete · boot)과 <code>simslim on</code>이에요. 실제 <code>simslim</code>은 아직 이 맥에 설치하지 않아서 테스트는 가짜 명령으로 돌렸어요.</li><li>검증: <code>python3 -m unittest discover -s tests -p 'test_slim.py' -v</code> 종료 코드 0(17개), <code>python3 -m unittest discover -s tests -p 'test_slim_ui.py' -v</code> 종료 코드 0(13개), <code>python3 -m unittest discover -s tests</code> 종료 코드 0(127개, Python 3.9.6)이에요. 실제 iOS 작업공간의 <code>bin/qakit doctor --slim</code>은 SimSlim이 없어서 종료 코드 1이에요.</li><li>안과 달라진 점: 이름 바꾸기를 <code>find_workspace</code> 안이 아니라 새 함수 <code>use_slim_simulator</code>로 뺐어요. 작업공간끼리 슬림 시뮬레이터를 같이 쓰는 경우를 D-12로 정했어요. 하위 명령 인자는 <code>qakit_child_args</code>, doctor 시뮬레이터 줄은 <code>doctor_simulator</code>로 빼서 테스트했고, 기존 <code>--build</code> 인자 세 곳도 이 함수를 써요. ui 시작 부분은 D-13대로 4단계에서 봐요.</li></ul>
+<ul><li>바꾸지 않고 쓴 것: <code>simulator_udid</code>, <code>sim_lock</code>, <code>fail()</code>, <code>run()</code>, <code>ui_server_for</code>(작업공간 바꾸기)예요.</li><li>연동한 것: <code>xcrun simctl</code>(list · create · rename · delete · boot)과 <code>simslim on</code>이에요. 실제 <code>simslim</code>은 아직 이 맥에 설치하지 않아서 테스트는 가짜 명령으로 돌렸어요.</li><li>검증: <code>python3 -m unittest discover -s tests -p 'test_slim.py' -v</code> 종료 코드 0(17개), <code>python3 -m unittest discover -s tests -p 'test_slim_ui.py' -v</code> 종료 코드 0(13개), <code>python3 -m unittest discover -s tests</code> 종료 코드 0(127개, Python 3.9.6)이에요. 실제 iOS 작업공간의 <code>bin/qakit doctor --slim</code>은 SimSlim이 없어서 종료 코드 1이에요. 문서 완료 조건 <code>grep -q -e '--slim' docs/commands.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/references/cli.md &amp;&amp; grep -q -e '--slim' skills/qa-kit/SKILL.md &amp;&amp; grep -q 'brew install mobai-app/tap/simslim' docs/commands.md</code>은 종료 코드 0이에요.</li><li>안과 달라진 점: 이름 바꾸기를 <code>find_workspace</code> 안이 아니라 새 함수 <code>use_slim_simulator</code>로 뺐어요. 작업공간끼리 슬림 시뮬레이터를 같이 쓰는 경우를 D-12로 정했어요. 하위 명령 인자는 <code>qakit_child_args</code>, doctor 시뮬레이터 줄은 <code>doctor_simulator</code>로 빼서 테스트했고, 기존 <code>--build</code> 인자 세 곳도 이 함수를 써요. ui 시작 부분은 D-13대로 4단계에서 봐요.</li></ul>
 <h3>진행 기록</h3>
-<ul><li>2026-12-08: Rust 이식 스펙을 쓰던 중 사용자가 SimSlim을 먼저 파이썬 qakit에 넣는 별도 기획을 요청했어요. 저장소 코드는 메인이 직접 읽었고, 웹은 web-fetch로 README와 pkg.go.dev를 읽었어요. 다른 앱 조사는 기준 앱이 없어서 띄우지 않았어요.</li><li>2026-12-08: 작은 기능이라 계획은 메인이 세웠어요. Rust 이식 스펙의 SimSlim 질문 세 개에 사용자가 고른 답을 D-1 · D-2 · D-3으로 옮겼어요.</li><li>2026-12-08: 검토: 어긋남 7건 중 7건 반영(판정: 어긋남 7 · 애매 12 · 대조 못 함 3). 애매 중 <code>--device</code> 확인 순서, 만들다 끊긴 경우, 만든 뒤 상태 다시 읽기, 런타임 차이 안내, udid로 적은 시뮬레이터, 작업공간을 안 쓰는 명령, 테스트끼리 영향, ui 시작 때 부팅을 반영했어요.</li><li>2026-12-08: 사용자가 구현을 승인했어요(1단계부터, 단계마다 커밋). develop <code>fe914ac</code>에서 <code>feature/sim-slim</code>을 땄어요.</li><li>2026-12-08: 1단계를 끝냈어요(<code>99bd3e5</code>). Q1은 답이 오기 전이라 추천안대로 <code>simslim on</code>에 범주 옵션을 붙이지 않았어요.</li><li>2026-12-08: 2단계를 끝냈어요(<code>1fd21d5</code>).</li></ul>
+<ul><li>2026-12-08: Rust 이식 스펙을 쓰던 중 사용자가 SimSlim을 먼저 파이썬 qakit에 넣는 별도 기획을 요청했어요. 저장소 코드는 메인이 직접 읽었고, 웹은 web-fetch로 README와 pkg.go.dev를 읽었어요. 다른 앱 조사는 기준 앱이 없어서 띄우지 않았어요.</li><li>2026-12-08: 작은 기능이라 계획은 메인이 세웠어요. Rust 이식 스펙의 SimSlim 질문 세 개에 사용자가 고른 답을 D-1 · D-2 · D-3으로 옮겼어요.</li><li>2026-12-08: 검토: 어긋남 7건 중 7건 반영(판정: 어긋남 7 · 애매 12 · 대조 못 함 3). 애매 중 <code>--device</code> 확인 순서, 만들다 끊긴 경우, 만든 뒤 상태 다시 읽기, 런타임 차이 안내, udid로 적은 시뮬레이터, 작업공간을 안 쓰는 명령, 테스트끼리 영향, ui 시작 때 부팅을 반영했어요.</li><li>2026-12-08: 사용자가 구현을 승인했어요(1단계부터, 단계마다 커밋). develop <code>fe914ac</code>에서 <code>feature/sim-slim</code>을 땄어요.</li><li>2026-12-08: 1단계를 끝냈어요(<code>99bd3e5</code>). Q1은 답이 오기 전이라 추천안대로 <code>simslim on</code>에 범주 옵션을 붙이지 않았어요.</li><li>2026-12-08: 2단계를 끝냈어요(<code>1fd21d5</code>).</li><li>2026-12-08: 3단계를 끝냈어요(<code>f0db3b8</code>).</li></ul>
 <h3>버전 히스토리</h3>
-<div class="table-wrap"><table><thead><tr><th>날짜</th><th>내용</th></tr></thead><tbody><tr><td>2026-12-08</td><td>처음 작성(기획)</td></tr><tr><td>2026-12-08</td><td>1단계 구현 반영, D-12 추가</td></tr><tr><td>2026-12-08</td><td>2단계 구현 반영, D-13 추가, 4단계에 ui 확인 항목 추가</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>날짜</th><th>내용</th></tr></thead><tbody><tr><td>2026-12-08</td><td>처음 작성(기획)</td></tr><tr><td>2026-12-08</td><td>1단계 구현 반영, D-12 추가</td></tr><tr><td>2026-12-08</td><td>2단계 구현 반영, D-13 추가, 4단계에 ui 확인 항목 추가</td></tr><tr><td>2026-12-08</td><td>3단계 문서 · 스킬 안내 반영</td></tr></tbody></table></div>
 </details>
 </section>
 </main>
