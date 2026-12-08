@@ -330,6 +330,34 @@ def cmd_doctor_system(args):
     ok("필수 도구 모두 있음 (AI·안드로이드는 쓸 때만)")
 
 
+def doctor_simulator(ws, check, slow, timeout):
+    """doctor의 시뮬레이터 줄 → 쓸 시뮬레이터 udid (없으면 None).
+    --slim이면 SimSlim 설치와 슬림 시뮬레이터 상태 — 아직 없으면 알리기만 하고(첫 --slim 실행 때 만듦),
+    기본 시뮬레이터와 런타임이 다르면(새 iOS를 깐 뒤) 지우고 다시 만들라고 안내한다."""
+    try:
+        if not ws.slim:
+            udid, state = simulator_udid(ws.simulator, timeout=timeout)
+            check(udid, f"시뮬레이터: {ws.simulator} ({state})", f"시뮬레이터 '{ws.simulator}' 없음",
+                  "xcrun simctl list devices available")
+            return udid
+        check(shutil.which("simslim"), "SimSlim 설치됨 (--slim)", "SimSlim 없음 (--slim에 필요)", SIMSLIM_INSTALL)
+        stock = simulator_info(ws.stock_simulator, timeout=timeout)
+        check(stock, f"기본 시뮬레이터: {stock['name']} ({stock['runtime'].split('.')[-1]})" if stock else "",
+              f"기본 시뮬레이터 '{ws.stock_simulator}' 없음", "xcrun simctl list devices available")
+        slim = simulator_info(ws.simulator, timeout=timeout)
+        if not slim:
+            info(f"ℹ️  슬림 시뮬레이터 '{ws.simulator}'는 아직 없습니다 — 첫 --slim 실행 때 만들어요")
+            return None
+        check(True, f"슬림 시뮬레이터: {ws.simulator} ({slim['state']}, {slim['runtime'].split('.')[-1]})", "")
+        if stock and stock["runtime"] != slim["runtime"]:
+            warn(f"슬림 시뮬레이터 런타임({slim['runtime'].split('.')[-1]})이 기본 시뮬레이터({stock['runtime'].split('.')[-1]})와 다릅니다"
+                 f"\n   → xcrun simctl delete {slim['udid']} 뒤 다시 --slim으로 실행하면 새 런타임으로 만듭니다")
+        return slim["udid"]
+    except subprocess.TimeoutExpired:
+        slow("시뮬레이터", "xcrun simctl list")
+        return None
+
+
 def cmd_doctor(args):
     if getattr(args, "system", False) or getattr(args, "json", False):
         return cmd_doctor_system(args)
@@ -365,13 +393,7 @@ def cmd_doctor(args):
     check(bool(ws.scheme), f"scheme: {ws.scheme}", "app.scheme 비어 있음")
     check(ws.bundle_id and "TODO" not in ws.bundle_id, f"bundleId: {ws.bundle_id}", "app.bundleId 비어 있음")
 
-    try:
-        udid, state = simulator_udid(ws.simulator, timeout=timeout)
-        check(udid, f"시뮬레이터: {ws.simulator} ({state})", f"시뮬레이터 '{ws.simulator}' 없음",
-              "xcrun simctl list devices available")
-    except subprocess.TimeoutExpired:
-        udid = None
-        slow("시뮬레이터", "xcrun simctl list")
+    udid = doctor_simulator(ws, check, slow, timeout)
     if udid:
         try:
             check(app_installed(udid, ws.bundle_id, timeout=timeout), "대상 앱 설치됨", "대상 앱이 시뮬레이터에 없음",
