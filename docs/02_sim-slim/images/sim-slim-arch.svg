@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="arch-svg" viewBox="0 0 980 960" role="img" aria-label="qakit --slim 구현 아키텍처 변경 (1단계, 99bd3e5)" font-family="-apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif">
+<style>
+svg.arch-svg{--a-bg:#ffffff;--a-band:#f1f4f7;--a-fg:#1b2430;--a-muted:#5d6b78;--a-add:#1f9d55;--a-add-bg:#e8f6ee;--a-mod:#d9730d;--a-mod-bg:#fdf0e3;--a-del:#d93636;--a-del-bg:#fdecec;--a-same:#8a96a3;--a-box:#ffffff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) svg.arch-svg,svg.arch-svg:root{--a-bg:#12171d;--a-band:#1b232c;--a-fg:#e4e9ee;--a-muted:#98a6b3;--a-add:#4cc38a;--a-add-bg:#15302a;--a-mod:#f0a050;--a-mod-bg:#33261a;--a-del:#f07070;--a-del-bg:#3a1d1f;--a-same:#7d8995;--a-box:#151c23}}
+:root[data-theme="dark"] svg.arch-svg{--a-bg:#12171d;--a-band:#1b232c;--a-fg:#e4e9ee;--a-muted:#98a6b3;--a-add:#4cc38a;--a-add-bg:#15302a;--a-mod:#f0a050;--a-mod-bg:#33261a;--a-del:#f07070;--a-del-bg:#3a1d1f;--a-same:#7d8995;--a-box:#151c23}
+svg.arch-svg .bg{fill:var(--a-bg)}svg.arch-svg .band{fill:var(--a-band)}svg.arch-svg .lay{font-size:12px;font-weight:700;fill:var(--a-fg)}svg.arch-svg .sub{font-size:11px;fill:var(--a-muted)}
+svg.arch-svg .t{font-size:12.5px;font-weight:700;fill:var(--a-fg)}svg.arch-svg .l{font-size:11.5px;fill:var(--a-muted)}svg.arch-svg .ld{font-size:11.5px;fill:var(--a-del);text-decoration:line-through}
+svg.arch-svg .add{fill:var(--a-add-bg);stroke:var(--a-add);stroke-width:1.8}svg.arch-svg .mod{fill:var(--a-mod-bg);stroke:var(--a-mod);stroke-width:1.8}
+svg.arch-svg .del{fill:var(--a-del-bg);stroke:var(--a-del);stroke-width:1.8;stroke-dasharray:6 4}svg.arch-svg .same{fill:var(--a-box);stroke:var(--a-same);stroke-width:1.2;stroke-dasharray:5 4}
+svg.arch-svg .s-add{fill:var(--a-add)}svg.arch-svg .s-mod{fill:var(--a-mod)}svg.arch-svg .s-del{fill:var(--a-del)}svg.arch-svg .ar{fill:none;stroke:var(--a-muted);stroke-width:1.4}svg.arch-svg .ah{fill:var(--a-muted)}svg.arch-svg .al{font-size:10.5px;fill:var(--a-muted)}svg.arch-svg .alb{fill:var(--a-band);opacity:.92}
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+<rect class="bg" x="0" y="0" width="980" height="960"/>
+<rect class="band" x="6" y="10" width="968" height="56" rx="8"/>
+<text class="lay" x="18" y="34">맥 앱</text>
+<text class="sub" x="18" y="50">App/Sources</text>
+<text class="l" x="281" y="36">바뀌지 않음</text>
+<rect class="band" x="6" y="74" width="968" height="98" rx="8"/>
+<text class="lay" x="18" y="98">CLI 입구</text>
+<text class="sub" x="18" y="114">lib/qakit/90_update_main.py</text>
+<rect class="band" x="6" y="180" width="968" height="179" rx="8"/>
+<text class="lay" x="18" y="204">작업공간</text>
+<text class="sub" x="18" y="220">lib/qakit/00_base.py</text>
+<rect class="band" x="6" y="367" width="968" height="179" rx="8"/>
+<text class="lay" x="18" y="391">시뮬레이터</text>
+<text class="sub" x="18" y="407">lib/qakit/10_device.py</text>
+<rect class="band" x="6" y="554" width="968" height="56" rx="8"/>
+<text class="lay" x="18" y="578">서버 · AI · 점검</text>
+<text class="sub" x="18" y="594">86_ui_server · 85_mcp_ai · 30_setup</text>
+<text class="l" x="281" y="580">바뀌지 않음</text>
+<rect class="band" x="6" y="618" width="968" height="81" rx="8"/>
+<text class="lay" x="18" y="642">바깥 도구</text>
+<text class="sub" x="18" y="658">Homebrew · Xcode</text>
+<rect class="band" x="6" y="707" width="968" height="81" rx="8"/>
+<text class="lay" x="18" y="731">테스트</text>
+<text class="sub" x="18" y="747">tests</text>
+<rect class="band" x="6" y="796" width="968" height="56" rx="8"/>
+<text class="lay" x="18" y="820">문서 · 스킬</text>
+<text class="l" x="281" y="822">바뀌지 않음</text>
+<rect class="band" x="6" y="860" width="968" height="56" rx="8"/>
+<text class="lay" x="18" y="884">실행기</text>
+<text class="sub" x="18" y="900">ScenarioRunner · AutoID</text>
+<text class="l" x="281" y="886">바뀌지 않음</text>
+<path class="ar" d="M449,158 L456,194" marker-end="url(#ah)"/>
+<path class="ar" d="M456,247 L457.5,275" marker-end="url(#ah)"/>
+<path class="ar" d="M542,407.5 L570,416" marker-end="url(#ah)"/>
+<path class="ar" d="M586,451 V460 H271 V658.5 H281" marker-end="url(#ah)"/>
+<rect class="mod" x="281" y="88" width="336" height="70" rx="6"/>
+<text class="t" x="293" y="108"><tspan class="s-mod">~ </tspan>main()</text>
+<text class="l" x="293" y="126">전역 옵션 --slim · 하위 명령 뒤에서도 (SUPPRESS)</text>
+<text class="l" x="293" y="143">SLIM_ARG 대입</text>
+<rect class="mod" x="281" y="194" width="350" height="53" rx="6"/>
+<text class="t" x="293" y="214"><tspan class="s-mod">~ </tspan>find_workspace</text>
+<text class="l" x="293" y="232">SLIM_ARG면 --device 처리 전에 use_slim_simulator</text>
+<rect class="add" x="281" y="275" width="353" height="70" rx="6"/>
+<text class="t" x="293" y="295"><tspan class="s-add">+ </tspan>use_slim_simulator</text>
+<text class="l" x="293" y="313">(기존 파일 안) 안드로이드 · --device면 멈춤</text>
+<text class="l" x="293" y="330">simulator → … (qakit slim) · state_name + -slim</text>
+<rect class="mod" x="662" y="275" width="178" height="53" rx="6"/>
+<text class="t" x="674" y="295"><tspan class="s-mod">~ </tspan>Workspace</text>
+<text class="l" x="674" y="313">slim · stock_simulator</text>
+<rect class="mod" x="281" y="381" width="261" height="53" rx="6"/>
+<text class="t" x="293" y="401"><tspan class="s-mod">~ </tspan>_ensure_booted</text>
+<text class="l" x="293" y="419">없고 slim이면 ensure_slim_simulator</text>
+<rect class="add" x="570" y="381" width="377" height="70" rx="6"/>
+<text class="t" x="582" y="401"><tspan class="s-add">+ </tspan>ensure_slim_simulator</text>
+<text class="l" x="582" y="419">(기존 파일 안) 임시 이름 create → simslim on → rename</text>
+<text class="l" x="582" y="436">실패하면 delete · -slim 설치 기록 지움 · 파일 잠금</text>
+<rect class="add" x="281" y="479" width="311.28000000000003" height="53" rx="6"/>
+<text class="t" x="293" y="499"><tspan class="s-add">+ </tspan>simulator_info · ios_runtime_version</text>
+<text class="l" x="293" y="517">(기존 파일 안) 기기 종류 · 런타임 · 18.5 비교</text>
+<rect class="same" x="620.28" y="479" width="150" height="53" rx="6"/>
+<text class="t" x="632.28" y="499">simulator_udid</text>
+<text class="l" x="632.28" y="517">이름으로 찾기 그대로</text>
+<rect class="same" x="281" y="632" width="263" height="53" rx="6"/>
+<text class="t" x="293" y="652">simslim</text>
+<text class="l" x="293" y="670">on &lt;udid&gt; (이 맥에는 아직 설치 안 함)</text>
+<rect class="same" x="572" y="632" width="290" height="53" rx="6"/>
+<text class="t" x="584" y="652">xcrun simctl</text>
+<text class="l" x="584" y="670">list · create · rename · delete · boot</text>
+<rect class="add" x="281" y="721" width="224" height="53" rx="6"/>
+<text class="t" x="293" y="741"><tspan class="s-add">+ </tspan>test_slim.py</text>
+<text class="l" x="293" y="759">가짜 simctl · simslim으로 17개</text>
+<rect class="alb" x="454.5" y="169" width="58.4" height="15" rx="3"/><text class="al" x="458.5" y="180">SLIM_ARG</text>
+<rect class="alb" x="532.65" y="368" width="46.7" height="13" rx="3"/><text class="al" x="536.65" y="379">없을 때</text>
+<rect class="alb" x="244.4" y="530.25" width="20.6" height="15" rx="3"/><text class="al" x="248.4" y="541.25">on</text>
+<text class="lay" x="18" y="946">범례</text>
+<rect class="add" x="82" y="934" width="18" height="14" rx="3"/>
+<text class="l" x="106" y="946">+ 추가</text>
+<rect class="mod" x="166" y="934" width="18" height="14" rx="3"/>
+<text class="l" x="190" y="946">~ 변경</text>
+<rect class="del" x="250" y="934" width="18" height="14" rx="3"/>
+<text class="l" x="274" y="946">- 삭제</text>
+<rect class="same" x="334" y="934" width="18" height="14" rx="3"/>
+<text class="l" x="358" y="946">그대로 씀</text>
+<text class="l" x="435" y="946">화살표: 부르는 방향 · 채택 · 주입</text>
+</svg>

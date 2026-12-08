@@ -1,0 +1,37 @@
+{
+  "title": "qakit --slim 구현 아키텍처 변경 (1단계, 99bd3e5)",
+  "plan": false,
+  "layers": [
+    { "name": "맥 앱", "sub": "App/Sources", "boxes": [] },
+    { "name": "CLI 입구", "sub": "lib/qakit/90_update_main.py", "boxes": [
+      { "id": "main", "kind": "mod", "name": "main()", "lines": ["전역 옵션 --slim · 하위 명령 뒤에서도 (SUPPRESS)", "SLIM_ARG 대입"] }
+    ] },
+    { "name": "작업공간", "sub": "lib/qakit/00_base.py", "boxes": [
+      { "id": "findws", "kind": "mod", "name": "find_workspace", "lines": ["SLIM_ARG면 --device 처리 전에 use_slim_simulator"] },
+      { "id": "useslim", "kind": "add", "name": "use_slim_simulator", "lines": ["(기존 파일 안) 안드로이드 · --device면 멈춤", "simulator → … (qakit slim) · state_name + -slim"] },
+      { "id": "wsclass", "kind": "mod", "name": "Workspace", "lines": ["slim · stock_simulator"] }
+    ] },
+    { "name": "시뮬레이터", "sub": "lib/qakit/10_device.py", "boxes": [
+      { "id": "boot", "kind": "mod", "name": "_ensure_booted", "lines": ["없고 slim이면 ensure_slim_simulator"] },
+      { "id": "slim", "kind": "add", "name": "ensure_slim_simulator", "lines": ["(기존 파일 안) 임시 이름 create → simslim on → rename", "실패하면 delete · -slim 설치 기록 지움 · 파일 잠금"] },
+      { "id": "info", "kind": "add", "name": "simulator_info · ios_runtime_version", "lines": ["(기존 파일 안) 기기 종류 · 런타임 · 18.5 비교"] },
+      { "id": "udid", "kind": "same", "name": "simulator_udid", "lines": ["이름으로 찾기 그대로"] }
+    ] },
+    { "name": "서버 · AI · 점검", "sub": "86_ui_server · 85_mcp_ai · 30_setup", "boxes": [] },
+    { "name": "바깥 도구", "sub": "Homebrew · Xcode", "boxes": [
+      { "id": "simslim", "kind": "same", "name": "simslim", "lines": ["on <udid> (이 맥에는 아직 설치 안 함)"] },
+      { "id": "simctl", "kind": "same", "name": "xcrun simctl", "lines": ["list · create · rename · delete · boot"] }
+    ] },
+    { "name": "테스트", "sub": "tests", "boxes": [
+      { "id": "t1", "kind": "add", "name": "test_slim.py", "lines": ["가짜 simctl · simslim으로 17개"] }
+    ] },
+    { "name": "문서 · 스킬", "boxes": [] },
+    { "name": "실행기", "sub": "ScenarioRunner · AutoID", "boxes": [] }
+  ],
+  "arrows": [
+    { "from": "main", "to": "findws", "label": "SLIM_ARG" },
+    { "from": "findws", "to": "useslim", "label": "" },
+    { "from": "boot", "to": "slim", "label": "없을 때" },
+    { "from": "slim", "to": "simslim", "label": "on" }
+  ]
+}
