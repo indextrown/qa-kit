@@ -1,37 +1,243 @@
 {
-  "title": "qakit --slim 구현 아키텍처 변경 (1단계, 99bd3e5)",
+  "title": "qakit --slim 구현 아키텍처 변경 (2단계, 1fd21d5)",
   "plan": false,
   "layers": [
-    { "name": "맥 앱", "sub": "App/Sources", "boxes": [] },
-    { "name": "CLI 입구", "sub": "lib/qakit/90_update_main.py", "boxes": [
-      { "id": "main", "kind": "mod", "name": "main()", "lines": ["전역 옵션 --slim · 하위 명령 뒤에서도 (SUPPRESS)", "SLIM_ARG 대입"] }
-    ] },
-    { "name": "작업공간", "sub": "lib/qakit/00_base.py", "boxes": [
-      { "id": "findws", "kind": "mod", "name": "find_workspace", "lines": ["SLIM_ARG면 --device 처리 전에 use_slim_simulator"] },
-      { "id": "useslim", "kind": "add", "name": "use_slim_simulator", "lines": ["(기존 파일 안) 안드로이드 · --device면 멈춤", "simulator → … (qakit slim) · state_name + -slim"] },
-      { "id": "wsclass", "kind": "mod", "name": "Workspace", "lines": ["slim · stock_simulator"] }
-    ] },
-    { "name": "시뮬레이터", "sub": "lib/qakit/10_device.py", "boxes": [
-      { "id": "boot", "kind": "mod", "name": "_ensure_booted", "lines": ["없고 slim이면 ensure_slim_simulator"] },
-      { "id": "slim", "kind": "add", "name": "ensure_slim_simulator", "lines": ["(기존 파일 안) 임시 이름 create → simslim on → rename", "실패하면 delete · -slim 설치 기록 지움 · 파일 잠금"] },
-      { "id": "info", "kind": "add", "name": "simulator_info · ios_runtime_version", "lines": ["(기존 파일 안) 기기 종류 · 런타임 · 18.5 비교"] },
-      { "id": "udid", "kind": "same", "name": "simulator_udid", "lines": ["이름으로 찾기 그대로"] }
-    ] },
-    { "name": "서버 · AI · 점검", "sub": "86_ui_server · 85_mcp_ai · 30_setup", "boxes": [] },
-    { "name": "바깥 도구", "sub": "Homebrew · Xcode", "boxes": [
-      { "id": "simslim", "kind": "same", "name": "simslim", "lines": ["on <udid> (이 맥에는 아직 설치 안 함)"] },
-      { "id": "simctl", "kind": "same", "name": "xcrun simctl", "lines": ["list · create · rename · delete · boot"] }
-    ] },
-    { "name": "테스트", "sub": "tests", "boxes": [
-      { "id": "t1", "kind": "add", "name": "test_slim.py", "lines": ["가짜 simctl · simslim으로 17개"] }
-    ] },
-    { "name": "문서 · 스킬", "boxes": [] },
-    { "name": "실행기", "sub": "ScenarioRunner · AutoID", "boxes": [] }
+    {
+      "name": "맥 앱",
+      "sub": "App/Sources",
+      "boxes": []
+    },
+    {
+      "name": "CLI 입구",
+      "sub": "lib/qakit/90_update_main.py",
+      "boxes": [
+        {
+          "id": "main",
+          "kind": "mod",
+          "name": "main()",
+          "lines": [
+            "전역 옵션 --slim · 하위 명령 뒤에서도 (SUPPRESS)",
+            "SLIM_ARG 대입"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "작업공간",
+      "sub": "lib/qakit/00_base.py",
+      "boxes": [
+        {
+          "id": "findws",
+          "kind": "mod",
+          "name": "find_workspace",
+          "lines": [
+            "SLIM_ARG면 --device 처리 전에 use_slim_simulator"
+          ]
+        },
+        {
+          "id": "useslim",
+          "kind": "add",
+          "name": "use_slim_simulator",
+          "lines": [
+            "(기존 파일 안) 안드로이드 · --device면 멈춤",
+            "simulator → … (qakit slim) · state_name + -slim"
+          ]
+        },
+        {
+          "id": "wsclass",
+          "kind": "mod",
+          "name": "Workspace",
+          "lines": [
+            "slim · stock_simulator"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "시뮬레이터",
+      "sub": "lib/qakit/10_device.py",
+      "boxes": [
+        {
+          "id": "boot",
+          "kind": "mod",
+          "name": "_ensure_booted",
+          "lines": [
+            "없고 slim이면 ensure_slim_simulator"
+          ]
+        },
+        {
+          "id": "slim",
+          "kind": "add",
+          "name": "ensure_slim_simulator",
+          "lines": [
+            "(기존 파일 안) 임시 이름 create → simslim on → rename",
+            "실패하면 delete · -slim 설치 기록 지움 · 파일 잠금"
+          ]
+        },
+        {
+          "id": "info",
+          "kind": "add",
+          "name": "simulator_info · ios_runtime_version",
+          "lines": [
+            "(기존 파일 안) 기기 종류 · 런타임 · 18.5 비교"
+          ]
+        },
+        {
+          "id": "udid",
+          "kind": "same",
+          "name": "simulator_udid",
+          "lines": [
+            "이름으로 찾기 그대로"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "서버 · AI",
+      "sub": "86_ui_server · 85_mcp_ai",
+      "boxes": [
+        {
+          "id": "childargs",
+          "kind": "add",
+          "name": "qakit_child_args",
+          "lines": [
+            "(기존 파일 안) --build · --slim 하위 명령 인자"
+          ]
+        },
+        {
+          "id": "ui",
+          "kind": "mod",
+          "name": "cmd_ui",
+          "lines": [
+            "--slim이면 시작 때 ensure_booted",
+            "run · do 인자 = qakit_child_args"
+          ]
+        },
+        {
+          "id": "mcp",
+          "kind": "mod",
+          "name": "McpSession · ai_command · mcp_install",
+          "lines": [
+            "udid: 슬림은 못 찾으면 다음에 다시",
+            "qakit · MCP 설정 인자 = qakit_child_args"
+          ]
+        },
+        {
+          "id": "switch",
+          "kind": "same",
+          "name": "ui_server_for",
+          "lines": [
+            "작업공간 바꾸기: --slim 안 넘김"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "점검",
+      "sub": "30_setup.py",
+      "boxes": [
+        {
+          "id": "docsim",
+          "kind": "add",
+          "name": "doctor_simulator",
+          "lines": [
+            "(기존 파일 안) SimSlim · 기본 · 슬림 시뮬레이터 · 런타임 차이"
+          ]
+        },
+        {
+          "id": "doctor",
+          "kind": "mod",
+          "name": "cmd_doctor",
+          "lines": [
+            "시뮬레이터 줄을 doctor_simulator로"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "바깥 도구",
+      "sub": "Homebrew · Xcode",
+      "boxes": [
+        {
+          "id": "simslim",
+          "kind": "same",
+          "name": "simslim",
+          "lines": [
+            "on <udid> (이 맥에는 아직 설치 안 함)"
+          ]
+        },
+        {
+          "id": "simctl",
+          "kind": "same",
+          "name": "xcrun simctl",
+          "lines": [
+            "list · create · rename · delete · boot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "테스트",
+      "sub": "tests",
+      "boxes": [
+        {
+          "id": "t1",
+          "kind": "add",
+          "name": "test_slim.py",
+          "lines": [
+            "가짜 simctl · simslim으로 17개"
+          ]
+        },
+        {
+          "id": "t2",
+          "kind": "add",
+          "name": "test_slim_ui.py",
+          "lines": [
+            "ui · MCP · doctor 13개"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "문서 · 스킬",
+      "boxes": []
+    },
+    {
+      "name": "실행기",
+      "sub": "ScenarioRunner · AutoID",
+      "boxes": []
+    }
   ],
   "arrows": [
-    { "from": "main", "to": "findws", "label": "SLIM_ARG" },
-    { "from": "findws", "to": "useslim", "label": "" },
-    { "from": "boot", "to": "slim", "label": "없을 때" },
-    { "from": "slim", "to": "simslim", "label": "on" }
+    {
+      "from": "main",
+      "to": "findws",
+      "label": "SLIM_ARG"
+    },
+    {
+      "from": "findws",
+      "to": "useslim",
+      "label": ""
+    },
+    {
+      "from": "boot",
+      "to": "slim",
+      "label": "없을 때"
+    },
+    {
+      "from": "slim",
+      "to": "simslim",
+      "label": "on"
+    },
+    {
+      "from": "ui",
+      "to": "boot",
+      "label": "시작"
+    },
+    {
+      "from": "doctor",
+      "to": "docsim",
+      "label": ""
+    }
   ]
 }
