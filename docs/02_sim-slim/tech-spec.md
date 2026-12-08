@@ -2,7 +2,7 @@
 
 - 프로젝트: ios-qa-kit (qakit CLI)
 - 브랜치: `feature/sim-slim` (develop `fe914ac`에서 땀)
-- 상태: 구현 중 (단계 3/4, `f0db3b8`, 2026-12-08)
+- 상태: 구현 완료 (단계 4/4, `8a44b94`, 2026-12-08)
 - 작성일: 2026-12-08
 - 출처: 사용자 요청(2026-12-08) "명령실행할 떄 옵션으로 명령 추가시 slim slim인가 그걸로 시뮬레이터에서 필요없는 프로세스 죽일수있고 안쓰면 기본적인 시뮬레이터쓰게하고싶어", "simslim 먼저 파이썬에 넣는 스펙으로 고쳐줘 기존 기획은 유지하고, 새로 기획 만들어줘"
 - 같은 내용: `tech-spec.html` · [아티팩트](https://claude.ai/artifact/D9UR7BcgggP9bo8CKCyPzZ)
@@ -24,7 +24,7 @@ develop `fe914ac` 기준이에요.
 옵션을 안 주면 지금처럼 기본 시뮬레이터를 써요
 ```
 
-- 수치는 SimSlim README가 M1 Pro 16GB에서 잰 값이에요. 이 맥에서의 값은 4단계에서 `simslim measure`로 재서 기록해요.
+- 수치는 SimSlim README가 M1 Pro 16GB에서 잰 값이에요. 이 맥의 iPad Pro 11-inch (M5) · iOS 26.5에서는 프로세스 268 → 81개, 메모리 4.42 → 1.32GB였어요(근거 3).
 - 이 기능은 Rust 이식과 상관없이 지금 파이썬 qakit에 먼저 들어가요.
 
 ### ② 처음 한 번만 만들고 적용하고, 그다음부터는 그대로 다시 써요
@@ -99,11 +99,8 @@ SimSlim은 시뮬레이터 안에서 쓰지 않는 백그라운드 서비스를 
 
 ### 확인 못 한 것
 
-- 슬림 시뮬레이터에서 XCUITest가 도는지: SimSlim 문서는 testmanagerd를 언급하지 않고 UI 자동화에 쓸 수 있다고만 해요. 안 돌면 기본 설정에서 끌 범주를 빼야 하고, 4단계에서 시나리오를 실제로 돌려 확인해요.
-- 설치되는 SimSlim 버전: pkg.go.dev에서 v0.15.0(2026-11-17)을 봤지만 확정하지 못했어요. v0.6.1에는 `--no-reboot` · `--preserve-boot-state`가 없어서, 이 스펙은 두 옵션을 쓰지 않고 기본 `simslim on`만 써요.
-- `simslim on`을 꺼진 새 시뮬레이터에 줄 때의 동작: README상 부팅, 적용, 재부팅을 거쳐 켜진 상태로 끝나요. 실제로 그런지는 4단계에서 보고, 그래서 만든 뒤 상태를 다시 읽어요.
-- 슬림이 적용되어 있는지 확인하는 출력 형식: `simslim status` · `verify`의 출력을 읽지 않았어요. 그래서 다시 쓸 때는 확인하지 않고, 풀렸다고 의심되면 슬림 시뮬레이터를 지워 다시 만들게 안내해요.
-- 이 맥에서의 메모리 감소량: README 값만 있어요. 4단계에서 `simslim measure`로 두 시뮬레이터를 재서 진행 기록에 남겨요.
+- 끈 범주 때문에 앱 기능이 달라지는지: 이 맥에서는 앱이 켜지고 첫 화면을 확인하는 시나리오만 돌렸어요. 푸시 알림 · 유니버설 링크 · 사진 선택기를 쓰는 시나리오는 슬림 시뮬레이터에서 실패할 수 있고, 그런 시나리오는 `--slim` 없이 돌려요(Q1).
+- 장비 시뮬레이터가 필요한 `rtk-sample` 시나리오 세 개는 슬림 시뮬레이터에서 돌리지 않았어요. 앱 저장소의 `make run`이 켜져 있어야 해서 이번 확인 범위에서 뺐어요.
 
 ## 개념 정리
 
@@ -297,10 +294,10 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 
 눈 확인: 첫 `--slim` 실행에 "슬림 시뮬레이터 만드는 중" 줄이 보이고, 두 번째 실행에는 보이지 않아야 해요. 이어서 옵션 없이 `qakit run <같은 시나리오>`가 기본 시뮬레이터에서 돌아야 해요. 공유 계정으로 로그인하면 다른 기기가 로그아웃될 수 있어서, 로그인이 필요한 시나리오는 사용자에게 먼저 물어요.
 
-- [ ] `brew install mobai-app/tap/simslim`으로 설치하고 `simslim --help`로 `on` · `measure`가 있는지 봐요.
-- [ ] 완료 조건의 두 명령을 돌리고, 첫 실행 시간과 XCUITest가 도는지 기록해요.
-- [ ] `qakit ui --slim`을 열어 실시간 화면과 실행이 슬림 시뮬레이터인지 눈으로 봐요(D-13).
-- [ ] `simslim measure`로 슬림 시뮬레이터와 기본 시뮬레이터의 메모리를 재서 진행 기록에 남겨요. 기대값은 없고 기록만 해요.
+- [x] `brew install mobai-app/tap/simslim`으로 설치하고 `simslim --help`로 `on` · `measure`가 있는지 봐요. — 확인: `brew install mobai-app/tap/simslim` 종료 코드 0(simslim 0.15.0), 인자 없는 `simslim`의 사용법에 `on` · `off` · `measure` · `status`가 있음. `simslim on --help`는 지원하지 않아요(근거 3)
+- [x] 완료 조건의 두 명령을 돌리고, 첫 실행 시간과 XCUITest가 도는지 기록해요. — 확인: `python3 -m unittest discover -s tests` 종료 코드 0(127개). `rtk-sample`에서 `qakit --slim run <확인 시나리오>` 첫 실행 종료 코드 0(71초, 만들기 · 앱 빌드 · 설치 · XCUITest 포함, "만드는 중" 줄 있음), 두 번째 `run … --slim` 종료 코드 0(7.3초, 그 줄 없음), 옵션 없는 `run` 종료 코드 0(기본 시뮬레이터 부팅). `simslim status`가 기본 `0/173 … (stock)`, 슬림 `173/173 … (slim)`. 확인 시나리오는 작업공간 시나리오가 장비 시뮬레이터를 요구해서 첫 화면만 보는 한 단계짜리 임시 파일로 돌렸어요(`8a44b94`)
+- [x] `qakit ui --slim`을 열어 실시간 화면과 실행이 슬림 시뮬레이터인지 눈으로 봐요(D-13). — 확인: `qakit ui --slim --no-open`을 띄우고 `curl … /api/info` 종료 코드 0, simulator 값 `iPad Pro 11-inch (M5) (qakit slim)`. `curl -X POST … /api/do`(`dump`) 종료 코드 0, 응답 code 0에 첫 화면 글자 `NO FIX`가 있음. 이번에 새로 생긴 `~/.qakit/serve/` 파일은 슬림 udid 것뿐이에요. `qakit --slim serve --stop` 종료 코드 0. 브라우저 화면은 열지 않고 API로 봤어요(`8a44b94`)
+- [x] `simslim measure`로 슬림 시뮬레이터와 기본 시뮬레이터의 메모리를 재서 진행 기록에 남겨요. 기대값은 없고 기록만 해요. — 확인: `simslim measure <udid>` 종료 코드 0. 시나리오를 한 번 돌린 직후에는 기본 268개 · 4.42GB, 슬림 81개 · 1.32GB였어요. 켜기만 하고 앱을 돌리지 않았을 때는 기본 198개 · 2.83GB, 슬림 62개 · 792MB였어요(`8a44b94`)
 
 </details>
 
@@ -345,6 +342,26 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 | 배포 | MIT, Go. `brew install mobai-app/tap/simslim` 또는 `go install` | https://github.com/MobAI-App/simslim |
 | 버전 | v0.15.0(2026-11-17), v0.6.1(2026-08-03). v0.6.1에는 `--no-reboot` · `--preserve-boot-state` · `watch`가 없어요 | https://pkg.go.dev/github.com/mobai-app/simslim@v0.6.1 |
 | 주의 | 끈 범주에 따라 Spotlight, 푸시(`apsd`), StoreKit, 유니버설 링크(`swcd`), 사진 · 연락처 선택기가 안 될 수 있어요. `--except`로 범주를 뺄 수 있어요 | https://github.com/MobAI-App/simslim |
+
+</details>
+
+## 근거 3. 이 맥에서 실제로 돌린 것 (2026-12-08)
+
+메인이 `rtk-sample` 작업공간(iPad Pro 11-inch (M5), iOS 26.5)에서 직접 돌렸어요.
+
+<details>
+<summary>명령과 출력 보기</summary>
+
+| 항목 | 내용 | 근거 |
+| --- | --- | --- |
+| 설치 | simslim 0.15.0, `/opt/homebrew/bin/simslim` | `brew install mobai-app/tap/simslim`, `simslim --version` |
+| 첫 `--slim` 실행 | "슬림 시뮬레이터 만드는 중 (처음 한 번, 1~2분): iPad Pro 11-inch (M5) (qakit slim) ← iPad Pro 11-inch (M5) · iOS-26-5" 뒤 빌드 · 설치 · 통과, real 71.00초, 종료 코드 0. "시뮬레이터 부팅 중" 줄이 없어서 `simslim on`이 켜 둔 채 끝났어요 | `qakit --slim run <확인 시나리오>` |
+| 두 번째 실행 | 만들기 없이 통과, real 7.30초, 종료 코드 0 | `qakit run <확인 시나리오> --slim` |
+| 기본 시뮬레이터 | 옵션 없이 "시뮬레이터 부팅 중: iPad Pro 11-inch (M5)" 뒤 통과, 종료 코드 0 | `qakit run <확인 시나리오>` |
+| 적용 상태 | 기본 `0/173 managed launchd labels disabled (stock)`, 슬림 `173/173 managed launchd labels disabled (slim)` | `simslim status <udid>` |
+| 메모리 | 시나리오 직후: 기본 268 processes · 4.42 GB, 슬림 81 processes · 1.32 GB. 켜기만 했을 때: 기본 198 processes · 2.83 GB, 슬림 62 processes · 792 MB (모두 phys_footprint, 종료 코드 0) | `simslim measure <udid>` |
+| ui | `/api/info`의 simulator가 슬림 이름(curl 종료 코드 0), `/api/do` dump 응답 code 0에 `NO FIX`가 있음(curl 종료 코드 0), 새로 생긴 `~/.qakit/serve/` 파일은 슬림 udid 것뿐, `qakit --slim serve --stop` 종료 코드 0 | `qakit ui --slim --no-open`, `curl` |
+| 정리 | 확인 뒤 두 시뮬레이터를 껐어요. 슬림 시뮬레이터는 남겨 두었어요 | `xcrun simctl shutdown <udid>` |
 
 </details>
 
@@ -419,6 +436,7 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 - 2026-12-08: 1단계를 끝냈어요(`99bd3e5`). Q1은 답이 오기 전이라 추천안대로 `simslim on`에 범주 옵션을 붙이지 않았어요.
 - 2026-12-08: 2단계를 끝냈어요(`1fd21d5`).
 - 2026-12-08: 3단계를 끝냈어요(`f0db3b8`).
+- 2026-12-08: 사용자가 SimSlim 설치와 `rtk-sample` 확인을 허락했어요. 4단계를 끝냈어요(코드 변경 없음, `8a44b94` 기준). `rtk-sample`에 결과 폴더 세 개와 실행 기록이 남았어요.
 
 ### 버전 히스토리
 
@@ -428,5 +446,6 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 | 2026-12-08 | 1단계 구현 반영, D-12 추가 |
 | 2026-12-08 | 2단계 구현 반영, D-13 추가, 4단계에 ui 확인 항목 추가 |
 | 2026-12-08 | 3단계 문서 · 스킬 안내 반영 |
+| 2026-12-08 | 4단계 실제 맥 확인, 근거 3 추가, 확인 못 한 것 정리 |
 
 </details>
