@@ -446,6 +446,11 @@ def filter_rows(rows, parsed, query=None, under=None):
     return rows, " · ".join(note)
 
 
+def qakit_child_args(ws):
+    """qakit이 띄우는 qakit 하위 명령·MCP 설정에 넘길 전역 옵션: 같은 빌드 종류(--build release)와 슬림 시뮬레이터(--slim)"""
+    return (["--build", ws.build] if ws.build != "debug" else []) + (["--slim"] if ws.slim else [])
+
+
 class McpSession:
     """도구 호출을 qakit do / run 하위 프로세스로. 활동 기록·문제 보고는 results/ai/<시각>/"""
 
@@ -473,6 +478,8 @@ class McpSession:
                     self._udid = android_serial(self.ws.emulator, boot=False, timeout=MCP_SIMCTL_TIMEOUT)
                 elif not self.ws.device:
                     self._udid = simulator_udid(self.ws.simulator, timeout=MCP_SIMCTL_TIMEOUT)[0]
+                    if not self._udid and self.ws.slim:   # 슬림 시뮬레이터는 --slim 하위 명령(qakit do)이 처음 만든다 — 다음 호출에서 다시 찾는다
+                        self._udid = False
             except subprocess.TimeoutExpired:   # simctl·adb가 멈춤 (서비스가 뜨는 중 등) — 이 호출은 넘기고 다음에 다시 찾는다
                 self._udid = False
             except (Exception, SystemExit):
@@ -510,7 +517,7 @@ class McpSession:
 
     def qakit(self, *args, timeout=180):
         try:
-            build = ["--build", self.ws.build] if self.ws.build != "debug" else []   # 이 서버와 같은 빌드의 앱 (release 작업공간)
+            build = qakit_child_args(self.ws)   # 이 서버와 같은 빌드의 앱 (release 작업공간) · 같은 슬림 시뮬레이터
             r = subprocess.run([sys.executable, str(KIT_DIR / "bin" / "qakit"), "-w", str(self.ws.root), *build, *args],
                                capture_output=True, text=True, timeout=timeout, env=dict(os.environ, PYTHONUNBUFFERED="1"))
         except subprocess.TimeoutExpired:
@@ -1153,7 +1160,7 @@ AI_EFFORTS = ("low", "medium", "high", "xhigh", "max")   # claude --effort
 def ai_command(engine, ws, d, prompt, turns, read_source=False, direct=False, chat=None, model=None, effort=None):
     """AI CLI 명령 (qakit 도구만 허용, read_source면 앱 소스 읽기(Read·Grep·Glob)도 — 셸·수정은 막음).
     chat: {"id": 세션 uuid, "resume": 이어서인가} — 채팅창 (대화를 이어 가도록 세션을 남긴다)."""
-    build = ["--build", ws.build] if ws.build != "debug" else []   # UI를 --build release로 열었으면 AI도 같은 앱을 (없으면 debug 앱을 조작함)
+    build = qakit_child_args(ws)   # UI를 --build release · --slim으로 열었으면 AI도 같은 앱 · 같은 시뮬레이터를 (없으면 debug 앱을 조작함)
     mcp = {"command": str(KIT_DIR / "bin" / "qakit"), "args": ["-w", str(ws.root), *build, "mcp"],
            "env": {"QAKIT_AI_DIR": str(d), **({"QAKIT_TOUCH": "direct"} if direct else {})}}
     if engine == "claude":
@@ -1363,7 +1370,7 @@ def mcp_loop(session, tools, send):
 def mcp_install(ws, args):
     """AI 도구에 qakit MCP 서버를 등록한다. Claude Code: 작업공간 .mcp.json (이 폴더에서 연 세션). Codex: codex mcp add."""
     command = str(KIT_DIR / "bin" / "qakit")   # 지금 실행 중인 qakit (설치본이면 ~/qa-kit/bin/qakit)
-    margs = ["-w", str(ws.root), *(["--build", ws.build] if ws.build != "debug" else []), "mcp"]
+    margs = ["-w", str(ws.root), *qakit_child_args(ws), "mcp"]
     if not (args.claude or args.codex):
         fail("어디에 등록할지 고르세요", "qakit mcp install --claude  또는  --codex")
     if args.claude:

@@ -1,0 +1,186 @@
+{
+  "title": "qakit --slim 아키텍처 변경 (안)",
+  "plan": true,
+  "layers": [
+    {
+      "name": "맥 앱",
+      "sub": "App/Sources",
+      "boxes": []
+    },
+    {
+      "name": "CLI 입구",
+      "sub": "lib/qakit/90_update_main.py",
+      "boxes": [
+        {
+          "id": "main",
+          "kind": "mod",
+          "name": "main()",
+          "lines": [
+            "전역 옵션 --slim · 하위 명령 뒤에서도",
+            "SLIM_ARG 대입"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "작업공간",
+      "sub": "lib/qakit/00_base.py",
+      "boxes": [
+        {
+          "id": "findws",
+          "kind": "mod",
+          "name": "find_workspace",
+          "lines": [
+            "--device · 안드로이드면 먼저 멈춤",
+            "simulator → <기본 이름> (qakit slim) · state_name + -slim"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "시뮬레이터",
+      "sub": "lib/qakit/10_device.py",
+      "boxes": [
+        {
+          "id": "boot",
+          "kind": "mod",
+          "name": "_ensure_booted",
+          "lines": [
+            "없고 slim이면 만들기로 · 만든 뒤 상태 다시 읽기"
+          ]
+        },
+        {
+          "id": "slim",
+          "kind": "add",
+          "name": "ensure_slim_simulator",
+          "lines": [
+            "임시 이름으로 create → simslim on → rename",
+            "실패하면 delete · 설치 기록 지움 · 파일 잠금"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "서버 · AI",
+      "sub": "86_ui_server · 85_mcp_ai",
+      "boxes": [
+        {
+          "id": "ui",
+          "kind": "mod",
+          "name": "cmd_ui",
+          "lines": [
+            "시작 때 슬림 준비 · run · do에 --slim",
+            "작업공간 바꾸기에는 안 넘김"
+          ]
+        },
+        {
+          "id": "mcp",
+          "kind": "mod",
+          "name": "MCP",
+          "lines": [
+            "시작 때 준비 안 함 · 못 찾으면 다음에 다시",
+            "qakit 명령 · .mcp.json에 --slim"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "점검",
+      "sub": "30_setup.py",
+      "boxes": [
+        {
+          "id": "doctor",
+          "kind": "mod",
+          "name": "cmd_doctor",
+          "lines": [
+            "simslim · 슬림 시뮬레이터 · 런타임 차이 줄"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "바깥 도구",
+      "sub": "Homebrew · Xcode",
+      "boxes": [
+        {
+          "id": "simslim",
+          "kind": "add",
+          "name": "simslim",
+          "lines": [
+            "brew install mobai-app/tap/simslim"
+          ]
+        },
+        {
+          "id": "simctl",
+          "kind": "same",
+          "name": "xcrun simctl",
+          "lines": [
+            "list · create · rename · boot · delete"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "테스트",
+      "sub": "tests",
+      "boxes": [
+        {
+          "id": "t1",
+          "kind": "add",
+          "name": "test_slim.py",
+          "lines": [
+            "옵션 · 만들기 · 멈춤"
+          ]
+        },
+        {
+          "id": "t2",
+          "kind": "add",
+          "name": "test_slim_ui.py",
+          "lines": [
+            "ui · MCP · doctor 전달"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "문서 · 스킬",
+      "boxes": [
+        {
+          "id": "docs",
+          "kind": "mod",
+          "name": "commands.md · cli.md · SKILL.md",
+          "lines": [
+            "--slim · 설치 · 로그인 안내"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "실행기",
+      "sub": "ScenarioRunner · AutoID",
+      "boxes": []
+    }
+  ],
+  "arrows": [
+    {
+      "from": "main",
+      "to": "findws",
+      "label": "SLIM_ARG"
+    },
+    {
+      "from": "boot",
+      "to": "slim",
+      "label": "없을 때"
+    },
+    {
+      "from": "slim",
+      "to": "simslim",
+      "label": "on"
+    },
+    {
+      "from": "ui",
+      "to": "boot",
+      "label": "시작"
+    }
+  ]
+}
