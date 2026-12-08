@@ -23,6 +23,7 @@
 | 브라우저로 결과 보기·골라 실행·화면 조작 | `qakit ui` (실행 기록·실패 상세·시나리오 선택 실행·시뮬레이터 화면을 눌러 조작, [사용법](web-ui.md)) |
 | 성능 측정 (시나리오 후 30분) | `qakit run <시나리오> --bench 30m` |
 | Release 빌드로 | `qakit run <시나리오> --build release` |
+| 가벼운 시뮬레이터로 (메모리 · 발열 줄이기) | `qakit run <시나리오> --slim` (SimSlim을 적용한 슬림 시뮬레이터, 아래 전역 옵션) |
 | 도구 최신화 | `qakit update` |
 
 ## 명령별
@@ -84,5 +85,6 @@
 | `--secrets <파일>` | 다른 계정 |
 | `-w <작업공간>` | 작업공간 지정 |
 | `--build debug\|release` | 빌드 종류 (기본 debug = `qakit.yml`의 `app.configuration`, release = `app.release.configuration` 기본 `Release`) |
+| `--slim` | 백그라운드 서비스를 끈 슬림 시뮬레이터 `<기본 이름> (qakit slim)`에서 실행 (iOS 18.5 이상). 처음 한 번 기본 시뮬레이터와 같은 기종·iOS로 만들고(1~2분) 다음부터 다시 쓴다. 기본 시뮬레이터는 바뀌지 않는다. 새 기기라 첫 실행에 앱 설치와 로그인을 다시 한다. 필요: `brew install mobai-app/tap/simslim`. 푸시 알림 · 유니버설 링크는 동작하지 않는다. 확인: `qakit doctor --slim` |
 
 상세: [cli.md](../skills/qa-kit/references/cli.md) · QAKit API: [qakit-api.md](../skills/qa-kit/references/qakit-api.md)
