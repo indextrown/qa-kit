@@ -17,6 +17,7 @@ iOS 시뮬레이터·실기기와 안드로이드 에뮬레이터에서 돌고, 
 - [5분 시작](#5분-시작)
 - [시나리오 예시](#시나리오-예시)
 - [자주 쓰는 명령](#자주-쓰는-명령)
+- [가벼운 시뮬레이터 (`--slim`)](#가벼운-시뮬레이터---slim)
 - [웹 UI와 맥 앱](#웹-ui와-맥-앱)
 - [AI와 함께 쓰기](#ai와-함께-쓰기)
 - [더 보기](#더-보기)
@@ -121,6 +122,7 @@ qakit run search --var item=라떼    # 값을 바꿔 실행
 | 마지막 실패 다시 보기 | `qakit summarize` |
 | 아직 안 쓴 ID 보기 | `qakit coverage --unused` |
 | 실기기에서 | `qakit run <시나리오> --device` |
+| 가벼운 시뮬레이터에서 | `qakit run <시나리오> --slim` |
 | 성능 측정 | `qakit run <시나리오> --bench 5m` |
 | 브라우저 UI | `qakit ui` |
 
@@ -131,6 +133,25 @@ qakit run search --var item=라떼    # 값을 바꿔 실행
 | `2` | 환경·설정 문제 |
 
 전체 명령은 [docs/commands.md](docs/commands.md), 옵션까지는 [cli.md](skills/qa-kit/references/cli.md)에 있어요.
+
+## 가벼운 시뮬레이터 (`--slim`)
+
+시뮬레이터가 메모리를 많이 쓰거나 맥이 뜨거워지면 `--slim`을 붙여요. [SimSlim](https://github.com/MobAI-App/simslim)으로 백그라운드 서비스를 끈 시뮬레이터에서 시나리오를 돌려요. 평소 쓰는 시뮬레이터는 바뀌지 않아요.
+
+```bash
+brew install mobai-app/tap/simslim   # 처음 한 번
+qakit doctor --slim                  # 준비됐는지 확인
+qakit run <시나리오> --slim          # 슬림 시뮬레이터에서 실행
+qakit ui --slim                      # 웹 UI도 슬림 시뮬레이터로
+```
+
+- 처음 실행하면 기본 시뮬레이터와 같은 기종과 iOS로 `<기본 이름> (qakit slim)`을 만들어요(1~2분). 다음부터는 이 시뮬레이터를 다시 써요.
+- 새 시뮬레이터라서 첫 실행에서 앱 설치와 로그인을 다시 해요.
+- iOS 18.5 이상 시뮬레이터에서만 써요. 안드로이드 작업공간이나 `--device`와는 함께 쓸 수 없어요.
+- 푸시 알림과 유니버설 링크는 동작하지 않아요. 이런 시나리오는 `--slim` 없이 돌려요.
+- iPad Pro 11-inch (M5), iOS 26.5에서 시나리오를 한 번 돌린 직후 메모리는 기본 시뮬레이터 4.42GB, 슬림 시뮬레이터 1.32GB였어요(`simslim measure`).
+
+옵션 설명은 [docs/commands.md](docs/commands.md)의 전역 옵션 표에 있어요.
 
 ## 웹 UI와 맥 앱
 
