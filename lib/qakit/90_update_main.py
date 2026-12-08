@@ -138,6 +138,8 @@ def main():
                              "ui는 주지 않으면 그 작업공간에서 마지막으로 연 빌드)")
     device_help = "실기기에서 실행: select(방향키로 고르기, 값 생략 시) · last(지난번 기기) · <기기 이름>"
     parser.add_argument("--device", nargs="?", const="select", default=None, metavar="기기", help=device_help)
+    slim_help = "SimSlim으로 백그라운드 서비스를 끈 슬림 시뮬레이터에서 실행 (처음 한 번 만들고 다시 씀 · brew install mobai-app/tap/simslim)"
+    parser.add_argument("--slim", action="store_true", help=slim_help)
     parser.add_argument("--secrets", help="비밀값 파일 직접 지정 (기본: qakit.yml의 secrets). 계정을 바꿔 돌릴 때")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -365,14 +367,16 @@ def main():
                         help="빌드 종류 (기본 debug)")
         sp.add_argument("--device", nargs="?", const="select", default=argparse.SUPPRESS, metavar="기기",
                         help=device_help)
+        sp.add_argument("--slim", action="store_true", default=argparse.SUPPRESS, help=slim_help)
     asub.choices["logs"].add_argument("--build", choices=["debug", "release"], default=argparse.SUPPRESS,
                                       help="빌드 종류 (기본 debug) — 어느 packageName의 로그인지")
 
     args = parser.parse_args()
     args.workspace = getattr(args, "workspace", None)
-    global SECRETS_OVERRIDE, APP_OVERRIDE, BUILD_MODE, DEVICE_ARG
+    global SECRETS_OVERRIDE, APP_OVERRIDE, BUILD_MODE, DEVICE_ARG, SLIM_ARG
     BUILD_MODE = args.build
     DEVICE_ARG = args.device
+    SLIM_ARG = args.slim
     SECRETS_OVERRIDE = args.secrets
     APP_OVERRIDE = args.app
     args.func(args)

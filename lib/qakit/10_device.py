@@ -19,6 +19,74 @@ def simulator_udid(name_or_udid, timeout=None):
     return d["udid"], d["state"]
 
 
+def simulator_info(name_or_udid, timeout=None):
+    """simulator_udid와 같은 규칙으로 찾은 기기 → {udid, name, state, deviceType, runtime} 또는 None"""
+    data = json.loads(run(["xcrun", "simctl", "list", "devices", "available", "-j"], timeout=timeout).stdout)
+    candidates = []
+    for runtime, devices in data["devices"].items():
+        if "iOS" not in runtime:
+            continue
+        for d in devices:
+            found = {"udid": d["udid"], "name": d["name"], "state": d["state"],
+                     "deviceType": d.get("deviceTypeIdentifier"), "runtime": runtime}
+            if d["udid"] == name_or_udid:
+                return found
+            if d["name"] == name_or_udid:
+                candidates.append(found)
+    return sorted(candidates, key=lambda c: c["runtime"])[-1] if candidates else None
+
+
+def ios_runtime_version(runtime):
+    """com.apple.CoreSimulator.SimRuntime.iOS-26-5 → (26, 5). 모르면 (0, 0)"""
+    m = re.search(r"iOS-(\d+)-(\d+)", runtime or "")
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+
+SLIM_MIN_IOS = (18, 5)   # SimSlim 설정이 재부팅 뒤에도 남는 첫 런타임 (README)
+SIMSLIM_INSTALL = "brew install mobai-app/tap/simslim"
+
+
+def ensure_slim_simulator(ws):
+    """--slim: 슬림 시뮬레이터가 없으면 기본 시뮬레이터와 같은 기기 종류·런타임으로 만들고 SimSlim을 적용한다 → (udid, state).
+    임시 이름으로 만들고 simslim on이 성공해야 진짜 이름으로 바꾼다 — 중간에 끊겨도 슬림이 아닌 기기를 슬림으로 쓰지 않게.
+    기본 시뮬레이터는 부팅하거나 바꾸지 않는다. 두 실행이 동시에 와도 파일 잠금으로 하나만 만든다."""
+    if not shutil.which("simslim"):
+        fail("--slim에는 SimSlim(simslim 명령)이 필요합니다.", f"{SIMSLIM_INSTALL}  (또는 --slim을 빼고 실행)")
+    stock = simulator_info(ws.stock_simulator)
+    if not stock:
+        fail(f"시뮬레이터 '{ws.stock_simulator}'를 찾지 못했습니다.",
+             "xcrun simctl list devices available 로 이름을 확인하고 qakit.yml의 simulator를 고치세요.")
+    version = ios_runtime_version(stock["runtime"])
+    if version < SLIM_MIN_IOS:
+        fail(f"--slim은 iOS 18.5 이상 시뮬레이터에서만 씁니다 (지금 iOS {version[0]}.{version[1]}).",
+             "그보다 낮으면 재부팅할 때 슬림 설정이 풀립니다. 새 iOS 런타임을 설치하거나 --slim을 빼고 실행하세요.")
+    lock_dir = Path.home() / ".qakit" / "locks"
+    lock_dir.mkdir(parents=True, exist_ok=True)
+    with open(lock_dir / "slim-create.lock", "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        udid, state = simulator_udid(ws.simulator)
+        if udid:   # 기다리는 동안 다른 실행이 만들었다
+            return udid, state
+        temp = ws.simulator[:-len(SLIM_SUFFIX)] + SLIM_TEMP_SUFFIX
+        for _ in range(20):   # 지난번에 만들다 끊긴 것
+            left, _state = simulator_udid(temp)
+            if not left:
+                break
+            run(["xcrun", "simctl", "delete", left], check=False)
+        info(f"슬림 시뮬레이터 만드는 중 (처음 한 번, 1~2분): {ws.simulator} ← {stock['name']} · {stock['runtime'].split('.')[-1]}")
+        new = run(["xcrun", "simctl", "create", temp, stock["deviceType"], stock["runtime"]]).stdout.strip().splitlines()[-1].strip()
+        r = run(["simslim", "on", new], check=False)
+        if r.returncode != 0:
+            run(["xcrun", "simctl", "delete", new], check=False)
+            fail(f"SimSlim 적용 실패 ({r.returncode}) → 만든 시뮬레이터를 지웠습니다.\n{(r.stdout or '')[-2000:]}",
+                 "simslim on을 직접 돌려 원인을 보거나 --slim을 빼고 실행하세요.")
+        run(["xcrun", "simctl", "rename", new, ws.simulator])
+        for p in ws.state_dir.glob("installed*-slim.json"):   # 새 기기에는 앱이 없다
+            p.unlink()
+        ok(f"슬림 시뮬레이터 준비: {ws.simulator}")
+    return simulator_udid(ws.simulator)   # simslim on이 켜 둔 채로 끝내므로 상태를 다시 읽는다
+
+
 BOOTED = {}
 
 
@@ -36,6 +104,8 @@ def ensure_booted(ws):
 
 def _ensure_booted(ws):
     udid, state = simulator_udid(ws.simulator)
+    if not udid and ws.slim:
+        udid, state = ensure_slim_simulator(ws)
     if not udid:
         fail(f"시뮬레이터 '{ws.simulator}'를 찾지 못했습니다.",
              "xcrun simctl list devices available 로 이름을 확인하고 qakit.yml의 simulator를 고치세요.")

@@ -222,6 +222,8 @@ class Workspace:
         self.id_allow = tuple(str(x) for x in (allow if isinstance(allow, list) else [allow] if allow else []))
         self.app_override = False
         self.device = None   # --device로 고른 실기기 (None = 시뮬레이터)
+        self.slim = False    # --slim: SimSlim을 적용한 슬림 전용 시뮬레이터에서 실행
+        self.stock_simulator = self.simulator   # qakit.yml의 기본 시뮬레이터 (--slim이면 simulator가 슬림 이름으로 바뀜)
         # 빌드 종류: debug(기본) = app.configuration / release = app.release.configuration (기본 Release)
         self.build = BUILD_MODE or "debug"
         self.state_name = "installed"
@@ -320,6 +322,10 @@ SECRETS_OVERRIDE = None
 APP_OVERRIDE = None
 BUILD_MODE = None   # --build debug|release
 DEVICE_ARG = None   # --device select|last|<이름>
+SLIM_ARG = False    # --slim
+SLIM_SUFFIX = " (qakit slim)"              # 슬림 시뮬레이터 이름 = <기본 시뮬레이터 이름> + 이것
+SLIM_TEMP_SUFFIX = " (qakit slim 만드는 중)"   # 만드는 동안의 이름 — 끊겨도 슬림 시뮬레이터로 쓰이지 않게
+UDID_RE = re.compile(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")
 
 
 def find_workspace(explicit):
@@ -334,11 +340,31 @@ def find_workspace(explicit):
             ws.project = project.resolve()
             ws.app_override = True
             info(f"ℹ️  앱 경로 일시 지정: {ws.project}")
+    if SLIM_ARG:
+        use_slim_simulator(ws)
     if DEVICE_ARG:
         ws.device = choose_device(ws, DEVICE_ARG)
         if ws.device:
             ws.state_name += f"-device-{ws.device['udid']}"
     return ws
+
+
+def use_slim_simulator(ws):
+    """--slim: 작업공간이 슬림 시뮬레이터 이름과 따로 된 설치 기록을 쓰게 한다. 만들기는 처음 부팅할 때 (ensure_slim_simulator).
+    시뮬레이터 이름만 바꾸므로 이름으로 기기를 찾는 곳(run·ui·mcp·doctor …)이 그대로 따라온다."""
+    if ws.platform == "android":
+        fail("--slim은 iOS 시뮬레이터 전용입니다.", "안드로이드 작업공간에서는 --slim을 빼고 실행하세요.")
+    if DEVICE_ARG:   # 실기기 목록을 띄우기 전에 멈춘다
+        fail("--slim은 시뮬레이터에서만 씁니다. --device와 함께 쓸 수 없습니다.", "--slim과 --device 중 하나를 빼세요.")
+    name = ws.simulator
+    if UDID_RE.fullmatch(name):   # qakit.yml에 udid를 적었으면 그 기기의 이름으로
+        stock = simulator_info(name)
+        if stock:
+            name = stock["name"]
+    ws.slim = True
+    ws.stock_simulator = ws.simulator
+    ws.simulator = name + SLIM_SUFFIX
+    ws.state_name += "-slim"
 
 
 def _find_workspace(explicit):
