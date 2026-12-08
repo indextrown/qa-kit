@@ -1,5 +1,5 @@
 {
-  "title": "qakit --slim 구현 아키텍처 변경 (3단계, f0db3b8)",
+  "title": "qakit --slim 구현 아키텍처 변경 (946121d)",
   "plan": false,
   "layers": [
     {
@@ -163,7 +163,7 @@
           "kind": "same",
           "name": "simslim",
           "lines": [
-            "on <udid> (이 맥에는 아직 설치 안 함)"
+            "on <udid> (0.15.0, Homebrew)"
           ]
         },
         {
@@ -201,6 +201,14 @@
     {
       "name": "문서 · 스킬",
       "boxes": [
+        {
+          "id": "readme",
+          "kind": "mod",
+          "name": "README.md",
+          "lines": [
+            "가벼운 시뮬레이터 (--slim) 절 · 자주 쓰는 명령 한 줄"
+          ]
+        },
         {
           "id": "cmds",
           "kind": "mod",

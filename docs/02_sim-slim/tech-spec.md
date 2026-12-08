@@ -100,7 +100,7 @@ SimSlim은 시뮬레이터 안에서 쓰지 않는 백그라운드 서비스를 
 ### 확인 못 한 것
 
 - 끈 범주 때문에 앱 기능이 달라지는지: 이 맥에서는 앱이 켜지고 첫 화면을 확인하는 시나리오만 돌렸어요. 푸시 알림 · 유니버설 링크 · 사진 선택기를 쓰는 시나리오는 슬림 시뮬레이터에서 실패할 수 있고, 그런 시나리오는 `--slim` 없이 돌려요(Q1).
-- 장비 시뮬레이터가 필요한 `rtk-sample` 시나리오 세 개는 슬림 시뮬레이터에서 돌리지 않았어요. 앱 저장소의 `make run`이 켜져 있어야 해서 이번 확인 범위에서 뺐어요.
+- 장비 시뮬레이터가 필요한 확인용 작업공간 시나리오 세 개는 슬림 시뮬레이터에서 돌리지 않았어요. 앱 저장소의 `make run`이 켜져 있어야 해서 이번 확인 범위에서 뺐어요.
 
 ## 개념 정리
 
@@ -295,7 +295,7 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 눈 확인: 첫 `--slim` 실행에 "슬림 시뮬레이터 만드는 중" 줄이 보이고, 두 번째 실행에는 보이지 않아야 해요. 이어서 옵션 없이 `qakit run <같은 시나리오>`가 기본 시뮬레이터에서 돌아야 해요. 공유 계정으로 로그인하면 다른 기기가 로그아웃될 수 있어서, 로그인이 필요한 시나리오는 사용자에게 먼저 물어요.
 
 - [x] `brew install mobai-app/tap/simslim`으로 설치하고 `simslim --help`로 `on` · `measure`가 있는지 봐요. — 확인: `brew install mobai-app/tap/simslim` 종료 코드 0(simslim 0.15.0), 인자 없는 `simslim`의 사용법에 `on` · `off` · `measure` · `status`가 있음. `simslim on --help`는 지원하지 않아요(근거 3)
-- [x] 완료 조건의 두 명령을 돌리고, 첫 실행 시간과 XCUITest가 도는지 기록해요. — 확인: `python3 -m unittest discover -s tests` 종료 코드 0(127개). `rtk-sample`에서 `qakit --slim run <확인 시나리오>` 첫 실행 종료 코드 0(71초, 만들기 · 앱 빌드 · 설치 · XCUITest 포함, "만드는 중" 줄 있음), 두 번째 `run … --slim` 종료 코드 0(7.3초, 그 줄 없음), 옵션 없는 `run` 종료 코드 0(기본 시뮬레이터 부팅). `simslim status`가 기본 `0/173 … (stock)`, 슬림 `173/173 … (slim)`. 확인 시나리오는 작업공간 시나리오가 장비 시뮬레이터를 요구해서 첫 화면만 보는 한 단계짜리 임시 파일로 돌렸어요(`8a44b94`)
+- [x] 완료 조건의 두 명령을 돌리고, 첫 실행 시간과 XCUITest가 도는지 기록해요. — 확인: `python3 -m unittest discover -s tests` 종료 코드 0(127개). 확인용 작업공간에서 `qakit --slim run <확인 시나리오>` 첫 실행 종료 코드 0(71초, 만들기 · 앱 빌드 · 설치 · XCUITest 포함, "만드는 중" 줄 있음), 두 번째 `run … --slim` 종료 코드 0(7.3초, 그 줄 없음), 옵션 없는 `run` 종료 코드 0(기본 시뮬레이터 부팅). `simslim status`가 기본 `0/173 … (stock)`, 슬림 `173/173 … (slim)`. 확인 시나리오는 작업공간 시나리오가 장비 시뮬레이터를 요구해서 첫 화면만 보는 한 단계짜리 임시 파일로 돌렸어요(`8a44b94`)
 - [x] `qakit ui --slim`을 열어 실시간 화면과 실행이 슬림 시뮬레이터인지 눈으로 봐요(D-13). — 확인: `qakit ui --slim --no-open`을 띄우고 `curl … /api/info` 종료 코드 0, simulator 값 `iPad Pro 11-inch (M5) (qakit slim)`. `curl -X POST … /api/do`(`dump`) 종료 코드 0, 응답 code 0에 첫 화면 글자 `NO FIX`가 있음. 이번에 새로 생긴 `~/.qakit/serve/` 파일은 슬림 udid 것뿐이에요. `qakit --slim serve --stop` 종료 코드 0. 브라우저 화면은 열지 않고 API로 봤어요(`8a44b94`)
 - [x] `simslim measure`로 슬림 시뮬레이터와 기본 시뮬레이터의 메모리를 재서 진행 기록에 남겨요. 기대값은 없고 기록만 해요. — 확인: `simslim measure <udid>` 종료 코드 0. 시나리오를 한 번 돌린 직후에는 기본 268개 · 4.42GB, 슬림 81개 · 1.32GB였어요. 켜기만 하고 앱을 돌리지 않았을 때는 기본 198개 · 2.83GB, 슬림 62개 · 792MB였어요(`8a44b94`)
 
@@ -347,7 +347,7 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 
 ## 근거 3. 이 맥에서 실제로 돌린 것 (2026-12-08)
 
-메인이 `rtk-sample` 작업공간(iPad Pro 11-inch (M5), iOS 26.5)에서 직접 돌렸어요.
+메인이 확인용 앱 작업공간(iPad Pro 11-inch (M5), iOS 26.5)에서 직접 돌렸어요.
 
 <details>
 <summary>명령과 출력 보기</summary>
@@ -370,14 +370,13 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 <details>
 <summary>구현 기록과 버전 이력 보기</summary>
 
-### 구현 기록 (`f0db3b8`, 2026-12-08)
+### 구현 기록 (`946121d`, 2026-12-08)
 
-기준 커밋은 `fe914ac`예요. 3단계까지의 diff예요.
+기준 커밋은 `fe914ac`예요. 4단계 뒤 README 사용법까지 넣은 diff예요.
 
-![qakit --slim 구현 아키텍처 변경 (3단계)](images/sim-slim-arch.svg)
+![qakit --slim 구현 아키텍처 변경](images/sim-slim-arch.svg)
 
 ```text
-
 맥 앱 App/Sources                     바뀌지 않음
 CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위 명령 뒤에서도 (SUPPRESS) · SLIM_ARG 대입
 작업공간 lib/qakit/00_base.py         ~ find_workspace  SLIM_ARG면 --device 처리 전에 use_slim_simulator
@@ -393,11 +392,12 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
                                       (그대로) ui_server_for  작업공간 바꾸기: --slim 안 넘김
 점검 30_setup.py                      + doctor_simulator  (기존 파일 안) SimSlim · 기본 · 슬림 시뮬레이터 · 런타임 차이
                                       ~ cmd_doctor  시뮬레이터 줄을 doctor_simulator로
-바깥 도구 Homebrew · Xcode            (그대로) simslim  on <udid> (이 맥에는 아직 설치 안 함)
+바깥 도구 Homebrew · Xcode            (그대로) simslim  on <udid> (0.15.0, Homebrew)
                                       (그대로) xcrun simctl  list · create · rename · delete · boot
 테스트 tests                          + test_slim.py  가짜 simctl · simslim으로 17개
                                       + test_slim_ui.py  ui · MCP · doctor 13개
-문서 · 스킬                           ~ docs/commands.md  하고 싶은 것별 한 줄 · 전역 옵션 --slim
+문서 · 스킬                           ~ README.md  가벼운 시뮬레이터 (--slim) 절 · 자주 쓰는 명령 한 줄
+                                      ~ docs/commands.md  하고 싶은 것별 한 줄 · 전역 옵션 --slim
                                       ~ skills/qa-kit/references/cli.md  전역 옵션 --slim 상세
                                       ~ skills/qa-kit/SKILL.md  AI가 --slim을 쓰는 때 · 로그인 먼저 묻기
 실행기 ScenarioRunner · AutoID        바뀌지 않음
@@ -413,7 +413,7 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 | 서버 · AI | — | `lib/qakit/86_ui_server.py`, `lib/qakit/85_mcp_ai.py` | — |
 | 점검 | — | `lib/qakit/30_setup.py` | — |
 | 테스트 | `tests/test_slim.py`, `tests/test_slim_ui.py` | — | — |
-| 문서 · 스킬 | — | `docs/commands.md`, `skills/qa-kit/references/cli.md`, `skills/qa-kit/SKILL.md` | — |
+| 문서 · 스킬 | — | `README.md`, `docs/commands.md`, `skills/qa-kit/references/cli.md`, `skills/qa-kit/SKILL.md` | — |
 | 맥 앱 · 실행기 | 바뀌지 않음 | 바뀌지 않음 | 바뀌지 않음 |
 
 계획 밖 변경 (커밋 전, 추적하지 않는 파일):
@@ -423,8 +423,8 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 | `docs/01_rust-port/tech-spec.md` · `docs/01_rust-port/tech-spec.html` · `docs/01_rust-port/images/overview-1.svg` · `docs/01_rust-port/images/overview-2.svg` · `docs/01_rust-port/images/overview-3.svg` · `docs/01_rust-port/images/overview-4.svg` · `docs/01_rust-port/images/rust-port-arch-plan.json` · `docs/01_rust-port/images/rust-port-arch-plan.svg` · `docs/01_rust-port/images/wide-before-after.json` · `docs/01_rust-port/images/wide-before-after.svg` · `docs/01_rust-port/images/wide-stages.json` · `docs/01_rust-port/images/wide-stages.svg` | Rust 이식 기획 폴더예요. `feature/rust-port`에서 만든 뒤 커밋하지 않은 채 작업 트리에 남아 있어서 이 브랜치에는 커밋하지 않아요 | D-6 |
 
 - 바꾸지 않고 쓴 것: `simulator_udid`, `sim_lock`, `fail()`, `run()`, `ui_server_for`(작업공간 바꾸기)예요.
-- 연동한 것: `xcrun simctl`(list · create · rename · delete · boot)과 `simslim on`이에요. 실제 `simslim`은 아직 이 맥에 설치하지 않아서 테스트는 가짜 명령으로 돌렸어요.
-- 검증: `python3 -m unittest discover -s tests -p 'test_slim.py' -v` 종료 코드 0(17개), `python3 -m unittest discover -s tests -p 'test_slim_ui.py' -v` 종료 코드 0(13개), `python3 -m unittest discover -s tests` 종료 코드 0(127개, Python 3.9.6)이에요. 실제 iOS 작업공간의 `bin/qakit doctor --slim`은 SimSlim이 없어서 종료 코드 1이에요. 문서 완료 조건 `grep -q -e '--slim' docs/commands.md && grep -q -e '--slim' skills/qa-kit/references/cli.md && grep -q -e '--slim' skills/qa-kit/SKILL.md && grep -q 'brew install mobai-app/tap/simslim' docs/commands.md`은 종료 코드 0이에요.
+- 연동한 것: `xcrun simctl`(list · create · rename · delete · boot)과 `simslim on`이에요. 단위 테스트는 가짜 명령으로 돌리고, 실제 `simslim` 0.15.0은 4단계에서 설치해 확인했어요(근거 3).
+- 검증: `python3 -m unittest discover -s tests -p 'test_slim.py' -v` 종료 코드 0(17개), `python3 -m unittest discover -s tests -p 'test_slim_ui.py' -v` 종료 코드 0(13개), `python3 -m unittest discover -s tests` 종료 코드 0(127개, Python 3.9.6)이에요. 2단계 때 실제 iOS 작업공간의 `bin/qakit doctor --slim`은 SimSlim이 없어서 종료 코드 1이었어요. 문서 완료 조건 `grep -q -e '--slim' docs/commands.md && grep -q -e '--slim' skills/qa-kit/references/cli.md && grep -q -e '--slim' skills/qa-kit/SKILL.md && grep -q 'brew install mobai-app/tap/simslim' docs/commands.md`은 종료 코드 0이에요.
 - 안과 달라진 점: 이름 바꾸기를 `find_workspace` 안이 아니라 새 함수 `use_slim_simulator`로 뺐어요. 작업공간끼리 슬림 시뮬레이터를 같이 쓰는 경우를 D-12로 정했어요. 하위 명령 인자는 `qakit_child_args`, doctor 시뮬레이터 줄은 `doctor_simulator`로 빼서 테스트했고, 기존 `--build` 인자 세 곳도 이 함수를 써요. ui 시작 부분은 D-13대로 4단계에서 봐요.
 
 ### 진행 기록
@@ -436,7 +436,8 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 - 2026-12-08: 1단계를 끝냈어요(`99bd3e5`). Q1은 답이 오기 전이라 추천안대로 `simslim on`에 범주 옵션을 붙이지 않았어요.
 - 2026-12-08: 2단계를 끝냈어요(`1fd21d5`).
 - 2026-12-08: 3단계를 끝냈어요(`f0db3b8`).
-- 2026-12-08: 사용자가 SimSlim 설치와 `rtk-sample` 확인을 허락했어요. 4단계를 끝냈어요(코드 변경 없음, `8a44b94` 기준). `rtk-sample`에 결과 폴더 세 개와 실행 기록이 남았어요.
+- 2026-12-08: 사용자가 SimSlim 설치와 확인용 작업공간에서 확인하는 것을 허락했어요. 4단계를 끝냈어요(코드 변경 없음, `8a44b94` 기준). 확인용 작업공간에 결과 폴더 세 개와 실행 기록이 남았어요.
+- 2026-12-08: 사용자가 README와 PR에 사용법을 넣어 달라고 했어요. README에 「가벼운 시뮬레이터 (`--slim`)」 절을 더했어요(`946121d`). 머지 전에 확인용 작업공간 이름을 일반 말로 바꿨어요.
 
 ### 버전 히스토리
 
@@ -447,5 +448,6 @@ CLI 입구 lib/qakit/90_update_main.py  ~ main()  전역 옵션 --slim · 하위
 | 2026-12-08 | 2단계 구현 반영, D-13 추가, 4단계에 ui 확인 항목 추가 |
 | 2026-12-08 | 3단계 문서 · 스킬 안내 반영 |
 | 2026-12-08 | 4단계 실제 맥 확인, 근거 3 추가, 확인 못 한 것 정리 |
+| 2026-12-08 | README 사용법을 구현 기록에 반영, 확인용 작업공간 이름을 일반 말로 바꿈 |
 
 </details>
