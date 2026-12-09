@@ -18,7 +18,7 @@ class ChildArgs(SlimBase):
 
     def test_helper(self):
         self.assertEqual(q.qakit_child_args(self.workspace()), ["--slim"])
-        self.assertEqual(q.qakit_child_args(self.workspace(slim=False)), [])
+        self.assertEqual(q.qakit_child_args(self.workspace(slim=False)), ["--no-slim"])   # 기본이 슬림이라 끈 것을 넘긴다
         q.BUILD_MODE = "release"
         self.addCleanup(setattr, q, "BUILD_MODE", None)
         ws = self.workspace("name: demo\napp:\n  bundleId: com.example.demo\n  release:\n    bundleId: com.example.demo\n"
@@ -104,7 +104,7 @@ class Doctor(SlimBase):
         udid, rows, out = self.doctor(FakeSim(), self.workspace())
         self.assertIsNone(udid)
         self.assertTrue(all(ok for ok, _, _ in rows), rows)
-        self.assertIn("첫 --slim 실행 때 만들어요", out)
+        self.assertIn("첫 실행 때 만들어요", out)
 
     def test_ready(self):
         sim = FakeSim()

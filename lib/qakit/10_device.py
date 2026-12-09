@@ -47,19 +47,22 @@ SIMSLIM_INSTALL = "brew install mobai-app/tap/simslim"
 
 
 def ensure_slim_simulator(ws):
-    """--slim: 슬림 시뮬레이터가 없으면 기본 시뮬레이터와 같은 기기 종류·런타임으로 만들고 SimSlim을 적용한다 → (udid, state).
+    """슬림 시뮬레이터가 없으면 기본 시뮬레이터와 같은 기기 종류·런타임으로 만들고 SimSlim을 적용한다 → (udid, state).
     임시 이름으로 만들고 simslim on이 성공해야 진짜 이름으로 바꾼다 — 중간에 끊겨도 슬림이 아닌 기기를 슬림으로 쓰지 않게.
-    기본 시뮬레이터는 부팅하거나 바꾸지 않는다. 두 실행이 동시에 와도 파일 잠금으로 하나만 만든다."""
+    기본 시뮬레이터는 부팅하거나 바꾸지 않는다. 두 실행이 동시에 와도 파일 잠금으로 하나만 만든다.
+    simslim이 없거나 iOS가 낮으면: --slim을 직접 줬으면 멈추고, 기본(슬림)이면 기본 시뮬레이터로 되돌린다."""
     if not shutil.which("simslim"):
-        fail("--slim에는 SimSlim(simslim 명령)이 필요합니다.", f"{SIMSLIM_INSTALL}  (또는 --slim을 빼고 실행)")
+        use_stock_simulator(ws, ("슬림 시뮬레이터에는 SimSlim(simslim 명령)이 필요합니다.", f"{SIMSLIM_INSTALL}  (또는 --no-slim으로 실행)"))
+        return simulator_udid(ws.simulator)
     stock = simulator_info(ws.stock_simulator)
     if not stock:
         fail(f"시뮬레이터 '{ws.stock_simulator}'를 찾지 못했습니다.",
              "xcrun simctl list devices available 로 이름을 확인하고 qakit.yml의 simulator를 고치세요.")
     version = ios_runtime_version(stock["runtime"])
     if version < SLIM_MIN_IOS:
-        fail(f"--slim은 iOS 18.5 이상 시뮬레이터에서만 씁니다 (지금 iOS {version[0]}.{version[1]}).",
-             "그보다 낮으면 재부팅할 때 슬림 설정이 풀립니다. 새 iOS 런타임을 설치하거나 --slim을 빼고 실행하세요.")
+        use_stock_simulator(ws, (f"슬림 시뮬레이터는 iOS 18.5 이상에서만 씁니다 (지금 iOS {version[0]}.{version[1]}).",
+                                 "그보다 낮으면 재부팅할 때 슬림 설정이 풀립니다. 새 iOS 런타임을 설치하거나 --no-slim으로 실행하세요."))
+        return simulator_udid(ws.simulator)
     lock_dir = Path.home() / ".qakit" / "locks"
     lock_dir.mkdir(parents=True, exist_ok=True)
     with open(lock_dir / "slim-create.lock", "a+") as f:
@@ -79,7 +82,7 @@ def ensure_slim_simulator(ws):
         if r.returncode != 0:
             run(["xcrun", "simctl", "delete", new], check=False)
             fail(f"SimSlim 적용 실패 ({r.returncode}) → 만든 시뮬레이터를 지웠습니다.\n{(r.stdout or '')[-2000:]}",
-                 "simslim on을 직접 돌려 원인을 보거나 --slim을 빼고 실행하세요.")
+                 "simslim on을 직접 돌려 원인을 보거나 --no-slim으로 실행하세요.")
         run(["xcrun", "simctl", "rename", new, ws.simulator])
         for p in ws.state_dir.glob("installed*-slim.json"):   # 새 기기에는 앱이 없다
             p.unlink()

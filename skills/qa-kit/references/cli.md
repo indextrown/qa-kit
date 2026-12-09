@@ -46,7 +46,7 @@
 | `--app <앱 폴더>` | 다른 브랜치 워크트리 등 앱 경로 일시 변경 |
 | `--secrets <파일>` | 다른 계정 파일 |
 | `--build debug\|release` | 빌드 종류 (기본 debug = `app.configuration`, release = `app.release.configuration` 기본 `Release`, bundle ID는 자동). 명령 뒤에 써도 됨. 앱의 Release가 실서비스 서버를 쓰면 시나리오도 실서비스에 접속한다 |
-| `--slim` | SimSlim(`brew install mobai-app/tap/simslim`)으로 백그라운드 서비스를 끈 슬림 시뮬레이터 `<simulator> (qakit slim)`에서 실행. 명령 뒤에 써도 됨. 없으면 기본 시뮬레이터와 같은 기기 종류·런타임으로 임시 이름 `(qakit slim 만드는 중)`으로 만들고 `simslim on`(재부팅 포함, 1~2분) 뒤 이름을 바꾼다. 다음부터는 그대로 다시 쓴다. 설치 기록은 `installed*-slim.json`으로 따로. iOS 18.5 미만 · `--device` · 안드로이드 작업공간 · simslim 없음이면 종료 코드 1(run은 2)로 멈춘다. `ui --slim`은 run·do·AI(MCP)에도 넘기고, 작업공간 바꾸기에는 넘기지 않는다. `doctor --slim`: SimSlim·슬림 시뮬레이터·런타임 차이. 슬림이 풀렸거나 새 iOS로 바꾸려면 `xcrun simctl delete <슬림 udid>` 뒤 다시 `--slim` |
+| (기본) · `--slim` · `--no-slim` | iOS 시뮬레이터는 기본으로 SimSlim(`brew install mobai-app/tap/simslim`)으로 백그라운드 서비스를 끈 슬림 시뮬레이터 `<simulator> (qakit slim)`에서 실행. `--no-slim`이면 기본 시뮬레이터. 둘 다 명령 뒤에 써도 됨. 없으면 기본 시뮬레이터와 같은 기기 종류·런타임으로 임시 이름 `(qakit slim 만드는 중)`으로 만들고 `simslim on`(재부팅 포함, 1~2분) 뒤 이름을 바꾼다. 다음부터는 그대로 다시 쓴다. 설치 기록은 `installed*-slim.json`으로 따로. 옵션 없이(기본) simslim이 없거나 iOS 18.5 미만이면 경고 뒤 기본 시뮬레이터로 실행하고, 안드로이드 · `--device`에는 적용하지 않는다. `--slim`을 직접 주면 이 경우 종료 코드 1(run은 2)로 멈춘다. ui는 run·do·AI(MCP)에 같은 선택을 넘긴다(`--no-slim`이면 `--no-slim`). 작업공간 바꾸기는 새 작업공간의 기본을 따른다. `doctor`: SimSlim·슬림 시뮬레이터·런타임 차이. 슬림이 풀렸거나 새 iOS로 바꾸려면 `xcrun simctl delete <슬림 udid>` 뒤 다시 실행 |
 
 ## 안드로이드 (미리 보기)
 

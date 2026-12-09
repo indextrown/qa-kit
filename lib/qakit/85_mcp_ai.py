@@ -447,8 +447,11 @@ def filter_rows(rows, parsed, query=None, under=None):
 
 
 def qakit_child_args(ws):
-    """qakit이 띄우는 qakit 하위 명령·MCP 설정에 넘길 전역 옵션: 같은 빌드 종류(--build release)와 슬림 시뮬레이터(--slim)"""
-    return (["--build", ws.build] if ws.build != "debug" else []) + (["--slim"] if ws.slim else [])
+    """qakit이 띄우는 qakit 하위 명령·MCP 설정에 넘길 전역 옵션: 같은 빌드 종류(--build release)와 같은 시뮬레이터
+    (iOS 시뮬레이터는 슬림이 기본이라 --slim을 직접 줬을 때만 --slim, 기본 시뮬레이터면 --no-slim)"""
+    sim = ws.platform != "android" and not ws.device
+    slim = (["--slim"] if ws.slim_explicit else []) if ws.slim else (["--no-slim"] if sim else [])
+    return (["--build", ws.build] if ws.build != "debug" else []) + slim
 
 
 class McpSession:
@@ -478,8 +481,14 @@ class McpSession:
                     self._udid = android_serial(self.ws.emulator, boot=False, timeout=MCP_SIMCTL_TIMEOUT)
                 elif not self.ws.device:
                     self._udid = simulator_udid(self.ws.simulator, timeout=MCP_SIMCTL_TIMEOUT)[0]
-                    if not self._udid and self.ws.slim:   # 슬림 시뮬레이터는 --slim 하위 명령(qakit do)이 처음 만든다 — 다음 호출에서 다시 찾는다
-                        self._udid = False
+                    if not self._udid and self.ws.slim:   # 슬림 시뮬레이터는 하위 명령(qakit do)이 처음 만든다 — 다음 호출에서 다시 찾는다
+                        stock = simulator_info(self.ws.stock_simulator, timeout=MCP_SIMCTL_TIMEOUT)
+                        if not self.ws.slim_explicit and stock and ios_runtime_version(stock["runtime"]) < SLIM_MIN_IOS:
+                            self.ws.slim = False   # 기본(슬림)인데 iOS가 낮다 — 하위 명령도 기본 시뮬레이터를 쓴다
+                            self.ws.simulator = self.ws.stock_simulator
+                            self._udid = stock["udid"]
+                        else:
+                            self._udid = False
             except subprocess.TimeoutExpired:   # simctl·adb가 멈춤 (서비스가 뜨는 중 등) — 이 호출은 넘기고 다음에 다시 찾는다
                 self._udid = False
             except (Exception, SystemExit):
