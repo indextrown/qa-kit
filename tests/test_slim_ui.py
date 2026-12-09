@@ -18,7 +18,7 @@ class ChildArgs(SlimBase):
 
     def test_helper(self):
         self.assertEqual(q.qakit_child_args(self.workspace()), ["--slim"])
-        self.assertEqual(q.qakit_child_args(self.workspace(slim=False)), [])
+        self.assertEqual(q.qakit_child_args(self.workspace(slim=False)), ["--no-slim"])   # 기본이 슬림이라 끈 것을 넘긴다
         q.BUILD_MODE = "release"
         self.addCleanup(setattr, q, "BUILD_MODE", None)
         ws = self.workspace("name: demo\napp:\n  bundleId: com.example.demo\n  release:\n    bundleId: com.example.demo\n"
@@ -73,7 +73,8 @@ class McpUdid(SlimBase):
     def test_slim_retries(self):
         session = q.McpSession(self.workspace())
         found = mock.Mock(side_effect=[(None, None), ("SLIM-UDID", "Booted")])
-        with mock.patch.object(q, "simulator_udid", found):
+        with mock.patch.object(q, "simulator_udid", found), \
+                mock.patch.object(q, "simulator_info", side_effect=FileNotFoundError("xcrun")):   # 맥이 아니어도 다시 찾는다
             self.assertIsNone(session.udid)
             self.assertEqual(session.udid, "SLIM-UDID")
         self.assertEqual(found.call_count, 2)
@@ -104,7 +105,7 @@ class Doctor(SlimBase):
         udid, rows, out = self.doctor(FakeSim(), self.workspace())
         self.assertIsNone(udid)
         self.assertTrue(all(ok for ok, _, _ in rows), rows)
-        self.assertIn("첫 --slim 실행 때 만들어요", out)
+        self.assertIn("첫 실행 때 만들어요", out)
 
     def test_ready(self):
         sim = FakeSim()

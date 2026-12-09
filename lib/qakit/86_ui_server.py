@@ -93,7 +93,7 @@ def cmd_ui(args):
     android = ws.platform == "android"
     # 안드로이드: 에뮬레이터 serial (꺼져 있으면 띄움). 라이브 화면·터치·녹화는 adb + 상주 실행기 화면 서버
     udid = None if ws.device else (android_serial(ws.emulator) if android else
-                                   ensure_booted(ws) if ws.slim else simulator_udid(ws.simulator)[0])   # --slim: 처음이면 슬림 시뮬레이터를 만들고 켠다
+                                   ensure_booted(ws) if ws.slim else simulator_udid(ws.simulator)[0])   # 슬림(iOS 기본): 처음이면 슬림 시뮬레이터를 만들고 켠다 (못 쓰면 기본 시뮬레이터)
     screen = {"at": 0.0, "data": None, "lock": threading.Lock()}
     # 실시간 화면: simscreen 하나를 띄워 최신 JPEG를 모든 브라우저에 나눠 준다 (보는 사람이 없으면 30초 뒤 끔)
     live = {"proc": None, "frame": None, "seq": 0, "cond": threading.Condition(), "error": None, "failed_at": 0.0,
@@ -104,7 +104,7 @@ def cmd_ui(args):
     if not (UI_DIR / "index.html").exists():
         fail(f"UI 빌드 결과가 없습니다: {UI_DIR}", f"cd {KIT_DIR / 'web'} && npm install && npm run build")
 
-    # UI에서 띄우는 qakit run·do도 UI와 같은 빌드 종류·시뮬레이터로 (qakit ui --build release면 release 앱·운영 서버, --slim이면 슬림 시뮬레이터)
+    # UI에서 띄우는 qakit run·do도 UI와 같은 빌드 종류·시뮬레이터로 (qakit ui --build release면 release 앱·운영 서버, 슬림 · --no-slim도 같게)
     build_args = qakit_child_args(ws)
     job = {"proc": None, "lines": [], "args": None, "started": None, "ended": None, "code": None,
            "lock": threading.Lock()}

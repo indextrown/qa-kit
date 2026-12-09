@@ -332,26 +332,31 @@ def cmd_doctor_system(args):
 
 def doctor_simulator(ws, check, slow, timeout):
     """doctor의 시뮬레이터 줄 → 쓸 시뮬레이터 udid (없으면 None).
-    --slim이면 SimSlim 설치와 슬림 시뮬레이터 상태 — 아직 없으면 알리기만 하고(첫 --slim 실행 때 만듦),
+    슬림(iOS 시뮬레이터 기본)이면 SimSlim 설치와 슬림 시뮬레이터 상태 — 아직 없으면 알리기만 하고(첫 실행 때 만듦),
     기본 시뮬레이터와 런타임이 다르면(새 iOS를 깐 뒤) 지우고 다시 만들라고 안내한다."""
     try:
         if not ws.slim:
             udid, state = simulator_udid(ws.simulator, timeout=timeout)
             check(udid, f"시뮬레이터: {ws.simulator} ({state})", f"시뮬레이터 '{ws.simulator}' 없음",
                   "xcrun simctl list devices available")
+            if SLIM_ARG is None and not ws.device:   # 기본은 슬림인데 simslim이 없어서 기본 시뮬레이터를 쓴다
+                warn(f"SimSlim이 없어서 기본 시뮬레이터를 씁니다 (슬림 시뮬레이터가 기본)\n   → {SIMSLIM_INSTALL}  (끄려면 --no-slim)")
             return udid
-        check(shutil.which("simslim"), "SimSlim 설치됨 (--slim)", "SimSlim 없음 (--slim에 필요)", SIMSLIM_INSTALL)
+        check(shutil.which("simslim"), "SimSlim 설치됨 (슬림 시뮬레이터)", "SimSlim 없음 (--slim에 필요)", SIMSLIM_INSTALL)
         stock = simulator_info(ws.stock_simulator, timeout=timeout)
         check(stock, f"기본 시뮬레이터: {stock['name']} ({stock['runtime'].split('.')[-1]})" if stock else "",
               f"기본 시뮬레이터 '{ws.stock_simulator}' 없음", "xcrun simctl list devices available")
         slim = simulator_info(ws.simulator, timeout=timeout)
         if not slim:
-            info(f"ℹ️  슬림 시뮬레이터 '{ws.simulator}'는 아직 없습니다 — 첫 --slim 실행 때 만들어요")
+            if stock and not ws.slim_explicit and ios_runtime_version(stock["runtime"]) < SLIM_MIN_IOS:
+                info(f"ℹ️  기본 시뮬레이터가 iOS 18.5보다 낮아서 슬림 대신 기본 시뮬레이터를 씁니다")
+                return stock["udid"]
+            info(f"ℹ️  슬림 시뮬레이터 '{ws.simulator}'는 아직 없습니다 — 첫 실행 때 만들어요 (1~2분, 끄려면 --no-slim)")
             return None
         check(True, f"슬림 시뮬레이터: {ws.simulator} ({slim['state']}, {slim['runtime'].split('.')[-1]})", "")
         if stock and stock["runtime"] != slim["runtime"]:
             warn(f"슬림 시뮬레이터 런타임({slim['runtime'].split('.')[-1]})이 기본 시뮬레이터({stock['runtime'].split('.')[-1]})와 다릅니다"
-                 f"\n   → xcrun simctl delete {slim['udid']} 뒤 다시 --slim으로 실행하면 새 런타임으로 만듭니다")
+                 f"\n   → xcrun simctl delete {slim['udid']} 뒤 다시 실행하면 새 런타임으로 만듭니다")
         return slim["udid"]
     except subprocess.TimeoutExpired:
         slow("시뮬레이터", "xcrun simctl list")
