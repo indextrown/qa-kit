@@ -482,7 +482,11 @@ class McpSession:
                 elif not self.ws.device:
                     self._udid = simulator_udid(self.ws.simulator, timeout=MCP_SIMCTL_TIMEOUT)[0]
                     if not self._udid and self.ws.slim:   # 슬림 시뮬레이터는 하위 명령(qakit do)이 처음 만든다 — 다음 호출에서 다시 찾는다
-                        stock = simulator_info(self.ws.stock_simulator, timeout=MCP_SIMCTL_TIMEOUT)
+                        try:
+                            stock = None if self.ws.slim_explicit else simulator_info(self.ws.stock_simulator,
+                                                                                       timeout=MCP_SIMCTL_TIMEOUT)
+                        except Exception:   # 런타임을 못 읽으면 슬림 시뮬레이터를 다음 호출에서 다시 찾는다
+                            stock = None
                         if not self.ws.slim_explicit and stock and ios_runtime_version(stock["runtime"]) < SLIM_MIN_IOS:
                             self.ws.slim = False   # 기본(슬림)인데 iOS가 낮다 — 하위 명령도 기본 시뮬레이터를 쓴다
                             self.ws.simulator = self.ws.stock_simulator

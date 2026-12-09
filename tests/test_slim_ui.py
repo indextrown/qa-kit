@@ -73,7 +73,8 @@ class McpUdid(SlimBase):
     def test_slim_retries(self):
         session = q.McpSession(self.workspace())
         found = mock.Mock(side_effect=[(None, None), ("SLIM-UDID", "Booted")])
-        with mock.patch.object(q, "simulator_udid", found):
+        with mock.patch.object(q, "simulator_udid", found), \
+                mock.patch.object(q, "simulator_info", side_effect=FileNotFoundError("xcrun")):   # 맥이 아니어도 다시 찾는다
             self.assertIsNone(session.udid)
             self.assertEqual(session.udid, "SLIM-UDID")
         self.assertEqual(found.call_count, 2)
