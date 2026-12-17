@@ -147,6 +147,7 @@ pub fn start_body(
         ChatMode::Chat => common(vec![
             ("message", Json::str(text)),
             ("interrupt", Json::Bool(false)),
+            ("directTouch", Json::Bool(s.ai_direct_touch)),
         ]),
         ChatMode::Task => common(vec![
             ("goal", Json::str(text)),
@@ -314,10 +315,10 @@ impl AiChat {
 
     /// 다른 화면(커버리지 · 시나리오)에서 넘긴 모드 · 글.
     pub fn take_handoff(&mut self, h: Handoff, window: &mut Window, cx: &mut Context<Self>) {
-        self.mode = if h.mode == "scenario" {
-            ChatMode::Scenario
-        } else {
-            ChatMode::Task
+        self.mode = match h.mode {
+            "scenario" => ChatMode::Scenario,
+            "chat" => ChatMode::Chat,
+            _ => ChatMode::Task,
         };
         if h.mode != "scenario" && h.save {
             app_model(cx).update(cx, |m, cx| {
@@ -882,6 +883,21 @@ impl Render for AiChat {
                         cx.notify();
                     }))
             }));
+        // 대화 · 맡기기가 같이 쓰는 설정 (시나리오로는 늘 XCUITest)
+        let direct_touch = || {
+            Checkbox::new("ai-direct-touch")
+                .checked(s.ai_direct_touch)
+                .label("직접 터치 (좌표로 바로 누름, 끄면 XCUITest)")
+                .disabled(busy)
+                .on_click(|v: &bool, _, cx| {
+                    let v = *v;
+                    app_model(cx).update(cx, |m, cx| {
+                        m.settings.ai_direct_touch = v;
+                        m.settings.save();
+                        cx.notify();
+                    })
+                })
+        };
         let options = match self.mode {
             ChatMode::Task => Some(
                 h_flex()
@@ -924,20 +940,7 @@ impl Render for AiChat {
                                 })
                             }),
                     )
-                    .child(
-                        Checkbox::new("ai-direct-touch")
-                            .checked(s.ai_direct_touch)
-                            .label("직접 터치 (좌표로 바로 누름, 끄면 XCUITest)")
-                            .disabled(busy)
-                            .on_click(|v: &bool, _, cx| {
-                                let v = *v;
-                                app_model(cx).update(cx, |m, cx| {
-                                    m.settings.ai_direct_touch = v;
-                                    m.settings.save();
-                                    cx.notify();
-                                })
-                            }),
-                    )
+                    .child(direct_touch())
                     .into_any_element(),
             ),
             ChatMode::Scenario => {
@@ -983,7 +986,7 @@ impl Render for AiChat {
                         .into_any_element(),
                 )
             }
-            ChatMode::Chat => None,
+            ChatMode::Chat => Some(h_flex().text_xs().child(direct_touch()).into_any_element()),
         };
         let send_label = if running {
             "대기열에"
@@ -1641,6 +1644,9 @@ mod tests {
         assert_eq!(b.get("tags"), Some(&Json::List(vec![Json::str("ai")])));
         let b = start_body(ChatMode::Chat, "안녕", &s, "", "");
         assert_eq!(b.get_str("message"), Some("안녕"));
+        assert_eq!(b.get("directTouch"), Some(&Json::Bool(true)));
+        let b = start_body(ChatMode::Chat, "안녕", &off, "", "");
+        assert_eq!(b.get("directTouch"), Some(&Json::Bool(false)));
         assert_eq!(ai_secs(Some(75.)), "1분 15초");
         assert_eq!(ai_when(Some("2026-12-17T09:00:41")), "12-17 09:00");
     }

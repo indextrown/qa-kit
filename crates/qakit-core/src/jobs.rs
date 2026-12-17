@@ -182,10 +182,10 @@ fn name_ok(name: &str, extra: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || ('가'..='힣').contains(&c) || extra.contains(c))
 }
 
-/// AI QA(맡기기)가 직접 터치를 쓰는지: `mode == "qa"`이고 본문 `directTouch`가 `false`가 아니면 (기본은 켜짐, tapflow 방식).
-/// 대화 안 맡기기도 따라요 — 파이썬은 대화 안에서는 `directTouch`를 보지 않아 끌 수 없었어요.
+/// AI가 직접 터치를 쓰는지: 맡기기(`qa`) · 대화(`chat`)이고 본문 `directTouch`가 `false`가 아니면 (기본은 켜짐, tapflow 방식).
+/// 시나리오로 남기기는 늘 XCUITest예요. 파이썬은 대화 · 대화 안 맡기기에서 `directTouch`를 보지 않아 끌 수 없었어요.
 fn wants_direct_touch(mode: &str, body: &Json) -> bool {
-    mode == "qa" && body.get("directTouch") != Some(&Json::Bool(false))
+    matches!(mode, "qa" | "chat") && body.get("directTouch") != Some(&Json::Bool(false))
 }
 
 fn uuid4() -> String {
@@ -762,6 +762,7 @@ impl Jobs {
         client: &str,
         first: &str,
         force_new: bool,
+        direct: bool,
     ) -> Result<(Conversation, bool), String> {
         if !force_new {
             if let Some(c) = self.ai.lock().unwrap().chat.clone() {
@@ -783,7 +784,10 @@ impl Jobs {
             ("goal", Json::str(first)),
             ("via", Json::str("qakit ui 대화")),
             ("mode", Json::str("chat")),
-            ("touch", Json::str("direct")),
+            (
+                "touch",
+                Json::str(if direct { "direct" } else { "xcuitest" }),
+            ),
             ("session", Json::str(&c.id)),
             ("started", Json::str(base::iso_now())),
         ]);
@@ -1044,7 +1048,8 @@ impl Jobs {
             if engine != "claude" {
                 return Err("대화 안에서는 Claude Code만".into());
             }
-            let (conv, new_conv) = self.conversation(&eng_name, &goal, false)?;
+            let (conv, new_conv) =
+                self.conversation(&eng_name, &goal, false, wants_direct_touch("chat", body))?;
             if mode == "scenario" && context.is_none() {
                 context = self.conversation_context(&conv, 6000);
             }
@@ -1212,6 +1217,7 @@ impl Jobs {
             &eng_name,
             &message,
             body.get("new").is_some_and(Json::truthy),
+            wants_direct_touch("chat", body),
         )?;
         let pending = if new_conv {
             None
@@ -1228,7 +1234,7 @@ impl Jobs {
         let effort = body.get("effort").filter(|m| m.truthy()).map(Json::py_str);
         let opts = ai::AiOptions {
             read_source: read_src,
-            direct: true,
+            direct: wants_direct_touch("chat", body),
             chat: Some(ai::AiChat {
                 id: &conv.id,
                 resume: conv.session,
@@ -1334,7 +1340,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn direct_touch_defaults_on_for_qa_only() {
+    fn direct_touch_defaults_on_for_qa_and_chat() {
         let body = |s: &str| Json::loads(s).unwrap();
         assert!(wants_direct_touch("qa", &body("{}")));
         assert!(wants_direct_touch("qa", &body(r#"{"directTouch": true}"#)));
@@ -1345,6 +1351,11 @@ mod tests {
         assert!(!wants_direct_touch(
             "scenario",
             &body(r#"{"directTouch": true}"#)
+        ));
+        assert!(wants_direct_touch("chat", &body(r#"{"message": "안녕"}"#)));
+        assert!(!wants_direct_touch(
+            "chat",
+            &body(r#"{"directTouch": false}"#)
         ));
     }
 }

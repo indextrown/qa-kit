@@ -366,11 +366,11 @@
 - 테스트 작업공간의 `steps/open-app` · `precheck`가 `launch: fresh`(실행기가 모르는 단계)를 쓰고 있었어요(이식 때 만든 것, 가짜 실행기는 아무거나 받음) → `relaunch: true`로. 골든 19개를 다시 기록하고 값으로 견줬어요: 그 글자 바뀜 · 그 파일 해시 · `check` 줄 문구 · 편집기 `problem` 말고 다른 차이 0개. 새 골든 `check-bad-steps` · `run-bad-steps`.
 - `ui_api` 케이스의 `- launch`(값 없는 단계) · `when/do` 끼어들기 · `until` 없는 `repeat`은 ID · 단계 수를 보려는 글이라 그대로 두고, 편집기 결과에 문제가 함께 나오게 했어요.
 
-### 11단계 뒤: 맡기기 직접 터치 끄기 (사용자 요청)
+### 11단계 뒤: 대화 · 맡기기 직접 터치 끄기 (사용자 요청)
 
-- AI로 기록 → 맡기기 옵션에 "직접 터치" 체크(기본 켜짐, `app.json`의 `aiDirectTouch`). 끄면 시작 본문에 `directTouch: false`.
-- core: 대화 안 맡기기(`inChat`, 앱이 쓰는 길)가 `directTouch`를 보지 않고 늘 직접 터치였어요(파이썬도 같음) → `wants_direct_touch`를 두 길이 같이 써요. 대화 모드는 그대로 늘 직접 터치예요.
-- 확인: 단위 테스트(`direct_touch_defaults_on_for_qa_only`, `ai_start_bodies`, 설정 왕복), 창별 스크린샷(맡기기 옵션 줄). 실제 맡기기를 꺼서 돌려 보는 것은 Claude 사용량이 들어 하지 않았어요.
+- AI로 기록 → 대화 · 맡기기 옵션에 "직접 터치" 체크(기본 켜짐, 두 모드가 같은 `app.json`의 `aiDirectTouch`). 끄면 `/api/ai/start` · `/api/ai/chat` 본문에 `directTouch: false`.
+- core: 대화 안 맡기기(`inChat`, 앱이 쓰는 길)가 `directTouch`를 보지 않고 늘 직접 터치였어요(파이썬도 같음) → `wants_direct_touch`를 두 길이 같이 써요. 대화(`ai_chat`)도 늘 직접 터치였는데 같은 함수를 따르게 했어요. 말마다 claude를 새로 띄우므로 바꾼 설정은 다음에 보내는 말부터 적용돼요(`meta.json`의 `touch`는 대화를 처음 만들 때 값).
+- 확인: 단위 테스트(`direct_touch_defaults_on_for_qa_and_chat`, `ai_start_bodies`, 설정 왕복), 창별 스크린샷(맡기기 옵션 줄). 실제 맡기기를 꺼서 돌려 보는 것은 Claude 사용량이 들어 하지 않았어요.
 
 ### 문서 (R29)
 
