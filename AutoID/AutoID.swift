@@ -50,9 +50,31 @@ public final class QAAutoID: NSObject {
                 #selector(UIView.didMoveToWindow),
                 #selector(UIView.qa_didMoveToWindow))
         log("started")
+        listenHideKeyboard()
         if ProcessInfo.processInfo.environment["QAKIT_PREFS_ELEMENT"] == "1" {
             DispatchQueue.main.async { startPrefsElement() }
         }
+    }
+
+    // MARK: - 키보드 내리기 (시나리오 hide-keyboard)
+    // 실행기(다른 프로세스)가 Darwin 알림을 보내면 앱 안에서 입력 중인 칸을 내려놓는다.
+    // XCUITest로는 키보드를 닫는 방법이 없어 Return 같은 키를 눌러 왔는데, Return이 키보드를 닫지 않는 화면
+    // (textFieldShouldReturn이 없음)에서는 3초를 기다리고도 그대로였다. 이것은 화면과 상관없이 바로 닫힌다.
+    static let hideKeyboardNote = "dev.qakit.hide-keyboard"
+
+    private static func listenHideKeyboard() {
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(), nil,
+            { _, _, _, _, _ in
+                DispatchQueue.main.async {
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                        scene.windows.forEach { $0.endEditing(true) }
+                    }
+                }
+            },
+            hideKeyboardNote as CFString, nil, .deliverImmediately)
     }
 
     // MARK: - 앱 설정 값 내보내기 (실기기)

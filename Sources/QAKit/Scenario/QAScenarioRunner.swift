@@ -573,21 +573,35 @@ public final class QAScenarioRunner {
         } else if step["hide-keyboard"] != nil {
             let keyboard = app.keyboards.firstMatch
             if keyboard.exists {
-                // iPad 키보드에는 "키보드 내리기" 키가 있다 → 먼저 그 키 (Return은 화면에 따라 입력을 제출해 버릴 수 있음)
-                let dismiss = keyboard.buttons.matching(NSPredicate(format:
-                    "label CONTAINS[c] 'hide keyboard' OR label CONTAINS[c] 'dismiss' OR label CONTAINS '키보드'"
-                    + " OR identifier CONTAINS[c] 'dismiss'")).firstMatch
-                let keys = ["Return", "return", "Done", "완료", "확인", "이동"]
-                if dismiss.exists {
-                    dismiss.tap()
-                } else if let key = keys.map({ keyboard.buttons[$0] }).first(where: { $0.exists }) {
-                    key.tap()
-                } else {
-                    keyboard.buttons.allElementsBoundByIndex.last?.tap()
+                // 키보드가 실제로 사라질 때까지 — 남아 있으면 다음 탭이 키보드에 들어간다
+                func gone(within seconds: TimeInterval) -> Bool {
+                    let end = Date().addingTimeInterval(seconds)
+                    while keyboard.exists {
+                        if Date() >= end { return false }
+                        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+                    }
+                    return true
                 }
-                // 키보드가 실제로 사라질 때까지 (최대 3초) — 남아 있으면 다음 탭이 키보드에 들어간다
-                let end = Date().addingTimeInterval(3)
-                while keyboard.exists && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+                // 1) 앱 안 AutoID에게 입력칸을 내려놓게 (Darwin 알림, Return이 키보드를 닫지 않는 화면도 바로)
+                CFNotificationCenterPostNotification(
+                    CFNotificationCenterGetDarwinNotifyCenter(),
+                    CFNotificationName("dev.qakit.hide-keyboard" as CFString), nil, nil, true)
+                if !gone(within: 0.8) {
+                    // 2) AutoID가 없는 앱: 키보드의 키. iPad에는 "키보드 내리기" 키가 있다 → 먼저 그 키
+                    //    (Return은 화면에 따라 입력을 제출해 버릴 수 있음)
+                    let dismiss = keyboard.buttons.matching(NSPredicate(format:
+                        "label CONTAINS[c] 'hide keyboard' OR label CONTAINS[c] 'dismiss' OR label CONTAINS '키보드'"
+                        + " OR identifier CONTAINS[c] 'dismiss'")).firstMatch
+                    let keys = ["Return", "return", "Done", "완료", "확인", "이동"]
+                    if dismiss.exists {
+                        dismiss.tap()
+                    } else if let key = keys.map({ keyboard.buttons[$0] }).first(where: { $0.exists }) {
+                        key.tap()
+                    } else {
+                        keyboard.buttons.allElementsBoundByIndex.last?.tap()
+                    }
+                    _ = gone(within: 2)
+                }
             }
 
         } else if step["relaunch"] != nil {
