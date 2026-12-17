@@ -3,15 +3,19 @@ name = "qakit-app"
 version = "0.0.0"
 edition.workspace = true
 publish = false
-description = "QA Kit 맥 앱 (gpui). 1단계에서는 gpui 위험을 확인하는 창 하나만 있어요."
+description = "QA Kit 맥 앱 (gpui)."
 
 [[bin]]
 name = "qakit-app"
 path = "src/main.rs"
 
 [dependencies]
+qakit-core.workspace = true
+serde_json.workspace = true
 gpui.workspace = true
 gpui_platform = { workspace = true, features = ["font-kit"] }
 gpui-component = { workspace = true, features = ["tree-sitter-yaml"] }
+gpui-kit-assets.workspace = true
+libc.workspace = true
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 tray-icon = "=0.28.0"

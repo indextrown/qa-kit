@@ -18,6 +18,7 @@ use crate::yaml::{self, Map, Value};
 
 /// qakit 도구 폴더. 실행 파일 위치에서 위로 올라가며 `VERSION`이 있는 첫 폴더예요(D-16).
 /// 저장소의 `target/<타깃>/release/qakit`, 커밋한 `bin/qakit`, 앱 번들 안 `kit/bin/qakit`이 같은 규칙으로 찾아요.
+/// 앱 실행 파일(`QA Kit.app/Contents/MacOS/qakit-app`)은 옆 `Contents/Resources/kit`을 봐요.
 pub fn kit_dir() -> &'static Path {
     static KIT: OnceLock<PathBuf> = OnceLock::new();
     KIT.get_or_init(|| {
@@ -27,8 +28,16 @@ pub fn kit_dir() -> &'static Path {
             .unwrap_or_default();
         exe.ancestors()
             .skip(1)
-            .find(|dir| dir.join("VERSION").is_file())
-            .map(Path::to_path_buf)
+            .find_map(|dir| {
+                let bundled = dir.join("Resources").join("kit");
+                if dir.join("VERSION").is_file() {
+                    Some(dir.to_path_buf())
+                } else if bundled.join("VERSION").is_file() {
+                    Some(bundled)
+                } else {
+                    None
+                }
+            })
             .unwrap_or_else(|| exe.parent().map(Path::to_path_buf).unwrap_or_default())
     })
 }
@@ -997,11 +1006,17 @@ pub fn relpath(path: &Path, start: &Path) -> PathBuf {
 
 /// 지금 로컬 시각 `(년, 월, 일, 시, 분, 초)`.
 pub fn local_now() -> (i32, i32, i32, i32, i32, i32) {
-    // SAFETY: time(NULL)과 localtime_r은 넘긴 구조체만 채워요.
+    // SAFETY: time(NULL)은 지금 시각만 돌려줘요.
+    local_time(unsafe { libc::time(std::ptr::null_mut()) })
+}
+
+/// unix 초를 로컬 시각 `(년, 월, 일, 시, 분, 초)`로.
+pub fn local_time(unix: i64) -> (i32, i32, i32, i32, i32, i32) {
+    // SAFETY: localtime_r은 넘긴 구조체만 채워요.
     unsafe {
-        let now = libc::time(std::ptr::null_mut());
+        let t: libc::time_t = unix as libc::time_t;
         let mut tm: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&now, &mut tm);
+        libc::localtime_r(&t, &mut tm);
         (
             tm.tm_year + 1900,
             tm.tm_mon + 1,

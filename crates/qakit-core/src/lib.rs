@@ -4,6 +4,7 @@
 
 pub mod ai;
 pub mod android;
+pub mod app_open;
 pub mod base;
 pub mod bench;
 pub mod build;

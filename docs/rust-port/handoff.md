@@ -1,6 +1,6 @@
 # qakit Rust 이식: 이어 하기
 
-6단계(화면용 core API)까지 한 자리예요. 이 파일과 `docs/rust-port/step5/` · `step6/`는 이어서 작업하려고 둔 메모예요. PR을 머지하기 전에 지워요.
+7단계(gpui 앱 셸)까지 한 자리예요. 이 파일과 `docs/rust-port/step5/` · `step6/`는 이어서 작업하려고 둔 메모예요. PR을 머지하기 전에 지워요.
 
 - 브랜치: `feature/rust-port` (PR 하나로 develop에 올려요)
 - 테크 스펙: `~/second-brain/work/personal/projects/ios-qa-kit/01_brief/01_rust-port/tech-spec.md` (4단계까지 반영됨)
@@ -15,8 +15,8 @@
 | 3 | 도구 모듈 · 기기 · 안드로이드 · 슬림 | 완료 (`adfa0b2`) |
 | 4 | 빌드 · 설정 · 결과 · 실행 · 벤치 | 완료 (`02bb1e2` · `3622175` · `88dd422`). 실기기 USB(usbmuxd) 항목만 확인 전 |
 | 5 | 저장 · do · MCP · AI · 업데이트 (R8, R9) | 완료 (`af7a926`). 테크 스펙 최신화만 남음 (아래) |
-| 6 | 화면용 core API | **구현 · 검사 끝남**. 실기 라이브 화면 확인 · 테크 스펙만 남음 (아래) |
-| 7 | gpui 앱 셸 | 시작 전 |
+| 6 | 화면용 core API | 완료 (`1353499`). 실기 라이브 화면 확인 · 테크 스펙만 남음 (아래) |
+| 7 | gpui 앱 셸 | **구현 · 검사 끝남**. 눈 확인 일부 · 업데이트 실설치만 남음 (아래) |
 | 8 | 시나리오 · 편집기 · 결과 · 커버리지 화면 | 시작 전 |
 | 9 | 실시간 · AI 화면 | 시작 전 |
 | 10 | 전환과 삭제 | 시작 전 |
@@ -64,7 +64,7 @@
 - `cargo test -p qakit-core -p qakit-cli`: 골든 base · device · run · mcp(84/84)와 단위 테스트 모두 종료 코드 0
 - `cargo clippy -p qakit-core -p qakit-cli --all-targets -- -D warnings`, `cargo fmt --all --check`: 통과
 - `python3 -m unittest discover -s tests`: 146개 통과. `git status lib bin Tools`: 바뀐 것 없음
-- `qakit-app`(gpui)은 qakit-core에 의존하지 않아 이번 변경과 무관해서 `--workspace`로 빌드하지 않았어요 (디스크가 거의 차 있었음)
+- `qakit-app`(gpui)은 그때 qakit-core에 의존하지 않아 `--workspace`로 빌드하지 않았어요 (디스크가 거의 차 있었음)
 - 완료 조건 2: ios-run 테스트 작업공간 임시 사본에 `claude -p --mcp-config`(command `target/release/qakit`, `QAKIT_FALLBACK_FORBID=1`)로 연결 → qakit `connected`, `list_scenarios` 호출 · 결과 받음 (rtk-sample은 이 맥에 없었어요)
 - 릴리스 CLI 크기: 5.9MB (`target/release/qakit`, 6,194,176바이트)
 
@@ -110,6 +110,51 @@
 - `children_group`은 `track_group` 대신 `track`으로 바꾸면 실패(손자 남음)하는 것을 확인했어요.
 - clippy `-D warnings` · `cargo fmt --all --check` 통과, 파이썬 단위 테스트 146개 통과, `git status lib bin Tools` 바뀐 것 없음
 
+## 7단계 (gpui 앱 셸)
+
+### 완료 조건 (스펙 원문)
+
+- `cargo test --workspace -p qakit-app shell` 종료 코드 0 → **0**
+- 눈 확인: 런처에서 작업공간을 열면 사이드바가 있는 창, 메뉴 막대 · 설정 네 탭 · 업데이트 확인 동작, `qakit ui`로 앱 창 → 일부 확인 (아래)
+- 체크리스트
+  - [x] 검사 먼저: 최근 작업공간 10개 유지, 작업공간 경로로 창 찾기 단위 테스트가 실패 (구현 전 3/3 `todo!` 패닉, 종료 코드 101)
+  - [x] 런처 · 최근 목록 · 작업공간 창 · 테마 · 앱 메뉴 · 로그인 셸 PATH
+  - [x] 창 안 작업공간 바꾸기 · QA 브랜치 최신화와 설정
+  - [x] 메뉴 막대(트레이 아이콘 유지) · 설정(화면 크기 · 환경 점검 · 명령줄 · 스킬)
+  - [x] 업데이트와 `qakit ui` (앱 없으면 설치 안내, 종료 코드 1)
+
+### 구현
+
+| 파일 | 내용 |
+|---|---|
+| `qakit-app/src/main.rs` | 시작(로그인 PATH → 아이콘 자산 → gpui-component), 앱 메뉴 · 단축키 · 액션, `on_open_urls`(받은 대로 채널 → 120ms마다 열기), `on_reopen`, 창 닫힘 처리, ⌘Q 확인, `on_app_quit`(jobs 정리 · 받아 둔 업데이트 바꾸기), 테마 · 화면 크기(Theme `font_size` = 16 × 배율), 켤 때 환경 점검 |
+| `shell.rs` | 순수 로직: 경로 정규화, 최근 10개, 창 목록(`Registry`), 창 제목, `file://` URL · 인자 경로 |
+| `state.rs` | `~/.qakit/app.json` 설정(처음이면 Swift `recentWorkspaces`를 가져와요), 화면 크기 단계, 환경 점검 결과, `AppModel` 전역, 실행 중 문구 |
+| `kit.rs` | 도구 폴더 · qakit · 버전 · 앱 번들, 로그인 셸 PATH(5초, Homebrew · `~/.local/bin` 더함), 자식 `qakit` 돌리기 |
+| `launcher.rs` | 처음 화면: 최근 목록(Finder에서 보기 · 빼기), 폴더 열기, 새 버전 · 환경 점검 알림 |
+| `workspace.rs` | 작업공간 창: 백그라운드로 읽기 → `ui_udid` → `Jobs`, 사이드바 3묶음 6화면(본문은 8 · 9단계 자리), 머리 줄(위치 · 실행 중 · 테마 · 문서), 작업공간 바꾸기 메뉴, QA 브랜치 창(기준 · 자동 방식 · 가져올 커밋 · 최신화), 닫기 확인(빨간 단추 · ⌘W) |
+| `settings_view.rs` | 일반(화면 크기 · 테마 · 업데이트 · 메뉴 막대 · 닫기 확인 · 정보) · 명령줄 · 스킬(링크 상태, `install-skill`, 이 앱 연결 풀기) · 환경 점검(`doctor --system --json`) |
+| `tray.rs` | `tray-icon` 제목 "QA" / "QA 실행 중", 열린 작업공간 · 실행 중 · 업데이트 · 열기 · 목록 · 설정 · 종료 |
+| `updater.rs` | GitHub latest(curl) → DMG 받기 → hdiutil · ditto · 번들 ID · 버전 · codesign · 팀 확인 → 끝날 때 바꾸고 다시 켜기 |
+| `spike.rs` | 1단계 실험. `qakit-app --synthetic` · `--spike <UDID>`로 띄워요 (Intel · macOS 13 확인용) |
+| `qakit-core/src/app_open.rs` | `qakit ui`: 앱 찾기(`QAKIT_APP` · 도구 폴더를 품은 앱 · `dist` · /Applications · ~/Applications), 전역 옵션을 요청 파일(`~/.qakit/app-open/<sha1>.json`, 120초)로 넘기고 `open -a` |
+| `qakit-core/src/base.rs` | `kit_dir`이 앱 번들 안 `Resources/kit`도 찾아요, `local_time` |
+| `qakit-cli/tests/ui_cmd.rs` | 앱 없음 → 안내 · 1, 가짜 `open`으로 요청 파일 · 인자 확인 |
+
+### 결정
+
+- 실행 중인 앱에는 `open --args`가 안 가서 전역 옵션은 요청 파일로 넘겨요. 이미 열린 창이면 옵션을 버려요(처음 연 것 유지).
+- gpui는 Dock 종료를 막을 수 없어요(applicationShouldTerminate 없음). ⌘Q · 메뉴 막대 종료만 물어요. Dock 종료는 `on_app_quit`에서 정리만 해요.
+- `QuitMode::Explicit`: 마지막 작업공간 창을 닫으면 런처, 아무 창도 없고 메뉴 막대 아이콘도 끄면 앱을 꺼요.
+- 화면 본문은 "이 화면은 N단계에서 옮깁니다" 자리만 둬요.
+
+### 검사 결과 (이 맥)
+
+- `cargo test --workspace -p qakit-app shell`: 0. `cargo test --workspace`: 0 (qakit-app 단위 10개 포함)
+- clippy `--workspace --all-targets -D warnings` · `cargo fmt --all --check` 통과, 파이썬 단위 테스트 146개 통과
+- 눈 확인 (임시 HOME): 앱 메뉴(파일 · 편집 · 보기 · 윈도우 · 도움말)와 메뉴 막대 "QA"가 뜸, 켤 때 xcodegen이 없어 환경 점검 탭이 열림(`doctor` 결과 표시), 새 버전 확인 뒤 `updateLastChecked` 저장. 작업공간 경로로 켜면 요청 파일(`--no-slim`)을 읽어 지우고 창을 열어 최근 목록 · `workspaces.json`에 등록됨
+- **아직**: 창별 스크린샷(화면 기록 권한이 없어 `screencapture -l` 실패), 사이드바 · 설정 네 탭 · 런처를 눈으로, 실제 `.app`에서 `qakit ui`, DMG 업데이트 실설치 (번들 만드는 스크립트는 10단계)
+
 ## 남은 일 (순서대로)
 
 1. 테크 스펙 최신화 (second-brain — 이 맥에 없어서 못 했어요)
@@ -124,9 +169,10 @@
    - 구현 기록의 그림 · 파일 표, 진행 기록, 버전 히스토리를 고쳐요.
    - build-all을 돌리고 아티팩트를 고쳐요(base `1797488560-2eed`).
    - 6단계 근거 · 결정을 더해요: 테스트 전용 경로 표(D-8), `track_group`, YAML 오류 케이스 바꿈, 파이썬 `ai_start` 버그.
-2. 켜진 시뮬레이터 · 에뮬레이터로 `Live` · `H264` · `Recorder`를 한 번 돌려 봐요 (7단계 앱 셸에서 화면에 이을 때).
+2. 켜진 시뮬레이터 · 에뮬레이터로 `Live` · `H264` · `Recorder`를 한 번 돌려 봐요 (9단계 실시간 화면에 이을 때).
 3. 이 파일과 `docs/rust-port/step5/` · `step6/`를 정리해요(생성 스크립트를 남길지 정하기).
-4. 7단계(gpui 앱 셸)로 가요.
+4. 7단계 눈 확인을 마저 해요 (위 "아직"). 테크 스펙에 7단계 근거 · 결정을 더해요.
+5. 8단계(시나리오 · 편집기 · 결과 · 커버리지 화면)로 가요.
 
 ## 주의
 

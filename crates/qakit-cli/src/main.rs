@@ -262,6 +262,11 @@ fn run_command_step4(ns: &Namespace, func: &str) -> Option<base::Result<i32>> {
         })),
         "cmd_check" => done(run::cmd_check(ws, &ns_strs(ns, "scenarios"))),
         "cmd_readme" => done(build::cmd_readme(ws)),
+        "cmd_ui" => done(qakit_core::app_open::cmd_ui(
+            ws,
+            ns_bool(ns, "no_open"),
+            ns_int(ns, "port").unwrap_or(0),
+        )),
         "cmd_summarize" => done(results::cmd_summarize(
             ws,
             ns_str(ns, "xcresult").as_deref(),

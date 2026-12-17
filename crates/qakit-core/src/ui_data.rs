@@ -1005,7 +1005,7 @@ pub fn last_build(root: &Path) -> Option<crate::base::BuildMode> {
 }
 
 /// 맥 앱(Swift)이 기억한 최근 작업공간 (`defaults export io.github.indextrown.qakit`의 `recentWorkspaces`).
-fn app_recent_workspaces() -> Vec<String> {
+pub fn app_recent_workspaces() -> Vec<String> {
     let opts = crate::base::RunOptions {
         check: false,
         capture: true,
