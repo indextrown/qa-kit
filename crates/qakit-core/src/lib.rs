@@ -1,0 +1,9 @@
+//! qakit 공통 라이브러리. `lib/qakit/*.py`를 구역 파일 순서대로 모듈로 옮겨요(D-2).
+//!
+//! 명령(`qakit-cli`)과 QA Kit 앱(`qakit-app`)이 같은 함수를 불러요. 모듈은 `fail()` 대신 [`base::Fail`]을 돌려줘요.
+
+pub mod android;
+pub mod base;
+pub mod py;
+pub mod timing;
+pub mod yaml;

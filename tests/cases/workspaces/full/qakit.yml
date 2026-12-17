@@ -1,0 +1,27 @@
+# 전체 키 예시
+name: "Full Demo"   # 이름
+platform: ios
+app:
+  project: ./App/Demo.xcodeproj
+  scheme: Demo
+  configuration: Staging
+  buildArgs: [EXCLUDED_ARCHS=x86_64, -quiet]
+  bundleId: 'com.example.full'
+  release:
+    configuration: Release
+    bundleId: com.example.full.release
+simulator: iPhone 16 Pro
+language: ko
+locale: ko_KR
+permissions: [photos, camera]
+secrets: ./my-secrets.txt
+autoid: inject
+precheck: login
+swiftui: insert
+sync: warn
+worktree:
+  base: main
+  update: warn
+ids:
+  sources: [../App/Sources, ./extra]
+  allow: [SDK_, Ext.]

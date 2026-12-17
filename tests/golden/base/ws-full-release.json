@@ -1,0 +1,105 @@
+{
+  "code": 0,
+  "stderr": "",
+  "workspace": {
+    "app_override": false,
+    "autoid": "inject",
+    "build": "release",
+    "build_args": [
+      "EXCLUDED_ARCHS=x86_64",
+      "-quiet"
+    ],
+    "build_dir": "<TMP>/work/full/.build",
+    "bundle_id": "com.example.full.release",
+    "cfg": {
+      "app": {
+        "buildArgs": [
+          "EXCLUDED_ARCHS=x86_64",
+          "-quiet"
+        ],
+        "bundleId": "com.example.full",
+        "configuration": "Staging",
+        "project": "./App/Demo.xcodeproj",
+        "release": {
+          "bundleId": "com.example.full.release",
+          "configuration": "Release"
+        },
+        "scheme": "Demo"
+      },
+      "autoid": "inject",
+      "ids": {
+        "allow": [
+          "SDK_",
+          "Ext."
+        ],
+        "sources": [
+          "../App/Sources",
+          "./extra"
+        ]
+      },
+      "language": "ko",
+      "locale": "ko_KR",
+      "name": "Full Demo",
+      "permissions": [
+        "photos",
+        "camera"
+      ],
+      "platform": "ios",
+      "precheck": "login",
+      "secrets": "./my-secrets.txt",
+      "simulator": "iPhone 16 Pro",
+      "swiftui": "insert",
+      "sync": "warn",
+      "worktree": {
+        "base": "main",
+        "update": "warn"
+      }
+    },
+    "config_path": "<TMP>/work/full/qakit.yml",
+    "configuration": "Release",
+    "device": null,
+    "emulator": "qakit",
+    "id_allow": [
+      "SDK_",
+      "Ext."
+    ],
+    "id_sources": [
+      "<TMP>/work/App/Sources",
+      "<TMP>/work/full/extra"
+    ],
+    "keyboard": "hide",
+    "language": "ko",
+    "locale": "ko_KR",
+    "module": "app",
+    "name": "Full Demo",
+    "orientation": "",
+    "package": "",
+    "permissions": [
+      "photos",
+      "camera"
+    ],
+    "platform": "ios",
+    "precheck": "login",
+    "project": "<TMP>/work/full/App/Demo.xcodeproj",
+    "results_dir": "<TMP>/work/full/results",
+    "root": "<TMP>/work/full",
+    "runner_dir": "<TMP>/work/full/Runner",
+    "scheme": "Demo",
+    "secrets": {
+      "EMPTY": "",
+      "PASSWORD": "s3cret",
+      "USER": "demo@example.com"
+    },
+    "secrets_path": "<TMP>/work/full/my-secrets.txt",
+    "simulator": "iPhone 16 Pro",
+    "slim": false,
+    "slim_explicit": false,
+    "state_name": "installed-release",
+    "stock_simulator": "iPhone 16 Pro",
+    "swiftui": "insert",
+    "sync_mode": "warn",
+    "variant": "debug",
+    "worktree_base": "main",
+    "worktree_update": "warn"
+  }
+}

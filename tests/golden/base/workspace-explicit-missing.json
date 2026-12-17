@@ -1,0 +1,5 @@
+{
+  "code": 1,
+  "stderr": "❌ <TMP>/work/nowhere에 qakit.yml이 없습니다.\n   → qakit init <앱 프로젝트>로 작업공간을 먼저 만드세요.\n",
+  "stdout": ""
+}

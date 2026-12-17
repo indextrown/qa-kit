@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "parsed": {
+    "android_command": "doctor",
+    "app": null,
+    "build": null,
+    "command": "android",
+    "device": null,
+    "func": "cmd_android_doctor",
+    "secrets": null,
+    "slim": null,
+    "timeout": 3,
+    "workspace": null
+  }
+}

@@ -1,0 +1,9 @@
+#!/bin/sh
+# 골든 비교용 가짜 git. 비교 결과가 체크아웃한 브랜치 · 커밋에 따라 달라지지 않게 정해진 값만 돌려준다.
+# 모르는 호출은 git 저장소가 아닌 것처럼 실패한다.
+while [ "$1" = "-C" ]; do shift 2; done
+case "$*" in
+  "rev-parse --abbrev-ref HEAD") echo main ;;
+  "rev-parse --short HEAD") echo abc1234 ;;
+  *) echo "fatal: not a git repository (fake-bin)" >&2; exit 128 ;;
+esac

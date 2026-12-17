@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "parsed": {
+    "android_command": "screen",
+    "app": null,
+    "avd": null,
+    "build": null,
+    "command": "android",
+    "device": null,
+    "func": "cmd_android_screen",
+    "json": true,
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "swiftui-ids",
+    "device": null,
+    "func": "cmd_swiftui_ids",
+    "insert": false,
+    "list": true,
+    "restore": false,
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "parsed": {
+    "action": "serve",
+    "app": null,
+    "build": null,
+    "claude": false,
+    "codex": false,
+    "command": "mcp",
+    "device": null,
+    "func": "cmd_mcp",
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

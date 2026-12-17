@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "attach": false,
+    "build": null,
+    "command": "dump-ui",
+    "device": null,
+    "func": "cmd_dump_ui",
+    "print": false,
+    "secrets": null,
+    "settle": 1.0,
+    "slim": null,
+    "wait_id": null,
+    "workspace": null
+  }
+}

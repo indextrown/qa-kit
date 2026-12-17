@@ -1,0 +1,81 @@
+{
+  "code": 0,
+  "stderr": "",
+  "workspace": {
+    "app_override": false,
+    "autoid": "off",
+    "build": "debug",
+    "build_args": [
+      "-a",
+      "-b",
+      "-c"
+    ],
+    "build_dir": "<TMP>/work/scalars/.build",
+    "bundle_id": "",
+    "cfg": {
+      "app": {
+        "buildArgs": "-a -b   -c",
+        "empty": [],
+        "key.with-dots_1": "v",
+        "quoted": "\"a"
+      },
+      "autoid": "off",
+      "buildArgs": "x",
+      "ids": {
+        "allow": "Only.",
+        "sources": "./one"
+      },
+      "language": [
+        "ko",
+        "en"
+      ],
+      "locale": true,
+      "name": "scalars",
+      "permissions": "notifications",
+      "precheck": false,
+      "worktree": "plain"
+    },
+    "config_path": "<TMP>/work/scalars/qakit.yml",
+    "configuration": "Debug",
+    "device": null,
+    "emulator": "qakit",
+    "id_allow": [
+      "Only."
+    ],
+    "id_sources": [
+      "<TMP>/work/scalars/one"
+    ],
+    "keyboard": "hide",
+    "language": [
+      "ko",
+      "en"
+    ],
+    "locale": true,
+    "module": "app",
+    "name": "scalars",
+    "orientation": "",
+    "package": "",
+    "permissions": [
+      "notifications"
+    ],
+    "platform": "ios",
+    "precheck": false,
+    "project": null,
+    "results_dir": "<TMP>/work/scalars/results",
+    "root": "<TMP>/work/scalars",
+    "runner_dir": "<TMP>/work/scalars/Runner",
+    "scheme": "",
+    "secrets": {},
+    "secrets_path": "<TMP>/work/scalars/secrets.txt",
+    "simulator": "iPhone 17",
+    "slim": false,
+    "slim_explicit": false,
+    "state_name": "installed",
+    "stock_simulator": "iPhone 17",
+    "swiftui": "auto",
+    "sync_mode": "auto",
+    "variant": "debug",
+    "worktree_base": "develop",
+    "worktree_update": "auto"
+  }
+}

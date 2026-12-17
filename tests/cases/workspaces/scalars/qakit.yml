@@ -1,0 +1,16 @@
+name: scalars
+language: [ko, en]
+locale: yes
+permissions: notifications
+autoid: off
+precheck: false
+buildArgs: x
+ids:
+  sources: ./one
+  allow: Only.
+worktree: plain
+app:
+  buildArgs: -a -b   -c
+  empty: []
+  quoted: "a # not comment"
+  key.with-dots_1: v

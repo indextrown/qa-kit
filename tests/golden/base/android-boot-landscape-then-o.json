@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "parsed": {
+    "android_command": "boot",
+    "app": null,
+    "avd": null,
+    "build": null,
+    "command": "android",
+    "device": null,
+    "func": "cmd_android_boot",
+    "headless": false,
+    "orientation": "auto",
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

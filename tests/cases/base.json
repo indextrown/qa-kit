@@ -1,0 +1,1331 @@
+{
+ "about": "골든 기록 케이스. scripts/record-golden.sh가 파이썬 출력으로 tests/golden/base/를 만들고, cargo test가 Rust와 비교한다.",
+ "cases": [
+  {
+   "name": "version",
+   "kind": "cli",
+   "args": [
+    "--version"
+   ]
+  },
+  {
+   "name": "version-prefix",
+   "kind": "cli",
+   "args": [
+    "--vers"
+   ]
+  },
+  {
+   "name": "version-timing",
+   "kind": "cli",
+   "args": [
+    "--version"
+   ],
+   "env": {
+    "QAKIT_TIMING": "1"
+   }
+  },
+  {
+   "name": "version-after-workspace",
+   "kind": "cli",
+   "args": [
+    "-w",
+    "nowhere",
+    "--version"
+   ]
+  },
+  {
+   "name": "no-args",
+   "kind": "cli",
+   "args": []
+  },
+  {
+   "name": "bad-command",
+   "kind": "cli",
+   "args": [
+    "nope"
+   ]
+  },
+  {
+   "name": "bad-build-choice",
+   "kind": "cli",
+   "args": [
+    "--build",
+    "beta",
+    "doctor"
+   ]
+  },
+  {
+   "name": "ambiguous-prefix",
+   "kind": "cli",
+   "args": [
+    "--s",
+    "doctor"
+   ]
+  },
+  {
+   "name": "sub-option-before-command-only",
+   "kind": "cli",
+   "args": [
+    "doctor",
+    "-w",
+    "x"
+   ]
+  },
+  {
+   "name": "missing-required-group",
+   "kind": "cli",
+   "args": [
+    "swiftui-ids"
+   ]
+  },
+  {
+   "name": "mutually-exclusive",
+   "kind": "cli",
+   "args": [
+    "serve",
+    "--stop",
+    "--status"
+   ]
+  },
+  {
+   "name": "bad-int",
+   "kind": "cli",
+   "args": [
+    "history",
+    "-n",
+    "many"
+   ]
+  },
+  {
+   "name": "workspace-not-found",
+   "kind": "cli",
+   "args": [
+    "history"
+   ]
+  },
+  {
+   "name": "workspace-explicit-missing",
+   "kind": "cli",
+   "args": [
+    "-w",
+    "nowhere",
+    "history"
+   ]
+  },
+  {
+   "name": "history-in-workspace",
+   "kind": "cli",
+   "args": [
+    "history"
+   ],
+   "ws": "minimal"
+  },
+  {
+   "name": "yaml-bad-line",
+   "kind": "cli",
+   "args": [
+    "history"
+   ],
+   "ws": "bad-line"
+  },
+  {
+   "name": "yaml-bad-platform",
+   "kind": "cli",
+   "args": [
+    "history"
+   ],
+   "ws": "bad-platform"
+  },
+  {
+   "name": "doctor",
+   "kind": "parse",
+   "args": [
+    "doctor"
+   ]
+  },
+  {
+   "name": "doctor-system",
+   "kind": "parse",
+   "args": [
+    "doctor",
+    "--system",
+    "--json",
+    "--timeout",
+    "5"
+   ]
+  },
+  {
+   "name": "global-before",
+   "kind": "parse",
+   "args": [
+    "-w",
+    "ws",
+    "--app",
+    "a",
+    "--secrets",
+    "s",
+    "--build",
+    "release",
+    "doctor"
+   ]
+  },
+  {
+   "name": "global-prefix",
+   "kind": "parse",
+   "args": [
+    "--wor",
+    "ws",
+    "doctor",
+    "--sys"
+   ]
+  },
+  {
+   "name": "run-many",
+   "kind": "parse",
+   "args": [
+    "--build",
+    "release",
+    "run",
+    "a",
+    "b",
+    "--tag",
+    "x",
+    "--tag",
+    "y",
+    "--exclude",
+    "z",
+    "--var",
+    "k=v",
+    "--var",
+    "q=w"
+   ]
+  },
+  {
+   "name": "run-build-after",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--build",
+    "debug",
+    "--slim"
+   ]
+  },
+  {
+   "name": "slim-override",
+   "kind": "parse",
+   "args": [
+    "--slim",
+    "run",
+    "--no-slim"
+   ]
+  },
+  {
+   "name": "no-slim-top",
+   "kind": "parse",
+   "args": [
+    "--no-slim",
+    "doctor"
+   ]
+  },
+  {
+   "name": "device-before-command",
+   "kind": "parse",
+   "args": [
+    "--device",
+    "run"
+   ]
+  },
+  {
+   "name": "device-value-top",
+   "kind": "parse",
+   "args": [
+    "--device",
+    "x",
+    "doctor"
+   ]
+  },
+  {
+   "name": "device-after",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--device"
+   ]
+  },
+  {
+   "name": "device-after-value",
+   "kind": "parse",
+   "args": [
+    "run",
+    "s1",
+    "--device",
+    "iPhone 15"
+   ]
+  },
+  {
+   "name": "run-all-options",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--bench",
+    "30s",
+    "--no-profile",
+    "--junit",
+    "r.xml",
+    "--reuse-app",
+    "--timeout",
+    "10",
+    "--video",
+    "always",
+    "--precheck",
+    "--fail-fast",
+    "--no-check",
+    "--serve",
+    "--reset"
+   ]
+  },
+  {
+   "name": "run-bad-video",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--video",
+    "x"
+   ]
+  },
+  {
+   "name": "run-precheck-both",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--precheck",
+    "--no-precheck"
+   ]
+  },
+  {
+   "name": "run-stop-both",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--fail-fast",
+    "--keep-going"
+   ]
+  },
+  {
+   "name": "run-serve-both",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--serve",
+    "--no-serve"
+   ]
+  },
+  {
+   "name": "run-ambiguous-no",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--no-s"
+   ]
+  },
+  {
+   "name": "run-build-missing-value",
+   "kind": "parse",
+   "args": [
+    "run",
+    "x",
+    "--build"
+   ]
+  },
+  {
+   "name": "do-step",
+   "kind": "parse",
+   "args": [
+    "do",
+    "tap: X",
+    "--title",
+    "t",
+    "--tag",
+    "a",
+    "--tag",
+    "b",
+    "--start",
+    "home",
+    "--force",
+    "--no-record",
+    "--timeout",
+    "9",
+    "--settle",
+    "1"
+   ]
+  },
+  {
+   "name": "do-empty",
+   "kind": "parse",
+   "args": [
+    "do"
+   ]
+  },
+  {
+   "name": "do-dump",
+   "kind": "parse",
+   "args": [
+    "do",
+    "dump",
+    "--settle",
+    "2"
+   ]
+  },
+  {
+   "name": "serve-defaults",
+   "kind": "parse",
+   "args": [
+    "serve"
+   ]
+  },
+  {
+   "name": "serve-options",
+   "kind": "parse",
+   "args": [
+    "serve",
+    "--status",
+    "--idle",
+    "60",
+    "--no-launch"
+   ]
+  },
+  {
+   "name": "touch",
+   "kind": "parse",
+   "args": [
+    "touch",
+    "tap",
+    "0.5",
+    "0.9"
+   ]
+  },
+  {
+   "name": "coverage",
+   "kind": "parse",
+   "args": [
+    "coverage",
+    "--unused",
+    "--json"
+   ]
+  },
+  {
+   "name": "mcp-default",
+   "kind": "parse",
+   "args": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "mcp-install",
+   "kind": "parse",
+   "args": [
+    "mcp",
+    "install",
+    "--claude",
+    "--codex"
+   ]
+  },
+  {
+   "name": "mcp-bad",
+   "kind": "parse",
+   "args": [
+    "mcp",
+    "bogus"
+   ]
+  },
+  {
+   "name": "ui",
+   "kind": "parse",
+   "args": [
+    "ui",
+    "--port",
+    "8080",
+    "--no-open"
+   ]
+  },
+  {
+   "name": "ui-defaults",
+   "kind": "parse",
+   "args": [
+    "ui"
+   ]
+  },
+  {
+   "name": "show",
+   "kind": "parse",
+   "args": [
+    "show",
+    "--no-launch"
+   ]
+  },
+  {
+   "name": "update",
+   "kind": "parse",
+   "args": [
+    "update",
+    "--check"
+   ]
+  },
+  {
+   "name": "build-app",
+   "kind": "parse",
+   "args": [
+    "build-app",
+    "--build",
+    "release"
+   ]
+  },
+  {
+   "name": "swiftui-list",
+   "kind": "parse",
+   "args": [
+    "swiftui-ids",
+    "--list"
+   ]
+  },
+  {
+   "name": "swiftui-two",
+   "kind": "parse",
+   "args": [
+    "swiftui-ids",
+    "--list",
+    "--restore"
+   ]
+  },
+  {
+   "name": "sync",
+   "kind": "parse",
+   "args": [
+    "sync",
+    "--rebuild",
+    "--skip-build"
+   ]
+  },
+  {
+   "name": "worktree-update",
+   "kind": "parse",
+   "args": [
+    "worktree-update",
+    "--from",
+    "main",
+    "--check"
+   ]
+  },
+  {
+   "name": "gen-ids",
+   "kind": "parse",
+   "args": [
+    "gen-ids",
+    "--verify"
+   ]
+  },
+  {
+   "name": "dump-ui-defaults",
+   "kind": "parse",
+   "args": [
+    "dump-ui"
+   ]
+  },
+  {
+   "name": "dump-ui",
+   "kind": "parse",
+   "args": [
+    "dump-ui",
+    "--attach",
+    "--settle",
+    "1.5",
+    "--wait-id",
+    "X.y",
+    "--print"
+   ]
+  },
+  {
+   "name": "test",
+   "kind": "parse",
+   "args": [
+    "test",
+    "A/b",
+    "C",
+    "--reset"
+   ]
+  },
+  {
+   "name": "check-none",
+   "kind": "parse",
+   "args": [
+    "check"
+   ]
+  },
+  {
+   "name": "check-many",
+   "kind": "parse",
+   "args": [
+    "check",
+    "a",
+    "b"
+   ]
+  },
+  {
+   "name": "save",
+   "kind": "parse",
+   "args": [
+    "save",
+    "-m",
+    "memo"
+   ]
+  },
+  {
+   "name": "restore",
+   "kind": "parse",
+   "args": [
+    "restore",
+    "--from",
+    "a",
+    "--to",
+    "b",
+    "--force"
+   ]
+  },
+  {
+   "name": "readme",
+   "kind": "parse",
+   "args": [
+    "readme"
+   ]
+  },
+  {
+   "name": "history",
+   "kind": "parse",
+   "args": [
+    "history",
+    "-n",
+    "3",
+    "--test",
+    "x"
+   ]
+  },
+  {
+   "name": "history-defaults",
+   "kind": "parse",
+   "args": [
+    "history"
+   ]
+  },
+  {
+   "name": "summarize",
+   "kind": "parse",
+   "args": [
+    "summarize",
+    "path/x.xcresult"
+   ]
+  },
+  {
+   "name": "install-skill",
+   "kind": "parse",
+   "args": [
+    "install-skill",
+    "--uninstall"
+   ]
+  },
+  {
+   "name": "init",
+   "kind": "parse",
+   "args": [
+    "init",
+    "proj",
+    "--name",
+    "n",
+    "--dir",
+    "d",
+    "--scheme",
+    "s",
+    "--simulator",
+    "iPhone",
+    "--force",
+    "--in-project",
+    "--git-exclude",
+    "--worktree",
+    "--worktree-dir",
+    "w",
+    "--branch",
+    "b",
+    "--base",
+    "main"
+   ]
+  },
+  {
+   "name": "init-missing",
+   "kind": "parse",
+   "args": [
+    "init"
+   ]
+  },
+  {
+   "name": "android-none",
+   "kind": "parse",
+   "args": [
+    "android"
+   ]
+  },
+  {
+   "name": "android-setup",
+   "kind": "parse",
+   "args": [
+    "android",
+    "setup",
+    "--avd",
+    "a",
+    "--image",
+    "i",
+    "--device-profile",
+    "p"
+   ]
+  },
+  {
+   "name": "android-setup-defaults",
+   "kind": "parse",
+   "args": [
+    "android",
+    "setup"
+   ]
+  },
+  {
+   "name": "android-doctor",
+   "kind": "parse",
+   "args": [
+    "android",
+    "doctor",
+    "--timeout",
+    "3"
+   ]
+  },
+  {
+   "name": "android-boot-landscape",
+   "kind": "parse",
+   "args": [
+    "android",
+    "boot",
+    "--landscape",
+    "--headless"
+   ]
+  },
+  {
+   "name": "android-boot-orient-last",
+   "kind": "parse",
+   "args": [
+    "android",
+    "boot",
+    "-o",
+    "portrait",
+    "--landscape"
+   ]
+  },
+  {
+   "name": "android-boot-landscape-then-o",
+   "kind": "parse",
+   "args": [
+    "android",
+    "boot",
+    "--landscape",
+    "--orientation",
+    "auto"
+   ]
+  },
+  {
+   "name": "android-rotate",
+   "kind": "parse",
+   "args": [
+    "android",
+    "rotate",
+    "auto",
+    "--avd",
+    "x"
+   ]
+  },
+  {
+   "name": "android-rotate-bad",
+   "kind": "parse",
+   "args": [
+    "android",
+    "rotate",
+    "sideways"
+   ]
+  },
+  {
+   "name": "android-screen",
+   "kind": "parse",
+   "args": [
+    "android",
+    "screen",
+    "--json"
+   ]
+  },
+  {
+   "name": "android-dump",
+   "kind": "parse",
+   "args": [
+    "android",
+    "dump",
+    "--package",
+    "p",
+    "-o",
+    "f",
+    "--print",
+    "--json",
+    "--settle",
+    "1"
+   ]
+  },
+  {
+   "name": "android-logs",
+   "kind": "parse",
+   "args": [
+    "android",
+    "logs",
+    "--build",
+    "release",
+    "-n",
+    "5",
+    "--level",
+    "W",
+    "-f",
+    "--since",
+    "10m",
+    "--grep",
+    "x",
+    "--crash",
+    "--net",
+    "--json"
+   ]
+  },
+  {
+   "name": "android-logs-build-before",
+   "kind": "parse",
+   "args": [
+    "android",
+    "--build",
+    "release",
+    "logs"
+   ]
+  },
+  {
+   "name": "android-frames-missing",
+   "kind": "parse",
+   "args": [
+    "android",
+    "frames"
+   ]
+  },
+  {
+   "name": "android-frames",
+   "kind": "parse",
+   "args": [
+    "android",
+    "frames",
+    "--port",
+    "1"
+   ]
+  },
+  {
+   "name": "android-setup-build-bad",
+   "kind": "parse",
+   "args": [
+    "android",
+    "setup",
+    "--build",
+    "release"
+   ]
+  },
+  {
+   "name": "ws-minimal",
+   "kind": "workspace",
+   "ws": "minimal"
+  },
+  {
+   "name": "ws-full",
+   "kind": "workspace",
+   "ws": "full"
+  },
+  {
+   "name": "ws-full-subdir",
+   "kind": "workspace",
+   "ws": "full",
+   "cwd": "sub/deeper"
+  },
+  {
+   "name": "ws-full-release",
+   "kind": "workspace",
+   "ws": "full",
+   "build": "release"
+  },
+  {
+   "name": "ws-android",
+   "kind": "workspace",
+   "ws": "android"
+  },
+  {
+   "name": "ws-android-release",
+   "kind": "workspace",
+   "ws": "android",
+   "build": "release"
+  },
+  {
+   "name": "ws-release-bundle",
+   "kind": "workspace",
+   "ws": "release-bundle",
+   "build": "release"
+  },
+  {
+   "name": "ws-scalars",
+   "kind": "workspace",
+   "ws": "scalars"
+  },
+  {
+   "name": "ws-bad-line",
+   "kind": "workspace",
+   "ws": "bad-line"
+  },
+  {
+   "name": "ws-bad-platform",
+   "kind": "workspace",
+   "ws": "bad-platform"
+  },
+  {
+   "name": "ws-explicit",
+   "kind": "workspace",
+   "ws": "minimal",
+   "cwd": "..",
+   "explicit": "minimal"
+  },
+  {
+   "name": "ws-explicit-missing",
+   "kind": "workspace",
+   "ws": "minimal",
+   "explicit": "nowhere"
+  },
+  {
+   "name": "ws-not-found",
+   "kind": "workspace"
+  },
+  {
+   "name": "version-after-unknown-option",
+   "kind": "cli",
+   "args": [
+    "--bogus",
+    "--version"
+   ]
+  },
+  {
+   "name": "version-after-bad-choice",
+   "kind": "cli",
+   "args": [
+    "--build",
+    "beta",
+    "--version"
+   ]
+  },
+  {
+   "name": "version-then-ambiguous",
+   "kind": "cli",
+   "args": [
+    "--version",
+    "--s"
+   ]
+  },
+  {
+   "name": "split-positionals",
+   "kind": "cli",
+   "args": [
+    "run",
+    "a",
+    "--reset",
+    "b"
+   ]
+  },
+  {
+   "name": "split-positionals-parse",
+   "kind": "parse",
+   "args": [
+    "run",
+    "a",
+    "--tag",
+    "x",
+    "b"
+   ]
+  },
+  {
+   "name": "short-attached-value",
+   "kind": "parse",
+   "args": [
+    "history",
+    "-n5"
+   ]
+  },
+  {
+   "name": "short-cluster",
+   "kind": "parse",
+   "args": [
+    "android",
+    "logs",
+    "-fn5"
+   ]
+  },
+  {
+   "name": "short-cluster-next-value",
+   "kind": "parse",
+   "args": [
+    "android",
+    "logs",
+    "-fn",
+    "7"
+   ]
+  },
+  {
+   "name": "short-cluster-unknown",
+   "kind": "parse",
+   "args": [
+    "android",
+    "logs",
+    "-fx"
+   ]
+  },
+  {
+   "name": "short-equals",
+   "kind": "parse",
+   "args": [
+    "-w=foo",
+    "doctor"
+   ]
+  },
+  {
+   "name": "long-equals",
+   "kind": "parse",
+   "args": [
+    "--workspace=x",
+    "doctor"
+   ]
+  },
+  {
+   "name": "prefix-equals",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--exclude=z"
+   ]
+  },
+  {
+   "name": "negative-int",
+   "kind": "parse",
+   "args": [
+    "doctor",
+    "--timeout",
+    "-5"
+   ]
+  },
+  {
+   "name": "negative-positional",
+   "kind": "parse",
+   "args": [
+    "touch",
+    "tap",
+    "-0.5",
+    "0.2"
+   ]
+  },
+  {
+   "name": "repeat-flag",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--slim",
+    "--slim"
+   ]
+  },
+  {
+   "name": "repeat-exclusive-flag",
+   "kind": "parse",
+   "args": [
+    "serve",
+    "--stop",
+    "--stop"
+   ]
+  },
+  {
+   "name": "int-underscore",
+   "kind": "parse",
+   "args": [
+    "history",
+    "-n",
+    "1_0"
+   ]
+  },
+  {
+   "name": "float-leading-dot",
+   "kind": "parse",
+   "args": [
+    "do",
+    "x",
+    "--settle",
+    ".5"
+   ]
+  },
+  {
+   "name": "float-exponent",
+   "kind": "parse",
+   "args": [
+    "do",
+    "x",
+    "--settle",
+    "1e1"
+   ]
+  },
+  {
+   "name": "optional-positional-extra",
+   "kind": "parse",
+   "args": [
+    "mcp",
+    "install",
+    "extra"
+   ]
+  },
+  {
+   "name": "one-positional-extra",
+   "kind": "parse",
+   "args": [
+    "init",
+    "a",
+    "b"
+   ]
+  },
+  {
+   "name": "orientation-repeat",
+   "kind": "parse",
+   "args": [
+    "android",
+    "boot",
+    "-o",
+    "landscape",
+    "-o",
+    "portrait"
+   ]
+  },
+  {
+   "name": "append-equals-value",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--var=a=b"
+   ]
+  },
+  {
+   "name": "device-empty-value",
+   "kind": "parse",
+   "args": [
+    "--device=",
+    "doctor"
+   ]
+  },
+  {
+   "name": "slim-both-levels",
+   "kind": "parse",
+   "args": [
+    "--slim",
+    "doctor",
+    "--no-slim"
+   ]
+  },
+  {
+   "name": "android-level-slim",
+   "kind": "parse",
+   "args": [
+    "android",
+    "--slim",
+    "logs"
+   ]
+  },
+  {
+   "name": "logs-has-no-slim",
+   "kind": "parse",
+   "args": [
+    "android",
+    "logs",
+    "--slim"
+   ]
+  },
+  {
+   "name": "flag-explicit-value",
+   "kind": "parse",
+   "args": [
+    "doctor",
+    "--json=1"
+   ]
+  },
+  {
+   "name": "value-option-at-end",
+   "kind": "parse",
+   "args": [
+    "history",
+    "-n"
+   ]
+  },
+  {
+   "name": "dash-joins-positionals",
+   "kind": "parse",
+   "args": [
+    "do",
+    "x",
+    "--",
+    "y"
+   ]
+  },
+  {
+   "name": "dash-after-option",
+   "kind": "parse",
+   "args": [
+    "do",
+    "x",
+    "--force",
+    "--",
+    "y"
+   ]
+  },
+  {
+   "name": "dash-only",
+   "kind": "parse",
+   "args": [
+    "test",
+    "--reset",
+    "--"
+   ]
+  },
+  {
+   "name": "dash-protects-options",
+   "kind": "parse",
+   "args": [
+    "check",
+    "--",
+    "--tag",
+    "-x"
+   ]
+  },
+  {
+   "name": "dash-before-command",
+   "kind": "parse",
+   "args": [
+    "--",
+    "doctor"
+   ]
+  },
+  {
+   "name": "dash-before-android-command",
+   "kind": "parse",
+   "args": [
+    "android",
+    "--",
+    "logs"
+   ]
+  },
+  {
+   "name": "dash-optional-positional",
+   "kind": "parse",
+   "args": [
+    "mcp",
+    "--"
+   ]
+  },
+  {
+   "name": "dash-optional-value",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--device",
+    "--",
+    "x"
+   ]
+  },
+  {
+   "name": "dash-value-option",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--tag",
+    "--",
+    "x"
+   ]
+  },
+  {
+   "name": "dash-ambiguous-after",
+   "kind": "parse",
+   "args": [
+    "do",
+    "--",
+    "--s"
+   ]
+  },
+  {
+   "name": "dash-required-missing",
+   "kind": "parse",
+   "args": [
+    "init",
+    "--"
+   ]
+  },
+  {
+   "name": "ui-port-leading-zero",
+   "kind": "parse",
+   "args": [
+    "ui",
+    "--port",
+    "08"
+   ]
+  },
+  {
+   "name": "ui-port-spaces",
+   "kind": "parse",
+   "args": [
+    "ui",
+    "--port",
+    " 7 "
+   ]
+  },
+  {
+   "name": "dump-ui-settle-trailing-dot",
+   "kind": "parse",
+   "args": [
+    "dump-ui",
+    "--settle",
+    "1."
+   ]
+  },
+  {
+   "name": "ambiguous-after-command",
+   "kind": "parse",
+   "args": [
+    "doctor",
+    "--s"
+   ]
+  },
+  {
+   "name": "top-prefix-after-command",
+   "kind": "parse",
+   "args": [
+    "run",
+    "--se"
+   ]
+  },
+  {
+   "name": "top-prefix-unique",
+   "kind": "parse",
+   "args": [
+    "--sl",
+    "doctor"
+   ]
+  }
+ ]
+}

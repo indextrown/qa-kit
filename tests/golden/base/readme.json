@@ -1,0 +1,13 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "readme",
+    "device": null,
+    "func": "cmd_readme",
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

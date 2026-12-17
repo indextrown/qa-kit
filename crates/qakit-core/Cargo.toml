@@ -1,0 +1,12 @@
+[package]
+name = "qakit-core"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "qakit 명령과 QA Kit 앱이 함께 쓰는 라이브러리. lib/qakit/*.py를 구역 순서대로 옮겨요."
+
+[dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+libc.workspace = true
