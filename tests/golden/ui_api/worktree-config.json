@@ -1,0 +1,43 @@
+{
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "worktree": false
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "브랜치 이름이 이상합니다"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "update는 auto·warn·off"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "worktree": false
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "worktree": false
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "브랜치 이름이 이상합니다"
+      }
+    }
+  ],
+  "files": {
+    "qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  configuration: Debug\n  bundleId: com.example.demo\nsimulator: iPhone 17\nlanguage: ko\nlocale: ko_KR\npermissions: [location]\nsecrets: ./secrets.txt\nautoid: embedded\nswiftui: off\nsync: off\nworktree:\n  base: develop\n  update: auto\n"
+  }
+}

@@ -609,7 +609,7 @@ fn read_jsonl(path: &Path) -> Vec<Json> {
 }
 
 /// `datetime.fromisoformat` → (유닉스 초 꼴의 값, 시간대가 있는가). 날짜 · 시각 · 소수 초 · `Z` · `±HH:MM`을 읽어요.
-fn parse_iso(text: &str) -> Option<(f64, bool)> {
+pub(crate) fn parse_iso(text: &str) -> Option<(f64, bool)> {
     let re = py::re_static(
         r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2})(?::?(\d{2})(?::?(\d{2})(?:[.,](\d{1,6}))?)?)?(Z|[+-]\d{2}:?\d{2})?)?$",
         "",
@@ -1114,6 +1114,14 @@ impl AiRun {
             }
         }
         true
+    }
+
+    /// 사건 하나를 더해요 (끝난 뒤 기다리던 말을 보내지 못했을 때 등). `t`는 지금 시각이에요.
+    pub fn push_event(&self, mut ev: Json) {
+        let mut st = self.state.lock().unwrap();
+        let t = since(st.started);
+        ev.set("t", t);
+        st.events.push(ev);
     }
 
     /// 읽기가 끝날 때까지 기다려요 (보고서 · meta.json까지 쓴 뒤).

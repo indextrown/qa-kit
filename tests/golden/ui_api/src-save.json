@@ -1,0 +1,85 @@
+{
+  "responses": [
+    {
+      "status": 409,
+      "body": {
+        "error": "이름은 영문·숫자·한글·-·_ 만"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "이미 있습니다: scenarios/login.qa.yml"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "파일이 없습니다"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "편집하는 동안 파일이 밖에서 바뀌었습니다 — 다시 열어 확인하세요"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "YAML 형식 오류 — 괄호·따옴표·들여쓰기를 확인하세요 (따옴표가 닫히지 않음: \"열림)"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "맨 위에 steps: 목록이 있어야 합니다"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "saved": "scenarios/new-one.qa.yml",
+        "hash": "1f90f29b7d820d44b67d5148af9402bba81f67c0",
+        "check": {
+          "ok": false,
+          "problem": null,
+          "unknownIds": [
+            "Nope.id"
+          ],
+          "steps": 2,
+          "tags": [
+            "smoke"
+          ]
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "saved": "steps/new-step.qa.yml",
+        "hash": "1170695135aed251263c0964d7c9b4f11a0ef1b6",
+        "check": {
+          "ok": true,
+          "problem": null,
+          "unknownIds": [],
+          "steps": 1,
+          "tags": []
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "text": "title: 새 시나리오\ntags: [smoke]\nsteps:\n  - launch\n  - tap: Nope.id\n",
+        "hash": "1f90f29b7d820d44b67d5148af9402bba81f67c0",
+        "path": "scenarios/new-one.qa.yml"
+      }
+    }
+  ],
+  "files": {
+    "scenarios/new-one.qa.yml": "title: 새 시나리오\ntags: [smoke]\nsteps:\n  - launch\n  - tap: Nope.id\n",
+    "steps/new-step.qa.yml": "steps:\n  - launch\n",
+    "README.md": "# demo QA\n\n이 폴더는 qa-kit QA 작업공간이다. 테스트 대상 앱: `../Demo.xcodeproj`\n\n- 실행: `qakit run <시나리오>` / `qakit test` / 기록 `qakit history`\n- 새 QA 만들기: AI에게 `/qa-kit <시나리오 설명>` (만든 뒤 `qakit save`)\n- 앱 특이사항: `NOTES.md` · 복구: `qakit restore`\n\n<!-- qakit:auto:start -->\n\n## QA 목록 (자동 생성)\n\n> `qakit`이 파일을 보고 만든다 (run·test·check·save·restore 때 갱신, 수동: `qakit readme`). 이 표시 사이는 직접 고치지 않는다.\n\n### 시나리오 파일 — `qakit run <이름>`\n\n| 이름 | 무엇을 확인하나 | 앱 초기화 | 쓰는 공통 단계 | 마지막 실행 |\n|---|---|---|---|---|\n| `bad-id` | **없는 ID** | 아니오 | - | - |\n| `home-01` | **홈 설정 열기** | 아니오 | `open-app` | - |\n| `home-02` | **홈 목록** | 아니오 | `open-app` | - |\n| `login` | **로그인**<br>로그인해서 홈까지 간다 | 아니오 | `open-app` | - |\n| `new-one` | **** | 아니오 | - | - |\n\n### 공통 단계 — 시나리오에서 `- use: <이름>`\n\n| 이름 | 하는 일 | 쓰는 시나리오 |\n|---|---|---|\n| `new-step` | - | - |\n| `open-app` | 앱을 새로 켠다 | `home-01`, `home-02`, `login` |\n| `precheck` | 로그인 화면이 뜨는지 본다 | - |\n\n### Swift 테스트 — `qakit test <클래스>[/<테스트>]`\n\n| 테스트 | 무엇을 확인하나 | 파일 | 마지막 실행 |\n|---|---|---|---|\n| `LoginTests/testLogin` | - | `LoginTests.swift` | - |\n\n<!-- qakit:auto:end -->\n"
+  }
+}

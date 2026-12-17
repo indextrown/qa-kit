@@ -1,0 +1,119 @@
+{
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "ok": false,
+        "problem": null,
+        "unknownIds": [
+          "Nope.id"
+        ],
+        "steps": 1,
+        "tags": []
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": false,
+        "problem": "YAML 형식 오류 — 괄호·따옴표·들여쓰기를 확인하세요 (따옴표가 닫히지 않음: \"열림)",
+        "unknownIds": [],
+        "steps": 0
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": false,
+        "problem": "맨 위에 steps: 목록이 있어야 합니다",
+        "unknownIds": [],
+        "steps": 0
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": false,
+        "problem": "맨 위에 steps: 목록이 있어야 합니다",
+        "unknownIds": [],
+        "steps": 0
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": false,
+        "problem": "공통 단계 'no-such-step'이(가) 없습니다: <TMP>/work/ios-run/QA/steps/no-such-step.qa.yml",
+        "unknownIds": [],
+        "steps": 0
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "problem": null,
+        "unknownIds": [],
+        "steps": 4,
+        "tags": [
+          "smoke",
+          "a"
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "problem": null,
+        "unknownIds": [],
+        "steps": 2,
+        "tags": []
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": false,
+        "problem": null,
+        "unknownIds": [
+          "Alert.ok"
+        ],
+        "steps": 1,
+        "tags": []
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": false,
+        "problem": "공통 단계가 자기 자신을 부릅니다: open-app → open-app",
+        "unknownIds": [],
+        "steps": 0
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "problem": null,
+        "unknownIds": [],
+        "steps": 1,
+        "tags": []
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "잘못된 이름"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "잘못된 이름"
+      }
+    }
+  ],
+  "files": {}
+}

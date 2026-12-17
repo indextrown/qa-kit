@@ -1397,6 +1397,17 @@ pub mod children {
         Tracked { slot }
     }
 
+    /// 프로세스 그룹 하나를 목록에 올려요 (`process_group(0)`으로 띄운 자식). 끝낼 때 그 아래 손자까지 끝내요(D-24).
+    pub fn track_group(pid: u32) -> Tracked {
+        install();
+        let pid = -(pid as i32);
+        let slot = PIDS.iter().position(|p| {
+            p.compare_exchange(0, pid, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok()
+        });
+        Tracked { slot }
+    }
+
     pub struct Tracked {
         slot: Option<usize>,
     }
@@ -1413,7 +1424,8 @@ pub mod children {
     pub fn kill_all() {
         for pid in &PIDS {
             let p = pid.load(Ordering::SeqCst);
-            if p > 0 {
+            // 음수는 프로세스 그룹이에요 (`kill(-pgid)`).
+            if p != 0 {
                 // SAFETY: kill은 신호 처리기 안에서 불러도 되는 함수예요.
                 unsafe {
                     libc::kill(p, libc::SIGKILL);

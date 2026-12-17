@@ -1,0 +1,44 @@
+{
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "current": "<TMP>/work/ios-run/QA",
+        "app": false,
+        "workspaces": [
+          {
+            "name": "demo",
+            "platform": "ios",
+            "build": "debug",
+            "last": "<NOW>",
+            "path": "<TMP>/work/ios-run/QA",
+            "current": true
+          },
+          {
+            "name": "other",
+            "platform": "android",
+            "last": "2026-12-01T09:00:00",
+            "path": "<TMP>/work/other",
+            "current": false
+          }
+        ]
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "qakit 작업공간이 아닙니다 (qakit.yml 없음)"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "url": null,
+        "same": true
+      }
+    }
+  ],
+  "files": {
+    "{HOME}/.qakit/workspaces.json": "{\n \"<TMP>/work/other\": {\n  \"name\": \"other\",\n  \"platform\": \"android\",\n  \"last\": \"2026-12-01T09:00:00\"\n },\n \"<TMP>/work/gone\": {\n  \"name\": \"gone\",\n  \"platform\": \"ios\",\n  \"last\": \"2026-12-02T09:00:00\"\n },\n \"<TMP>/work/ios-run/QA\": {\n  \"name\": \"demo\",\n  \"platform\": \"ios\",\n  \"build\": \"debug\",\n  \"last\": \"<NOW>\"\n }\n}"
+  }
+}

@@ -1,6 +1,6 @@
-# qakit Rust 이식: 5단계 이어 하기
+# qakit Rust 이식: 이어 하기
 
-5단계(저장 · do · MCP · AI · 업데이트)를 하다 멈춘 자리예요. 이 파일과 `docs/rust-port/step5/`는 이어서 작업하려고 둔 메모예요. PR을 머지하기 전에 지워요.
+6단계(화면용 core API)까지 한 자리예요. 이 파일과 `docs/rust-port/step5/` · `step6/`는 이어서 작업하려고 둔 메모예요. PR을 머지하기 전에 지워요.
 
 - 브랜치: `feature/rust-port` (PR 하나로 develop에 올려요)
 - 테크 스펙: `~/second-brain/work/personal/projects/ios-qa-kit/01_brief/01_rust-port/tech-spec.md` (4단계까지 반영됨)
@@ -14,8 +14,8 @@
 | 2 | CLI 기반과 비교 장치 | 완료 (`208ebc3`) |
 | 3 | 도구 모듈 · 기기 · 안드로이드 · 슬림 | 완료 (`adfa0b2`) |
 | 4 | 빌드 · 설정 · 결과 · 실행 · 벤치 | 완료 (`02bb1e2` · `3622175` · `88dd422`). 실기기 USB(usbmuxd) 항목만 확인 전 |
-| 5 | 저장 · do · MCP · AI · 업데이트 (R8, R9) | **구현 · 검사 끝남**. 테크 스펙 최신화 · 정리만 남음 (아래) |
-| 6 | 화면용 core API | 시작 전 |
+| 5 | 저장 · do · MCP · AI · 업데이트 (R8, R9) | 완료 (`af7a926`). 테크 스펙 최신화만 남음 (아래) |
+| 6 | 화면용 core API | **구현 · 검사 끝남**. 실기 라이브 화면 확인 · 테크 스펙만 남음 (아래) |
 | 7 | gpui 앱 셸 | 시작 전 |
 | 8 | 시나리오 · 편집기 · 결과 · 커버리지 화면 | 시작 전 |
 | 9 | 실시간 · AI 화면 | 시작 전 |
@@ -68,6 +68,48 @@
 - 완료 조건 2: ios-run 테스트 작업공간 임시 사본에 `claude -p --mcp-config`(command `target/release/qakit`, `QAKIT_FALLBACK_FORBID=1`)로 연결 → qakit `connected`, `list_scenarios` 호출 · 결과 받음 (rtk-sample은 이 맥에 없었어요)
 - 릴리스 CLI 크기: 5.9MB (`target/release/qakit`, 6,194,176바이트)
 
+## 6단계 (화면용 core API)
+
+### 완료 조건 (스펙 원문)
+
+- `cargo test -p qakit-core --test ui_api` 종료 코드 0 → **0**
+- 같은 작업공간에서 Rust 함수 결과 = 지금 `/api/*` JSON → 골든 9개 케이스(요청 104개) 모두 같음
+- 체크리스트
+  - [x] 검사 먼저: `/api/runs` · `/api/scenarios` · `/api/coverage` · `/api/src/check` 등 골든을 기록하고 Rust 비교가 실패 (구현 전 9/9 다름, 종료 코드 101)
+  - [x] `jobs`: 실행 · do 자식과 상태 채널, 창 닫기 · 앱 신호 시 자식 정리(D-24)
+  - [x] `live`: simscreen 줄기, `screenrecord` H.264 줄기(3단계 `h264_nals`), 보는 쪽 없이 30초면 멈춤 — 가짜 프로세스 단위 테스트. **실제 시뮬레이터 · 에뮬레이터로는 아직 확인 안 함** (켜진 기기가 없었어요)
+  - [x] masker와 저장 충돌 해시 (`src-save-hash` · `steps-and-drafts` 골든, jobs 테스트의 가림)
+
+### 검사 장치
+
+- `tests/golden/py_ui.py`: 가짜 도구 · 임시 HOME으로 파이썬 `qakit ui --no-open`을 띄워 토큰 URL로 요청을 다시 보내고 `[{status, body}]`를 남겨요.
+- `docs/rust-port/step6/gen_ui_cases.py` → `tests/cases/ui_api.json` (케이스 9개). 골든은 `tests/golden/ui_api/`.
+- `crates/qakit-core/tests/ui_api.rs` + `ui_api/adapter.rs`: 같은 요청을 프로세스 안에서 Rust 함수로 돌려요. 경로 → 함수 표는 **테스트에만** 있어요(D-8, 앱은 함수를 바로 불러요).
+- 기록: `QAKIT_GOLDEN_RECORD=1 cargo test -p qakit-core --test ui_api` (`QAKIT_GOLDEN_ONLY=<케이스>`로 하나만).
+- YAML 오류 케이스는 `title: "열림`(따옴표 안 닫힘)을 써요. `title: [`은 파이썬이 `string index out of range`를 내서 Rust 문구(D-32)와 달라 바꿨어요.
+
+### 구현
+
+| 파일 | 내용 |
+|---|---|
+| `src/ui_data.rs` | runs · run 상세 · 파일 · info · src 목록/읽기/검사/저장(충돌 해시) · ids · do-steps 편집/되돌리기 · taps · ai latest · 작업공간 목록/등록/열기 검사 · worktree 설정 · 초안 만들기/저장 |
+| `src/jobs.rs` | `Jobs`: 시나리오 실행(프로세스 그룹, 줄 가림 · 5000줄, `JobEvent` 채널), 멈춤(SIGINT → 10초 뒤 SIGTERM), `qakit do`, 직접 터치, 초안 재생 · 게시, worktree 최신화, AI 시작 · 채팅(줄 5개 · 끼어들기 · 보고서 pending) · 멈춤 · 새 대화, `busy`, `shutdown`/`Drop`. `ui_udid` |
+| `src/touch.rs` | 직접 터치 요청 읽기(`run_touch`의 좌표 · 시간 자르기) |
+| `src/record.rs` | 녹화: iOS `simctl io recordVideo`(“Recording started” 8초 기다림), 안드로이드 `screenrecord` → pull |
+| `src/live.rs` | `Live`(JPEG 줄기, 2% 바뀜 · fps · 실패 뒤 30초 쉼), `H264`(SPS · PPS · 마지막 IDR부터, 쉬면 기기 쪽 정리), `android_live_runner` · `android_h264_cmd` (D-33) |
+| `src/base.rs` | `children::track_group`: 음수 pid로 올려 `kill_all`이 손자까지 끝내요 |
+| `src/ai.rs` | `AiRun::push_event`, `parse_iso`를 crate 공개로 |
+
+### 파이썬에서 찾은 버그
+
+- `86_ui_server.py` `ai_start`의 대화 밖 경로는 `direct`를 정하기 전에 meta.json에 `"touch": "direct" if direct else …`를 써서 `UnboundLocalError`로 끝나요. Rust는 `direct`를 먼저 정해요. 파이썬은 기준이라 고치지 않았어요.
+
+### 검사 결과 (이 맥)
+
+- `cargo test --workspace`: 종료 코드 0 (골든 base · device · run · mcp · ui_api, jobs 3개, children_group 1개, 단위 38개)
+- `children_group`은 `track_group` 대신 `track`으로 바꾸면 실패(손자 남음)하는 것을 확인했어요.
+- clippy `-D warnings` · `cargo fmt --all --check` 통과, 파이썬 단위 테스트 146개 통과, `git status lib bin Tools` 바뀐 것 없음
+
 ## 남은 일 (순서대로)
 
 1. 테크 스펙 최신화 (second-brain — 이 맥에 없어서 못 했어요)
@@ -81,9 +123,10 @@
      - mcp_text를 생성해 둬요.
    - 구현 기록의 그림 · 파일 표, 진행 기록, 버전 히스토리를 고쳐요.
    - build-all을 돌리고 아티팩트를 고쳐요(base `1797488560-2eed`).
-2. PR #131 설명의 진행 표를 고쳐요 (5단계 완료).
-3. 이 파일과 `docs/rust-port/step5/`를 정리해요(생성 스크립트를 남길지 정하기).
-4. 6단계(화면용 core API)로 가요.
+   - 6단계 근거 · 결정을 더해요: 테스트 전용 경로 표(D-8), `track_group`, YAML 오류 케이스 바꿈, 파이썬 `ai_start` 버그.
+2. 켜진 시뮬레이터 · 에뮬레이터로 `Live` · `H264` · `Recorder`를 한 번 돌려 봐요 (7단계 앱 셸에서 화면에 이을 때).
+3. 이 파일과 `docs/rust-port/step5/` · `step6/`를 정리해요(생성 스크립트를 남길지 정하기).
+4. 7단계(gpui 앱 셸)로 가요.
 
 ## 주의
 
