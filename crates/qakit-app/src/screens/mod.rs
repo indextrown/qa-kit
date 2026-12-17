@@ -13,6 +13,7 @@ pub mod editor;
 pub mod live;
 pub mod model;
 pub mod panels;
+pub mod results;
 pub mod run_detail;
 pub mod runs;
 pub mod scenarios;
@@ -35,11 +36,13 @@ pub enum Nav {
     Ai(Option<Handoff>),
     /// AI QA 세션 상세 (9단계 화면)
     AiSession(String),
-    /// AI 기록 (지난 AI 세션 목록)
+    /// 결과의 AI 세션 목록
     AiLog,
     Scenarios,
     /// 편집기 (파일을 고르지 않고)
     Files,
+    /// 편집기에서 새 시나리오 만들기 (이름 칸에 커서) — "새 시나리오 → 코드로 쓰기"
+    NewScenario,
     Edit {
         kind: &'static str,
         name: String,

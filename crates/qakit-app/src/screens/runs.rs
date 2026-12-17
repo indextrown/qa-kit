@@ -1,5 +1,5 @@
-//! 재현 결과 (R17, 웹 `Runs.tsx`): AI 없이 돌린 시나리오 실행, 전체 · 실패 · 통과 필터와 이름 검색.
-//! AI 세션은 `ai_log`(AI 기록)에 따로 모아요.
+//! 결과의 시나리오 실행 목록 (R17, 웹 `Runs.tsx`): 전체 · 실패 · 통과 필터와 이름 검색.
+//! 결과 화면(`results`)이 AI 세션 목록(`ai_log`)과 함께 보여요.
 
 use gpui::{
     div, prelude::*, px, AnyElement, Context, Entity, EventEmitter, FontWeight, SharedString,
@@ -18,6 +18,8 @@ pub struct RunsView {
     data: Option<Vec<RunRow>>,
     filter: RunFilter,
     query: Entity<InputState>,
+    /// 결과 화면 안에 들어가면 머리(제목 · 새로고침)를 그리지 않아요.
+    pub embedded: bool,
 }
 
 impl EventEmitter<Nav> for RunsView {}
@@ -39,6 +41,7 @@ impl RunsView {
             data: None,
             filter: RunFilter::All,
             query,
+            embedded: false,
         };
         v.reload(cx);
         v
@@ -131,7 +134,10 @@ impl RunsView {
 impl Render for RunsView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let query = self.query.read(cx).value().to_string();
-        let header = page_header(
+        let header = if self.embedded {
+            div().into_any_element()
+        } else {
+            page_header(
             "재현 결과",
             "AI 없이 돌린 시나리오 실행 (results/ · history.jsonl). 행을 누르면 원인·스크린샷·단계별 시간을 봅니다.",
             vec![Button::new("refresh")
@@ -140,7 +146,9 @@ impl Render for RunsView {
                 .on_click(cx.listener(|this, _, _, cx| this.reload(cx)))
                 .into_any_element()],
             cx,
-        );
+        )
+            .into_any_element()
+        };
         let Some(runs) = self.data.clone() else {
             return v_flex()
                 .child(header)

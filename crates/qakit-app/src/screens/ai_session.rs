@@ -122,6 +122,7 @@ impl AiSessionView {
                 w,
                 Some(dir),
                 "AI가 통과한 단계 → 재생 통과해야 저장",
+                super::model::TAG_AI,
                 window,
                 cx,
             );
@@ -367,7 +368,7 @@ impl Render for AiSessionView {
             .ghost()
             .small()
             .icon(IconName::ArrowLeft)
-            .label("AI 기록")
+            .label("결과")
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Nav::AiLog)));
         let Some(d) = self.d.clone() else {
             return v_flex()

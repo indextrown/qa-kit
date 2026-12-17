@@ -54,7 +54,15 @@ pub enum ChatMode {
     Scenario,
 }
 
+/// "AI로 기록"이 앞이에요: 시나리오에서 들어오면 시나리오로가 골라진 채 열려요.
+/// 대화 · 맡기기는 시나리오를 만들지 않는 AI 사용(묻기 · 탐색 QA)이라 같은 화면의 모드로 둬요.
 const MODES: [(ChatMode, &str, &str, &str); 3] = [
+    (
+        ChatMode::Scenario,
+        "시나리오로",
+        "file-check",
+        "흐름을 말로 적으면 AI가 눌러 보며 시나리오로 저장합니다 (재생 통과해야 저장, `ai` 태그).",
+    ),
     (
         ChatMode::Chat,
         "대화",
@@ -66,12 +74,6 @@ const MODES: [(ChatMode, &str, &str, &str); 3] = [
         "맡기기",
         "clipboard-list",
         "목표와 시간을 주면 AI가 혼자 QA하고 보고서를 대화에 붙입니다.",
-    ),
-    (
-        ChatMode::Scenario,
-        "시나리오로",
-        "file-check",
-        "지금까지 대화에서 확인한 흐름을 시나리오로 저장합니다 (재생 통과해야 저장).",
     ),
 ];
 
@@ -164,6 +166,8 @@ pub fn start_body(
                 }),
             ),
             ("mode", Json::str("scenario")),
+            // AI로 만든 시나리오는 `ai` 태그를 달고 저장해요 (시나리오 목록의 만든 방법).
+            ("tags", Json::List(vec![Json::str(super::model::TAG_AI)])),
             ("minutes", Json::int(s.ai_minutes)),
             ("turns", Json::int(80)),
             ("inChat", Json::Bool(true)),
@@ -274,7 +278,7 @@ impl AiChat {
             job: Json::Null,
             since: 0,
             started: None,
-            mode: ChatMode::Chat,
+            mode: ChatMode::Scenario,
             input,
             sc_name,
             sc_start: String::new(),
@@ -1540,25 +1544,30 @@ impl Render for AiView {
         self.max_h = window.viewport_size().height - px(260.);
         v_flex()
             .child(page_header(
-                "AI 시나리오",
-                "말로 시키면 AI(Claude Code)가 qakit 도구로 앱을 직접 조작합니다. 짧은 건 대화로, 오래 걸리는 QA는 맡기기로, 확인한 흐름은 시나리오로 남깁니다. 지난 기록은 AI 기록에 있습니다. 사용량은 그 AI 계정에서 씁니다.",
+                "AI로 기록",
+                "흐름을 말로 적으면 AI(Claude Code)가 qakit 도구로 앱을 직접 눌러 보며 시나리오로 남깁니다(`ai` 태그). 시나리오 없이 묻고 싶으면 대화, 오래 걸리는 탐색 QA는 맡기기를 고릅니다. 지난 세션은 결과 → AI 세션에 있습니다. 사용량은 그 AI 계정에서 씁니다.",
                 vec![],
                 cx,
             ))
             .child(
+                // 라이브 화면과 같이: 기기는 제 크기, 대화 칸이 남는 너비를 써요(줄바꿈하지 않음).
                 h_flex()
-                    .flex_wrap()
                     .items_start()
                     .gap_6()
                     .child(
                         v_flex()
-                            .flex_1()
-                            .min_w(px(420.))
+                            .flex_shrink_0()
                             .gap_4()
                             .child(self.render_device(cx))
                             .child(self.activity.clone()),
                     )
-                    .child(div().w(px(460.)).flex_shrink_0().child(self.chat.clone())),
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(320.))
+                            .max_w(px(560.))
+                            .child(self.chat.clone()),
+                    ),
             )
     }
 }
@@ -1605,6 +1614,7 @@ mod tests {
         assert_eq!(b.get_str("goal"), Some("지금까지 대화에서 확인한 흐름"));
         assert_eq!(b.get_str("name"), Some("home-12"));
         assert_eq!(b.get_str("start"), Some("home"));
+        assert_eq!(b.get("tags"), Some(&Json::List(vec![Json::str("ai")])));
         let b = start_body(ChatMode::Chat, "안녕", &s, "", "");
         assert_eq!(b.get_str("message"), Some("안녕"));
         assert_eq!(ai_secs(Some(75.)), "1분 15초");

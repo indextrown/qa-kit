@@ -1,5 +1,5 @@
 //! 작업공간 창 (R14 · R24 · R32): 사이드바(QA · 시나리오 · 결과), 머리 줄(위치 · 실행 중 · 테마), 작업공간 바꾸기,
-//! QA 브랜치 최신화, 닫기 확인. 사이드바는 핵심 두 흐름(AI 없이 재현 · AI로 시나리오)과 기기 카드예요.
+//! QA 브랜치 최신화, 닫기 확인. 사이드바는 시나리오 중심(시나리오 · 결과 · 커버리지)과 기기 카드예요.
 //! 시나리오 · 커버리지 · 편집 · 재현 결과 본문은 `screens`(8단계), 손으로 기록 · AI(9단계).
 //! 실시간 화면 줄기 · 녹화는 창이 하나씩 가지고, 닫으면 모두 끝내요(R24, D-24).
 //!
@@ -36,6 +36,7 @@ use crate::screens::coverage::CoverageView;
 use crate::screens::editor::EditorView;
 use crate::screens::live::{Device, LiveView};
 use crate::screens::panels::JobWatch;
+use crate::screens::results::{ResultKind, ResultsView};
 use crate::screens::run_detail::RunDetailView;
 use crate::screens::runs::RunsView;
 use crate::screens::scenarios::ScenariosView;
@@ -45,19 +46,17 @@ use crate::{shell, OpenFolder, OpenRecent};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
-    /// 시나리오 목록 · 실행 (AI 없이 재현)
+    /// 시나리오 목록 · 실행 · 새 시나리오 (앱의 중심)
     Scenarios,
-    /// 손으로 눌러 단계를 기록 → 시나리오로 (웹의 "라이브 세션")
+    /// 손으로 눌러 단계를 기록 → 시나리오로 (웹의 "라이브 세션", 시나리오에서 들어가요)
     Live,
-    /// 재현 결과 (시나리오 실행 기록)
-    Runs,
-    /// AI 시나리오 (대화 · 맡기기 · 시나리오로)
+    /// AI로 기록 (시나리오로 · 대화 · 맡기기, 시나리오에서 들어가요)
     Ai,
-    /// AI 기록 (지난 AI 세션)
-    AiLog,
-    Coverage,
-    /// 편집기 (메뉴에는 없고 시나리오에서 들어가요)
+    /// 편집기 (코드로 쓰기 · 파일 편집, 시나리오에서 들어가요)
     Edit,
+    /// 결과 (시나리오 실행 · AI 세션)
+    Runs,
+    Coverage,
 }
 
 impl Page {
@@ -65,11 +64,10 @@ impl Page {
         match self {
             Page::Scenarios => "시나리오",
             Page::Live => "손으로 기록",
-            Page::Runs => "재현 결과",
-            Page::Ai => "AI 시나리오",
-            Page::AiLog => "AI 기록",
-            Page::Coverage => "커버리지",
+            Page::Ai => "AI로 기록",
             Page::Edit => "편집",
+            Page::Runs => "결과",
+            Page::Coverage => "커버리지",
         }
     }
 
@@ -77,27 +75,26 @@ impl Page {
         match self {
             Page::Scenarios => crate::screens::lucide("list-checks"),
             Page::Live => crate::screens::lucide("hand"),
-            Page::Runs => crate::screens::lucide("clock"),
             Page::Ai => IconName::Bot.into(),
-            Page::AiLog => crate::screens::lucide("clipboard-list"),
-            Page::Coverage => IconName::ChartPie.into(),
             Page::Edit => crate::screens::lucide("file-code"),
+            Page::Runs => crate::screens::lucide("clock"),
+            Page::Coverage => IconName::ChartPie.into(),
         }
     }
 
     /// 사이드바에서 밝게 보일 항목 (메뉴에 없는 화면은 들어온 곳).
     fn menu_item(self) -> Page {
         match self {
-            Page::Edit => Page::Scenarios,
+            Page::Live | Page::Ai | Page::Edit => Page::Scenarios,
             p => p,
         }
     }
 }
 
-/// 사이드바: 핵심 두 흐름(AI 없이 재현 · AI로 시나리오)을 위에, 보조는 아래.
-const GROUPS: [(&str, &[Page]); 3] = [
-    ("재현 (AI 없이)", &[Page::Scenarios, Page::Live, Page::Runs]),
-    ("AI", &[Page::Ai, Page::AiLog]),
+/// 사이드바: 시나리오가 중심이에요. 손으로 · AI로 · 코드로 기록은 시나리오의 "새 시나리오"에서 들어가고,
+/// 만든 방법은 태그로 남아요 (사용자 결정 — 재현 / AI로 나누지 않음).
+const GROUPS: [(&str, &[Page]); 2] = [
+    ("QA", &[Page::Scenarios, Page::Runs]),
     ("분석", &[Page::Coverage]),
 ];
 
@@ -105,14 +102,14 @@ const GROUPS: [(&str, &[Page]); 3] = [
 struct Screens {
     live: Entity<LiveView>,
     ai: Entity<AiView>,
-    ai_log: Entity<AiLogView>,
-    /// AI 기록에서 연 지난 세션
+    /// 결과 (시나리오 실행 · AI 세션 목록을 품어요)
+    results: Entity<ResultsView>,
+    /// 결과에서 연 지난 AI 세션
     ai_session: Option<Entity<AiSessionView>>,
     scenarios: Entity<ScenariosView>,
     coverage: Entity<CoverageView>,
     editor: Entity<EditorView>,
-    runs: Entity<RunsView>,
-    /// 재현 결과에서 연 결과 상세
+    /// 결과에서 연 실행 상세
     detail: Option<Entity<RunDetailView>>,
 }
 
@@ -379,15 +376,15 @@ impl WorkspaceView {
             this.go(nav.clone(), window, cx)
         })
         .detach();
+        let results = cx.new(|cx| ResultsView::new(runs, ai_log, cx));
         self.screens = Some(Screens {
             live,
             ai,
-            ai_log,
+            results,
             ai_session: None,
             scenarios,
             coverage,
             editor,
-            runs,
             detail: None,
         });
     }
@@ -434,16 +431,25 @@ impl WorkspaceView {
                 Page::Scenarios => s.scenarios.update(cx, |v, cx| v.reload(cx)),
                 Page::Runs => {
                     s.detail = None;
-                    s.runs.update(cx, |v, cx| v.reload(cx));
-                }
-                Page::AiLog => {
                     s.ai_session = None;
-                    s.ai_log.update(cx, |v, cx| v.reload(cx));
+                    s.results.update(cx, |v, cx| v.reload(cx));
                 }
                 _ => {}
             }
         }
         self.page = page;
+        self.sync_visible(cx);
+        cx.notify();
+    }
+
+    /// 결과 화면을 이 종류(시나리오 실행 · AI 세션) 목록으로 열어요.
+    fn show_results(&mut self, kind: ResultKind, cx: &mut Context<Self>) {
+        if let Some(s) = self.screens.as_mut() {
+            s.detail = None;
+            s.ai_session = None;
+            s.results.update(cx, |v, cx| v.show(kind, cx));
+        }
+        self.page = Page::Runs;
         self.sync_visible(cx);
         cx.notify();
     }
@@ -487,15 +493,24 @@ impl WorkspaceView {
                 })
                 .detach();
                 if let Some(s) = self.screens.as_mut() {
+                    s.detail = None;
                     s.ai_session = Some(view);
+                    s.results.update(cx, |v, _| v.kind = ResultKind::Ai);
                 }
-                self.page = Page::AiLog;
+                self.page = Page::Runs;
                 self.sync_visible(cx);
                 cx.notify();
             }
             Nav::Scenarios => self.select(Page::Scenarios, cx),
-            Nav::AiLog => self.select(Page::AiLog, cx),
+            Nav::AiLog => self.show_results(ResultKind::Ai, cx),
             Nav::Files => self.select(Page::Edit, cx),
+            Nav::NewScenario => {
+                if let Some(s) = &self.screens {
+                    s.editor
+                        .update(cx, |v, cx| v.start_new("scenario", window, cx));
+                }
+                self.select(Page::Edit, cx);
+            }
             Nav::Edit { kind, name } => {
                 if let Some(s) = &self.screens {
                     s.editor.update(cx, |v, cx| v.open(kind, name, window, cx));
@@ -504,7 +519,7 @@ impl WorkspaceView {
                 self.sync_visible(cx);
                 cx.notify();
             }
-            Nav::Runs => self.select(Page::Runs, cx),
+            Nav::Runs => self.show_results(ResultKind::Runs, cx),
             Nav::Run(dir) => {
                 let Some(ws) = self.ws.clone() else { return };
                 let detail = cx.new(|cx| RunDetailView::new(ws, dir, cx));
@@ -513,7 +528,9 @@ impl WorkspaceView {
                 })
                 .detach();
                 if let Some(s) = self.screens.as_mut() {
+                    s.ai_session = None;
                     s.detail = Some(detail);
+                    s.results.update(cx, |v, _| v.kind = ResultKind::Runs);
                 }
                 self.page = Page::Runs;
                 self.sync_visible(cx);
@@ -746,12 +763,10 @@ impl WorkspaceView {
         for (label, pages) in GROUPS {
             let mut menu = SidebarMenu::new();
             for &page in pages {
-                let spinning = match page {
-                    Page::Scenarios => busy.contains("시나리오 실행 중"),
-                    Page::Ai => busy.contains("AI 작업 중"),
-                    _ => false,
-                };
-                let recording = page == Page::Live && busy.contains("녹화 중");
+                // 손으로 · AI로 기록은 시나리오 아래에 있어서 그 표시도 시나리오 옆에 보여요.
+                let spinning = page == Page::Scenarios
+                    && (busy.contains("시나리오 실행 중") || busy.contains("AI 작업 중"));
+                let recording = page == Page::Scenarios && busy.contains("녹화 중");
                 let fails = (page == Page::Runs && failing > 0).then_some(failing);
                 menu = menu.child(
                     SidebarMenuItem::new(page.label())
@@ -994,7 +1009,12 @@ impl WorkspaceView {
     fn render_header(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = model(cx).read(cx).settings.theme;
         let collapsed = model(cx).read(cx).settings.sidebar_collapsed;
-        let mut crumbs = vec![self.title(), self.page.label().to_string()];
+        let mut crumbs = vec![self.title()];
+        // 시나리오에서 들어간 화면(손으로 · AI로 기록 · 편집)은 "시나리오 › …"로 보여요.
+        if self.page.menu_item() != self.page {
+            crumbs.push(self.page.menu_item().label().to_string());
+        }
+        crumbs.push(self.page.label().to_string());
         if self.page == Page::Live {
             if let Some(d) = self.info.get("device").and_then(Json::as_str) {
                 crumbs.push(format!("실기기 {d}"));
@@ -1104,16 +1124,14 @@ impl WorkspaceView {
             Page::Scenarios => s.scenarios.clone().into_any_element(),
             Page::Coverage => s.coverage.clone().into_any_element(),
             Page::Edit => s.editor.clone().into_any_element(),
-            Page::Runs => match &s.detail {
-                Some(d) => d.clone().into_any_element(),
-                None => s.runs.clone().into_any_element(),
+            // 연 상세가 있으면 그것, 없으면 목록 (상세는 하나만 열려요)
+            Page::Runs => match (&s.detail, &s.ai_session) {
+                (Some(d), _) => d.clone().into_any_element(),
+                (None, Some(d)) => d.clone().into_any_element(),
+                (None, None) => s.results.clone().into_any_element(),
             },
             Page::Live => s.live.clone().into_any_element(),
             Page::Ai => s.ai.clone().into_any_element(),
-            Page::AiLog => match &s.ai_session {
-                Some(d) => d.clone().into_any_element(),
-                None => s.ai_log.clone().into_any_element(),
-            },
         })
     }
 

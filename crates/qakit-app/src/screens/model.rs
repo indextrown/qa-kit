@@ -282,7 +282,63 @@ pub fn parse_timings(v: Option<&Json>) -> Vec<Timing> {
 // ─────────────────────────────── 편집기 (R16) ───────────────────────────────
 
 pub fn new_scenario_text(name: &str) -> String {
-    format!("name: {name}\n# 무엇을 확인하는지 1~2줄\ntags: []\nsteps:\n  - use: home\n")
+    format!("name: {name}\n# 무엇을 확인하는지 1~2줄\ntags: [{TAG_CODE}]\nsteps:\n  - use: home\n")
+}
+
+// ─────────────────────────────── 만든 방법 ───────────────────────────────
+
+/// 손으로 기록해 저장한 시나리오에 저절로 붙는 태그.
+pub const TAG_HAND: &str = "손";
+/// AI로 기록해 저장한 시나리오에 저절로 붙는 태그.
+pub const TAG_AI: &str = "ai";
+/// 편집기에서 새로 만든 시나리오에 붙는 태그.
+pub const TAG_CODE: &str = "코드";
+
+/// 만든 방법 태그와 화면에 보일 이름. 보통 태그라서 지워도 되고, `qakit run --tag ai`처럼 CLI에서도 써요.
+pub const MADE: [(&str, &str); 3] = [(TAG_HAND, "손으로"), (TAG_AI, "AI로"), (TAG_CODE, "코드로")];
+
+/// 시나리오를 만든 방법 (태그에서 첫 번째로 맞는 것).
+pub fn made_by(tags: &[String]) -> Option<&'static str> {
+    MADE.iter()
+        .map(|(t, _)| *t)
+        .find(|t| tags.iter().any(|x| x == t))
+}
+
+/// 시나리오 목록의 만든 방법 필터.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MadeFilter {
+    All,
+    By(&'static str),
+    /// 만든 방법 태그가 없음 (이 기능 전에 만든 것 · 터미널에서 만든 것)
+    Unknown,
+}
+
+pub fn made_matches(row: &ScenarioRow, filter: MadeFilter) -> bool {
+    match filter {
+        MadeFilter::All => true,
+        MadeFilter::By(t) => row.tags.iter().any(|x| x == t),
+        MadeFilter::Unknown => made_by(&row.tags).is_none(),
+    }
+}
+
+/// 필터 단추 글 (개수 포함). 만든 방법이 붙은 것이 하나도 없으면 비워요(단추를 숨김).
+pub fn made_labels(rows: &[ScenarioRow]) -> Vec<(MadeFilter, String)> {
+    let n = |f| rows.iter().filter(|r| made_matches(r, f)).count();
+    if MADE.iter().all(|(t, _)| n(MadeFilter::By(t)) == 0) {
+        return Vec::new();
+    }
+    let mut out = vec![(MadeFilter::All, format!("전체 {}", rows.len()))];
+    for (t, label) in MADE {
+        out.push((
+            MadeFilter::By(t),
+            format!("{label} {}", n(MadeFilter::By(t))),
+        ));
+    }
+    let unknown = n(MadeFilter::Unknown);
+    if unknown > 0 {
+        out.push((MadeFilter::Unknown, format!("표시 없음 {unknown}")));
+    }
+    out
 }
 
 pub const NEW_STEP_TEXT: &str =
@@ -488,6 +544,40 @@ pub fn handoff(screen: &Screen, scenario: bool) -> Handoff {
 
 #[cfg(test)]
 mod tests {
+
+    fn row(name: &str, tags: &[&str]) -> ScenarioRow {
+        ScenarioRow::from_json(&Json::from_pairs([
+            ("name", Json::str(name)),
+            (
+                "tags",
+                Json::List(tags.iter().map(|t| Json::str(*t)).collect()),
+            ),
+        ]))
+        .unwrap()
+    }
+
+    #[test]
+    fn screens_made_by_tags() {
+        let rows = vec![
+            row("a", &["smoke", "손"]),
+            row("b", &["ai"]),
+            row("c", &["코드", "home"]),
+            row("d", &["smoke"]),
+        ];
+        assert_eq!(made_by(&rows[0].tags), Some(TAG_HAND));
+        assert_eq!(made_by(&rows[3].tags), None);
+        assert!(made_matches(&rows[1], MadeFilter::By(TAG_AI)));
+        assert!(!made_matches(&rows[1], MadeFilter::By(TAG_HAND)));
+        assert!(made_matches(&rows[3], MadeFilter::Unknown));
+        let labels: Vec<String> = made_labels(&rows).into_iter().map(|(_, l)| l).collect();
+        assert_eq!(
+            labels,
+            ["전체 4", "손으로 1", "AI로 1", "코드로 1", "표시 없음 1"]
+        );
+        assert!(made_labels(&rows[3..]).is_empty());
+        assert!(new_scenario_text("x").contains("tags: [코드]"));
+    }
+
     use super::*;
 
     fn j(s: &str) -> Json {
@@ -630,7 +720,10 @@ mod tests {
         assert_eq!(set_tags(none, &[]), none);
         // 다 지우면 줄을 지우고 빈 줄을 줄여요
         assert_eq!(set_tags(t, &[]), "name: a\nsteps:\n  - use: home\n");
-        assert_eq!(read_tags(&new_scenario_text("b")), Vec::<String>::new());
+        assert_eq!(
+            read_tags(&new_scenario_text("b")),
+            vec![TAG_CODE.to_string()]
+        );
     }
 
     #[test]

@@ -164,6 +164,16 @@ impl EditorView {
         .detach();
     }
 
+    /// 새 파일 이름 칸을 열고 커서를 둬요 (`kind`: `scenario` · `step`).
+    pub fn start_new(&mut self, kind: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+        self.creating = Some(kind);
+        self.new_name.update(cx, |s, cx| {
+            s.set_value("", window, cx);
+            s.focus(window, cx);
+        });
+        cx.notify();
+    }
+
     /// 파일 열기 (`kind`: `scenario` · `step`).
     pub fn open(
         &mut self,
@@ -462,12 +472,7 @@ impl EditorView {
                                 .icon(IconName::Plus)
                                 .tooltip("새로 만들기")
                                 .on_click(cx.listener(move |this, _, window, cx| {
-                                    this.creating = Some(kind);
-                                    this.new_name.update(cx, |s, cx| {
-                                        s.set_value("", window, cx);
-                                        s.focus(window, cx);
-                                    });
-                                    cx.notify();
+                                    this.start_new(kind, window, cx)
                                 })),
                         ),
                 )

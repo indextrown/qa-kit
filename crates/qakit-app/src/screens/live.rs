@@ -235,6 +235,7 @@ impl LiveView {
                 watch.clone(),
                 None,
                 "재생해서 통과해야 저장",
+                super::model::TAG_HAND,
                 window,
                 cx,
             )
@@ -1696,12 +1697,14 @@ impl Render for LiveView {
                 cx,
             ))
             .child(
+                // 폰은 제 크기, 오른쪽 칸은 남는 너비를 써요. 줄바꿈(flex_wrap)을 하면 창이 조금만 좁아도
+                // 오른쪽 칸이 폰 아래로 내려가 빈자리가 크게 남아서, 줄이되 넘기지 않아요.
                 h_flex()
-                    .flex_wrap()
                     .items_start()
                     .gap_6()
                     .child(
                         h_flex()
+                            .flex_shrink_0()
                             .items_start()
                             .gap_4()
                             .child(self.render_toolbar(cx))
@@ -1709,8 +1712,9 @@ impl Render for LiveView {
                     )
                     .child(
                         v_flex()
-                            .w(px(400.))
-                            .flex_shrink_0()
+                            .flex_1()
+                            .min_w(px(300.))
+                            .max_w(px(520.))
                             .gap_3()
                             .child(self.render_status(cx))
                             .child(

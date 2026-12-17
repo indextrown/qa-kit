@@ -98,6 +98,8 @@ pub struct AiLogView {
     rows: Option<Vec<AiLogRow>>,
     filter: AiFilter,
     query: Entity<InputState>,
+    /// 결과 화면 안에 들어가면 머리(제목 · 새로고침)를 그리지 않아요.
+    pub embedded: bool,
 }
 
 impl EventEmitter<Nav> for AiLogView {}
@@ -116,6 +118,7 @@ impl AiLogView {
             rows: None,
             filter: AiFilter::All,
             query,
+            embedded: false,
         };
         v.reload(cx);
         v
@@ -214,7 +217,10 @@ impl AiLogView {
 
 impl Render for AiLogView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let header = page_header(
+        let header = if self.embedded {
+            div().into_any_element()
+        } else {
+            page_header(
             "AI 기록",
             "AI가 한 대화 · QA · 시나리오 만들기 (results/ai/). 터미널의 Claude Code · Codex가 qakit mcp로 한 것도 쌓입니다. 행을 누르면 보고서 · 문제 · 통과한 단계를 보고 시나리오로 저장합니다.",
             vec![Button::new("ai-log-refresh")
@@ -223,7 +229,9 @@ impl Render for AiLogView {
                 .on_click(cx.listener(|this, _, _, cx| this.reload(cx)))
                 .into_any_element()],
             cx,
-        );
+        )
+            .into_any_element()
+        };
         let Some(rows) = self.rows.clone() else {
             return v_flex()
                 .child(header)
@@ -247,7 +255,7 @@ impl Render for AiLogView {
         ];
         let body: AnyElement = if rows.is_empty() {
             empty(
-                "아직 없습니다 — AI 시나리오 화면에서 시키거나, 터미널의 AI가 qakit mcp를 쓰면 여기에 쌓입니다",
+                "아직 없습니다 — 시나리오 → 새 시나리오 → AI로 기록에서 시키거나, 터미널의 AI가 qakit mcp를 쓰면 여기에 쌓입니다",
                 cx,
             )
             .into_any_element()

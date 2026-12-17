@@ -1,4 +1,6 @@
-//! 시나리오 화면 (R15, 웹 `Scenarios.tsx`): 목록 · 검색 · 태그로 고르기 · 최근 10번 결과 · 불안정 표시 · 실행과 멈춤 · AI로 만들기.
+//! 시나리오 화면 (R15, 웹 `Scenarios.tsx`): 목록 · 검색 · 태그로 고르기 · 최근 10번 결과 · 불안정 표시 · 실행과 멈춤.
+//! 앱의 중심 화면이에요. "새 시나리오"에서 손으로 기록 · AI로 기록 · 코드로 쓰기를 고르고, 만든 방법은 태그(`손` · `ai` · `코드`)로 남아
+//! 목록에 배지 · 필터로 보여요.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -11,12 +13,13 @@ use gpui::{
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::checkbox::Checkbox;
 use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_component::{h_flex, v_flex, ActiveTheme, Disableable, Icon, IconName, Sizable};
 use qakit_core::base::Workspace;
 use qakit_core::jobs::{JobEvent, Jobs, RunRequest};
 use qakit_core::py::Json;
 
-use super::model::{self, ScenarioRow, Tone, STOPS};
+use super::model::{self, MadeFilter, ScenarioRow, Tone, STOPS};
 use super::{
     badge, card, card_head, empty, follow_jobs, page_header, status_badge, BadgeTone, Nav,
 };
@@ -73,6 +76,8 @@ pub struct ScenariosView {
     starting: bool,
     job: RunJob,
     log_scroll: ScrollHandle,
+    /// 만든 방법 필터 (손 · AI · 코드)
+    made: MadeFilter,
 }
 
 impl EventEmitter<Nav> for ScenariosView {}
@@ -110,6 +115,7 @@ impl ScenariosView {
             starting: false,
             job: RunJob::default(),
             log_scroll: ScrollHandle::new(),
+            made: MadeFilter::All,
         };
         v.reload(cx);
         v
@@ -347,6 +353,51 @@ impl ScenariosView {
         )
     }
 
+    /// 검색어 · 만든 방법 필터를 거친 목록.
+    fn shown<'a>(&self, rows: &'a [ScenarioRow], query: &str) -> Vec<&'a ScenarioRow> {
+        model::visible(rows, query)
+            .into_iter()
+            .filter(|r| model::made_matches(r, self.made))
+            .collect()
+    }
+
+    /// "새 시나리오": 손으로 기록 · AI로 기록 · 코드로 쓰기. 저장하면 만든 방법 태그가 붙어요.
+    fn new_menu(&self, cx: &mut Context<Self>) -> AnyElement {
+        let me = cx.entity().downgrade();
+        Button::new("new-scenario")
+            .icon(IconName::Plus)
+            .label("새 시나리오")
+            .dropdown_menu(move |menu, _, _| {
+                let items: [(&str, &str, Nav); 3] = [
+                    ("손으로 기록", "hand", Nav::Live),
+                    (
+                        "AI로 기록",
+                        "bot",
+                        Nav::Ai(Some(model::Handoff {
+                            mode: "scenario",
+                            text: String::new(),
+                            save: false,
+                        })),
+                    ),
+                    ("코드로 쓰기", "file-code", Nav::NewScenario),
+                ];
+                let mut m = menu;
+                for (label, icon, nav) in items {
+                    let me = me.clone();
+                    m = m.item(
+                        PopupMenuItem::new(label)
+                            .icon(super::lucide(icon))
+                            .on_click(move |_, _, cx| {
+                                let nav = nav.clone();
+                                let _ = me.update(cx, |_, cx| cx.emit(nav));
+                            }),
+                    );
+                }
+                m
+            })
+            .into_any_element()
+    }
+
     fn row(&self, s: &ScenarioRow, cx: &mut Context<Self>) -> AnyElement {
         let muted = cx.theme().muted_foreground;
         let selected = self.sel.contains(&s.name);
@@ -354,6 +405,13 @@ impl ScenariosView {
         let name = s.name.clone();
         let (toggle_name, run_name, edit_name) = (name.clone(), name.clone(), name.clone());
         let hover = cx.theme().muted.opacity(0.4);
+        // 만든 방법 태그는 태그 줄 대신 제목 옆 배지로 보여요.
+        let made_tag = model::made_by(&s.tags);
+        let made = made_tag.map(|t| match t {
+            model::TAG_HAND => ("hand", "손으로"),
+            model::TAG_AI => ("bot", "AI로"),
+            _ => ("file-code", "코드로"),
+        });
         let recent = if s.recent.is_empty() {
             div()
                 .text_xs()
@@ -425,6 +483,21 @@ impl ScenariosView {
                                         s.title.clone()
                                     }),
                             )
+                            .when_some(made, |h, (icon, label)| {
+                                h.child(
+                                    h_flex()
+                                        .flex_shrink_0()
+                                        .gap_1()
+                                        .px_1p5()
+                                        .rounded_sm()
+                                        .border_1()
+                                        .border_color(cx.theme().border)
+                                        .text_xs()
+                                        .text_color(muted)
+                                        .child(super::lucide(icon).xsmall())
+                                        .child(label),
+                                )
+                            })
                             .when(s.flaky, |h| h.child(badge("불안정", BadgeTone::Warn, cx))),
                     )
                     .child(
@@ -435,14 +508,16 @@ impl ScenariosView {
                             .text_xs()
                             .text_color(muted)
                             .child(super::mono(s.name.clone(), cx).flex_shrink_0())
-                            .children(s.tags.iter().map(|t| {
-                                super::mono(t.clone(), cx)
-                                    .flex_shrink_0()
-                                    .px_1p5()
-                                    .rounded_sm()
-                                    .bg(cx.theme().muted)
-                                    .text_color(cx.theme().foreground)
-                            }))
+                            .children(s.tags.iter().filter(|t| Some(t.as_str()) != made_tag).map(
+                                |t| {
+                                    super::mono(t.clone(), cx)
+                                        .flex_shrink_0()
+                                        .px_1p5()
+                                        .rounded_sm()
+                                        .bg(cx.theme().muted)
+                                        .text_color(cx.theme().foreground)
+                                },
+                            ))
                             .when(!s.description.is_empty(), |h| {
                                 h.child(div().truncate().child(format!("· {}", s.description)))
                             }),
@@ -508,29 +583,12 @@ impl Render for ScenariosView {
                 .into_any_element()]
         } else {
             vec![
-                Button::new("record-by-hand")
-                    .icon(super::lucide("hand"))
-                    .label("손으로 기록")
-                    .tooltip("기기 화면을 눌러 단계를 기록하고 시나리오로 저장한다 (AI 없이)")
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(Nav::Live)))
-                    .into_any_element(),
+                self.new_menu(cx),
                 Button::new("open-files")
                     .icon(super::lucide("file-code"))
                     .label("파일 편집")
-                    .tooltip("시나리오 · 공통 단계 YAML을 직접 고치거나 새로 만든다")
+                    .tooltip("시나리오 · 공통 단계 YAML을 직접 고친다")
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(Nav::Files)))
-                    .into_any_element(),
-                Button::new("ai-create")
-                    .icon(IconName::Bot)
-                    .label("AI로 만들기")
-                    .tooltip("흐름을 말로 적으면 AI가 앱을 눌러 보며 시나리오를 만든다")
-                    .on_click(cx.listener(|_, _, _, cx| {
-                        cx.emit(Nav::Ai(Some(model::Handoff {
-                            mode: "scenario",
-                            text: String::new(),
-                            save: false,
-                        })))
-                    }))
                     .into_any_element(),
                 Button::new("run-chosen")
                     .primary()
@@ -544,15 +602,19 @@ impl Render for ScenariosView {
         };
         let header = page_header(
             "시나리오",
-            "골라서 실행합니다. 최근 10번 결과는 왼쪽이 오래된 것 (회색: 환경 실패). 통과·실패가 섞이면 불안정.",
+            "골라서 실행합니다. 새 시나리오는 손으로 기록 · AI로 기록 · 코드로 쓰기 중 하나로 만들고, 만든 방법은 태그로 남습니다. 최근 10번 결과는 왼쪽이 오래된 것 (회색: 환경 실패). 통과·실패가 섞이면 불안정.",
             actions,
             cx,
         );
 
+        let made_labels = match &self.rows {
+            Some(Ok(rows)) => model::made_labels(rows),
+            _ => Vec::new(),
+        };
         let (tags, visible_names): (Vec<String>, Vec<String>) = match &self.rows {
             Some(Ok(rows)) => (
                 model::all_tags(rows),
-                model::visible(rows, &query)
+                self.shown(rows, &query)
                     .iter()
                     .map(|r| r.name.clone())
                     .collect(),
@@ -625,6 +687,29 @@ impl Render for ScenariosView {
                         )
                     }),
             )
+            .when(!made_labels.is_empty(), |c| {
+                c.child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_1()
+                        .px_4()
+                        .pb_3()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(div().mr_1().child("만든 방법"))
+                        .children(made_labels.into_iter().map(|(f, label)| {
+                            Button::new(SharedString::from(format!("made-{f:?}")))
+                                .xsmall()
+                                .label(label)
+                                .when(self.made == f, |b| b.primary())
+                                .when(self.made != f, |b| b.ghost())
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.made = f;
+                                    cx.notify();
+                                }))
+                        })),
+                )
+            })
             .child(self.options_bar(cx));
 
         let body: AnyElement = match &self.rows {
@@ -633,7 +718,7 @@ impl Render for ScenariosView {
                 .child(empty(format!("불러오지 못함: {e}"), cx))
                 .into_any_element(),
             Some(Ok(rows)) => {
-                let vis = model::visible(rows, &query);
+                let vis = self.shown(rows, &query);
                 if vis.is_empty() {
                     card(cx)
                         .child(empty(

@@ -662,13 +662,7 @@ impl Render for RunPanel {
                         v.child(div().text_xs().text_color(cx.theme().danger).child(e))
                     })
                     .when(run.is_run, |v| {
-                        v.child(job_log(
-                            &run,
-                            "실행 중…",
-                            "통과",
-                            "재현 결과에서 원인 보기",
-                            cx,
-                        ))
+                        v.child(job_log(&run, "실행 중…", "통과", "결과에서 원인 보기", cx))
                     }),
             )
     }
@@ -761,6 +755,7 @@ impl SavePanel {
         watch: Entity<JobWatch>,
         ai_session: Option<String>,
         hint: &'static str,
+        made_tag: &'static str,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> SavePanel {
@@ -774,6 +769,8 @@ impl SavePanel {
         let title = input("제목 (무엇을 확인하나)", window, cx);
         let desc = input("설명 1~2줄 (README 목록에 나옴)", window, cx);
         let tags = input("태그 (쉼표로: smoke, home)", window, cx);
+        // 만든 방법(손 · ai)을 태그로 미리 넣어 둬요. 지워도 저장돼요.
+        tags.update(cx, |s, cx| s.set_value(made_tag, window, cx));
         let editor = cx.new(|cx| {
             EditorState::new(window, cx)
                 .language("yaml")
