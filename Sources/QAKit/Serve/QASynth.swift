@@ -55,6 +55,16 @@ public enum QASynth {
         return ["screen": [Double(size.width), Double(size.height)], "points": points.map { [Double($0.x), Double($0.y)] }]
     }
 
+    /// 화면 좌표(포인트) 한 점을 바로 누른다 — 시나리오 tap 단계 (요소 frame이 이미 포인트라 화면 크기 변환이 없다).
+    /// 실행기 앱 자신의 UIScreen 크기는 기기와 다를 수 있다(실행 화면이 없으면 320×480 호환 모드).
+    public static func tap(at point: CGPoint, ms: Double = 60) throws {
+        let record = try makeRecord(name: "qakit tap")
+        let path = try makePath(at: point)
+        try liftUp(path, at: ms / 1000)
+        try add(path, to: record)
+        try synthesize(record, timeout: 10)
+    }
+
     // MARK: 비공개 클래스 (이름으로 찾고 정확한 C 형식으로 부른다 — 형식이 틀리면 죽으므로 Xcode가 바뀌면 docs/reverse-engineering.md로 다시 확인)
 
     private static func objcClass(_ name: String) throws -> AnyClass {

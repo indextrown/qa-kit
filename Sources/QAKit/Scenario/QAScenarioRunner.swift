@@ -262,9 +262,9 @@ public final class QAScenarioRunner {
             if let effect, try check(effect) {
                 throw fail("누르기 전에 이미 기대 효과가 맞음 → 탭의 효과를 확인할 수 없음: \(compact(effect))")
             }
-            waitUntilSettled(element)
-            recordTouch(element)
-            element.tap()
+            let frame = waitUntilSettled(element)
+            recordTouch(element, frame: frame)
+            quickTap(element, frame: frame)
             recordTouchDone()
             if let effect {
                 guard try evaluate(effect, timeout: number(step["expect-timeout"]) ?? 10) else {
@@ -276,8 +276,9 @@ public final class QAScenarioRunner {
             if let tapTarget = spec["tap"] {
                 let element = resolve(tapTarget)
                 try waitFor(element, timeout: 10, what: tapTarget)
-                recordTouch(element)
-                element.tap()
+                let frame = element.frame
+                recordTouch(element, frame: frame)
+                quickTap(element, frame: frame)
                 recordTouchDone()
             }
             let alert = app.alerts.firstMatch
@@ -767,15 +768,83 @@ public final class QAScenarioRunner {
 
     /// 누르기 직전: 요소 위치가 두 번 연달아 같을 때까지 기다린다 (최대 2초). 화면 전환·스크롤·애니메이션 중에
     /// 누르면 앱이 탭을 무시하거나 다른 곳에 닿는다. 이미 멈춰 있으면 0.1초 한 번만 본다.
-    private func waitUntilSettled(_ element: XCUIElement, maxWait: TimeInterval = 2) {
+    @discardableResult
+    private func waitUntilSettled(_ element: XCUIElement, maxWait: TimeInterval = 2) -> CGRect {
         let deadline = Date().addingTimeInterval(maxWait)
         var last = element.frame
         while Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.1))
             let now = element.frame
-            if now == last { return }
+            if now == last { return now }
             last = now
         }
+        return last
+    }
+
+    /// 요소 가운데를 바로 누른다 (XCTest 이벤트 합성, 상주 실행기 /touch와 같은 길).
+    /// XCUIElement.tap()은 누르기 전후로 앱이 "한가해질" 때까지(XCTest quiescence) 기다리는데, 화면이 멈춘 뒤에도
+    /// 0.5~0.8초를 더 쓴다. 대신 앱 안 AutoID에게 전환 · 애니메이션이 끝났는지 묻는다(waitAppIdle)
+    /// — 화면 전환이 끝나야 다음 expect가 바뀐 화면을 본다(expect는 기다리지 않는다).
+    /// XCUIElement.tap()이 해 주는 일이 필요한 경우 — 화면 밖에 걸침(스크롤해서 누름), 키보드에 가림, 가로 화면,
+    /// 합성 실패 — 는 전처럼 element.tap().
+    private func quickTap(_ element: XCUIElement, frame f: CGRect) {
+        let s = app.frame
+        let keyboard = app.keyboards.firstMatch
+        // 앱 frame이 (0,0)에서 시작하는 세로 화면만 (가로면 앱 좌표가 화면 좌표와 달라 전처럼)
+        let fits = !f.isEmpty && s.contains(f) && s.origin == .zero && s.height >= s.width
+            && !(keyboard.exists && keyboard.frame.intersects(f))
+        if fits {
+            do {
+                try QASynth.tap(at: CGPoint(x: f.midX, y: f.midY))
+                waitAppIdle()
+                return
+            } catch {
+                testCase.note("바로 누르기 실패 → XCUITest 탭: \(error)")
+            }
+        }
+        element.tap()
+    }
+
+    /// 누른 뒤: 앱 안 AutoID에게 화면 전환 · 애니메이션이 끝났는지 묻고 답을 기다린다 (보통 0.1~0.4초).
+    /// AutoID가 답하지 않는 앱(주입 안 함)은 처음 한 번 1초 기다려 보고, 그다음부터 XCTest의 한가함 기다리기.
+    private static var idleReplied = false
+    private static var idleListening = false
+    private var autoIDAnswers: Bool?
+
+    private func waitAppIdle() {
+        if autoIDAnswers == false { xctestIdle(); return }
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        if !Self.idleListening {
+            Self.idleListening = true
+            CFNotificationCenterAddObserver(center, nil, { _, _, _, _, _ in
+                MainActor.assumeIsolated { QAScenarioRunner.idleReplied = true }
+            }, "dev.qakit.idle" as CFString, nil, .deliverImmediately)
+        }
+        Self.idleReplied = false
+        CFNotificationCenterPostNotification(center, CFNotificationName("dev.qakit.idle-ask" as CFString), nil, nil, true)
+        let end = Date().addingTimeInterval(autoIDAnswers == true ? 3 : 1)
+        while !Self.idleReplied && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
+        if Self.idleReplied { autoIDAnswers = true; return }
+        if autoIDAnswers == nil {
+            autoIDAnswers = false
+            testCase.note("앱 안 AutoID가 답하지 않음 → 누른 뒤 XCTest 한가함 기다리기")
+        }
+        xctestIdle()
+    }
+
+    /// XCUIElement.tap()이 누른 뒤 부르는 비공개 함수 (XCUIApplication.currentProcess
+    /// .waitForQuiescenceIncludingAnimationsIdle:isPreEvent:, Xcode 27에서 확인). 없으면 0.5초 쉰다.
+    private func xctestIdle() {
+        let app = self.app as NSObject
+        let current = NSSelectorFromString("currentProcess")
+        let sel = NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:isPreEvent:")
+        guard app.responds(to: current), let process = app.perform(current)?.takeUnretainedValue() as? NSObject,
+              process.responds(to: sel), let imp = process.method(for: sel) else {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            return
+        }
+        typealias Wait = @convention(c) (NSObject, Selector, Bool, Bool) -> Void
+        unsafeBitCast(imp, to: Wait.self)(process, sel, true, false)
     }
 
     /// 누르는 자리를 파일에 남긴다 (QA_TAPS_FILE, 시뮬레이터만) — qakit ui 라이브 화면이 커서를 그 자리로 옮겨 보여 준다.
@@ -784,10 +853,10 @@ public final class QAScenarioRunner {
     /// 기록: 누르기 직전("tap"·"swipe-…")과 누른 직후("tap-done", 같은 자리). UI는 직전에 커서를 옮기고 직후에 누름 표시 →
     /// 실제 누른 순간과 맞는다. 자리는 요소 중 **화면에 보이는 부분**(화면 밖으로 걸친 셀 등은 그 안쪽)의 사각형.
     private var lastTouch: CGRect?
-    private func recordTouch(_ element: XCUIElement, _ kind: String = "tap") {
+    private func recordTouch(_ element: XCUIElement, _ kind: String = "tap", frame: CGRect? = nil) {
         guard Self.touchFile != nil else { return }
         let s = app.frame
-        let f = element.frame.intersection(s)
+        let f = (frame ?? element.frame).intersection(s)
         guard !f.isEmpty, s.width > 0, s.height > 0 else { return }
         lastTouch = f
         writeTouch(kind, f, s)

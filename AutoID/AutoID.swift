@@ -51,9 +51,66 @@ public final class QAAutoID: NSObject {
                 #selector(UIView.qa_didMoveToWindow))
         log("started")
         listenHideKeyboard()
+        listenIdle()
         if ProcessInfo.processInfo.environment["QAKIT_PREFS_ELEMENT"] == "1" {
             DispatchQueue.main.async { startPrefsElement() }
         }
+    }
+
+    // MARK: - 한가한지 알려 주기 (시나리오 tap 뒤)
+    // 실행기가 dev.qakit.idle-ask를 보내면, 화면 전환(transitionCoordinator)과 한 번 도는 애니메이션이 모두 끝난 뒤
+    // dev.qakit.idle로 답한다 (최대 2초). 반복 애니메이션(스피너 · 커서 깜빡임)과 끝난 뒤 남겨 둔 애니메이션은 보지 않는다.
+    // 접근성 frame은 애니메이션의 끝 자리를 바로 보여 줘서, 앱 밖(실행기)에서는 전환이 끝났는지 알 수 없다.
+    static let idleAsk = "dev.qakit.idle-ask"
+    static let idleReply = "dev.qakit.idle"
+
+    private static func listenIdle() {
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(), nil,
+            { _, _, _, _, _ in
+                // 누른 이벤트가 먼저 처리되도록 조금 뒤에 보기 시작
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    QAAutoID.replyWhenIdle(until: Date().addingTimeInterval(2), calm: 0)
+                }
+            },
+            idleAsk as CFString, nil, .deliverImmediately)
+    }
+
+    fileprivate static func replyWhenIdle(until deadline: Date, calm: Int) {
+        let calm = isBusy() ? 0 : calm + 1
+        if calm >= 2 || Date() >= deadline {   // 두 번 연달아(0.03초 사이) 한가하면
+            CFNotificationCenterPostNotification(
+                CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(idleReply as CFString), nil, nil, true)
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { replyWhenIdle(until: deadline, calm: calm) }
+    }
+
+    private static func isBusy() -> Bool {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows where !window.isHidden {
+                if let root = window.rootViewController, transitioning(root) { return true }
+                if animating(window.layer) { return true }
+            }
+        }
+        return false
+    }
+
+    private static func transitioning(_ vc: UIViewController) -> Bool {
+        if vc.transitionCoordinator != nil || vc.isBeingPresented || vc.isBeingDismissed { return true }
+        if vc.children.contains(where: transitioning) { return true }
+        if let presented = vc.presentedViewController, presented.presentingViewController === vc, transitioning(presented) {
+            return true
+        }
+        return false
+    }
+
+    private static func animating(_ layer: CALayer) -> Bool {
+        for key in layer.animationKeys() ?? [] {
+            guard let a = layer.animation(forKey: key) else { continue }
+            if a.repeatCount <= 1 && a.repeatDuration == 0 && a.isRemovedOnCompletion { return true }
+        }
+        return layer.sublayers?.contains(where: animating) ?? false
     }
 
     // MARK: - 키보드 내리기 (시나리오 hide-keyboard)
