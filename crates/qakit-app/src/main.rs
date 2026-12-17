@@ -5,6 +5,7 @@
 
 mod kit;
 mod launcher;
+mod live;
 mod screens;
 mod settings_view;
 mod shell;
@@ -106,7 +107,12 @@ fn main() {
             // 도는 실행 · AI · 터치 도우미를 멈추고(R24), 받아 둔 업데이트가 있으면 끝난 뒤 바꿔요.
             let m = model(cx).read(cx);
             let jobs: Vec<_> = m.jobs.values().cloned().collect();
+            let devices: Vec<_> = m.devices.values().cloned().collect();
             let pending = m.updater.pending.clone();
+            // 기기 화면 줄기(simscreen · screenrecord)와 녹화도 끝내요 (D-24). 녹화는 파일을 닫을 때까지 기다려요.
+            for d in &devices {
+                d.stop();
+            }
             for j in &jobs {
                 j.shutdown();
             }
@@ -128,6 +134,20 @@ fn main() {
         }
         if !opened {
             show_launcher(cx);
+        }
+        // 개발 빌드에서 정리 확인용: `QAKIT_APP_QUIT_AFTER=<초>`면 그만큼 뒤 ⌘Q와 같은 길로 꺼요.
+        #[cfg(debug_assertions)]
+        if let Some(secs) = std::env::var("QAKIT_APP_QUIT_AFTER")
+            .ok()
+            .and_then(|s| s.parse::<u64>().ok())
+        {
+            cx.spawn(async move |cx| {
+                cx.background_executor()
+                    .timer(Duration::from_secs(secs))
+                    .await;
+                cx.update(quit);
+            })
+            .detach();
         }
         cx.spawn(async move |cx| loop {
             cx.background_executor()
@@ -169,7 +189,29 @@ gpui_kit_assets::icon_assets!(
         FileCode,
         Layers,
         SquareCheck,
-        SquareX
+        SquareX,
+        Radio,
+        Image,
+        RotateCcw,
+        ScanLine,
+        MousePointer2,
+        MousePointerClick,
+        Zap,
+        Circle,
+        Hand,
+        Timer,
+        Keyboard,
+        ListChecks,
+        Bug,
+        Send,
+        MessageSquare,
+        MessageSquarePlus,
+        ClipboardList,
+        FileCheck,
+        Wrench,
+        MonitorSmartphone,
+        Clock,
+        Trash
     ]
 );
 
@@ -384,6 +426,8 @@ pub fn open_workspace(path: &Path, cx: &mut App) {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             window_min_size: Some(size(px(900.), px(600.))),
             kind: WindowKind::Normal,
+            // 실시간 화면은 다른 앱을 보고 있어도 제 속도로 그려야 해서 비활성 창 제한을 꺼요 (D-23).
+            inactive_frame_interval: None,
             app_id: Some(qakit_core::app_open::BUNDLE_ID.into()),
             ..Default::default()
         },

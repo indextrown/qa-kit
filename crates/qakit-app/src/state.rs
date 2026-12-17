@@ -73,6 +73,12 @@ pub struct Settings {
     pub run_stop: String,
     pub run_precheck: bool,
     pub run_go_live: bool,
+    /// AI 대화 (웹 localStorage): 모델 · 추론 정도 · 맡기기 시간(분) · 확인한 경로 저장 · 앱 소스 읽기
+    pub ai_model: String,
+    pub ai_effort: String,
+    pub ai_minutes: i64,
+    pub ai_save: bool,
+    pub ai_read_source: bool,
 }
 
 impl Default for Settings {
@@ -90,6 +96,11 @@ impl Default for Settings {
             run_stop: String::new(),
             run_precheck: true,
             run_go_live: true,
+            ai_model: String::new(),
+            ai_effort: String::new(),
+            ai_minutes: 10,
+            ai_save: false,
+            ai_read_source: true,
         }
     }
 }
@@ -149,6 +160,21 @@ impl Settings {
             },
             run_precheck: b("runPrecheck", d.run_precheck),
             run_go_live: b("runGoLive", d.run_go_live),
+            ai_model: match v.get("aiModel").and_then(Value::as_str) {
+                Some(m @ ("opus" | "sonnet" | "haiku")) => m.to_string(),
+                _ => String::new(),
+            },
+            ai_effort: match v.get("aiEffort").and_then(Value::as_str) {
+                Some(e @ ("low" | "medium" | "high" | "xhigh" | "max")) => e.to_string(),
+                _ => String::new(),
+            },
+            ai_minutes: v
+                .get("aiMinutes")
+                .and_then(Value::as_i64)
+                .filter(|m| [3, 5, 10, 20, 30].contains(m))
+                .unwrap_or(d.ai_minutes),
+            ai_save: b("aiSave", d.ai_save),
+            ai_read_source: b("aiReadSource", d.ai_read_source),
         }
     }
 
@@ -166,6 +192,11 @@ impl Settings {
             "runStop": self.run_stop,
             "runPrecheck": self.run_precheck,
             "runGoLive": self.run_go_live,
+            "aiModel": self.ai_model,
+            "aiEffort": self.ai_effort,
+            "aiMinutes": self.ai_minutes,
+            "aiSave": self.ai_save,
+            "aiReadSource": self.ai_read_source,
         })
     }
 
@@ -251,6 +282,8 @@ pub struct AppModel {
     pub windows: Registry<AnyWindowHandle>,
     /// 작업공간 창의 작업 (종료 확인 · 끌 때 정리).
     pub jobs: HashMap<PathBuf, Arc<Jobs>>,
+    /// 작업공간 창의 기기 화면 줄기 · 녹화 (끌 때 정리, R24 · D-24).
+    pub devices: HashMap<PathBuf, crate::screens::live::Device>,
     /// 작업공간 → "시나리오 실행 중: home-01" 같은 문구 (메뉴 막대 · 종료 확인).
     pub busy: BTreeMap<PathBuf, String>,
     pub launcher: Option<AnyWindowHandle>,
@@ -266,6 +299,7 @@ impl AppModel {
             settings: Settings::load(),
             windows: Registry::default(),
             jobs: HashMap::new(),
+            devices: HashMap::new(),
             busy: BTreeMap::new(),
             launcher: None,
             settings_window: None,
@@ -357,6 +391,11 @@ mod tests {
             run_stop: "first".into(),
             run_precheck: false,
             run_go_live: false,
+            ai_model: "sonnet".into(),
+            ai_effort: "high".into(),
+            ai_minutes: 20,
+            ai_save: true,
+            ai_read_source: false,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
         assert_eq!(Settings::from_json(&json!({})), Settings::default());

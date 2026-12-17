@@ -19,3 +19,5 @@ gpui-kit-assets.workspace = true
 libc.workspace = true
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 tray-icon = "=0.28.0"
+core-foundation = "0.10"
+core-foundation-sys = "0.8"

@@ -3,9 +3,15 @@
 //! 웹 화면 `Scenarios.tsx` · `Editor.tsx` · `Runs.tsx` · `RunDetail.tsx` · `Coverage.tsx`가 하던 일을 해요.
 //! 데이터는 HTTP 없이 `qakit-core`를 백그라운드 스레드에서 불러 받아요(D-8).
 
+pub mod ai;
+pub mod ai_activity;
+pub mod ai_session;
 pub mod coverage;
+pub mod device;
 pub mod editor;
+pub mod live;
 pub mod model;
+pub mod panels;
 pub mod run_detail;
 pub mod runs;
 pub mod scenarios;

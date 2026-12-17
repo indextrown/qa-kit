@@ -1,0 +1,1784 @@
+//! 라이브 세션 화면 (R18 · R19 · R31, 웹 `Live.tsx`).
+//!
+//! 기기 화면(실시간 · 스크린샷)을 그리고, 화면 구조 요소 상자를 눌러 단계를 실행 · 기록해요.
+//! 직접 터치(탭 · 길게 누르기 · 끌기), 사진 · 녹화, 실행기 커서, 시나리오 실행, 초안 → 재생 확인 → 게시.
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use gpui::{
+    canvas, div, prelude::*, px, AnyElement, Bounds, Context, CursorStyle, Entity, EventEmitter,
+    FontWeight, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
+    SharedString, Window,
+};
+use gpui_component::button::{Button, ButtonVariants};
+use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::menu::{DropdownMenu, PopupMenuItem};
+use gpui_component::tab::{Tab, TabBar};
+use gpui_component::{h_flex, v_flex, ActiveTheme, Disableable, IconName, Sizable};
+use qakit_core::base::Workspace;
+use qakit_core::py::Json;
+use qakit_core::record::Recorder;
+use qakit_core::ui_data::{parse_dump, ParsedDump};
+
+use super::ai_activity::AiActivity;
+use super::device::{self, amber, rose, sky, tool_bar, tool_btn, tool_sep, Robot};
+use super::panels::{JobWatch, RunPanel, RunStep, SavePanel, StepsPanel};
+use super::{badge, card, card_head, empty, lucide, mono, page_header, BadgeTone, Nav};
+use crate::live::feed::{DeviceFeed, Mode};
+use crate::live::frame::Shown;
+use crate::live::select::{self, has_id, INPUTS};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LiveTab {
+    Act,
+    Run,
+    Save,
+}
+const TABS: [(LiveTab, &str); 3] = [
+    (LiveTab::Act, "조작"),
+    (LiveTab::Run, "시나리오 실행"),
+    (LiveTab::Save, "저장"),
+];
+
+/// 단계 실행 결과 (`result`).
+#[derive(Clone)]
+struct StepResult {
+    step: String,
+    running: bool,
+    ok: bool,
+    text: String,
+}
+
+/// 기기 · 실행 (작업공간이 기기를 준비하면 넘겨줘요).
+#[derive(Clone)]
+pub struct Device {
+    pub feed: Arc<DeviceFeed>,
+    pub rec: Arc<Recorder>,
+}
+
+impl Device {
+    /// 창 · 앱을 닫을 때: 화면 줄기(simscreen · screenrecord)를 끄고, 녹화 중이면 파일을 닫아요 (R24, D-24).
+    pub fn stop(&self) {
+        self.feed.shutdown();
+        if self.rec.recording() {
+            let _ = self.rec.stop();
+        }
+    }
+}
+
+pub struct LiveView {
+    ws: Workspace,
+    android: bool,
+    dev: Option<Device>,
+    watch: Option<Entity<JobWatch>>,
+    activity: Entity<AiActivity>,
+    steps: Entity<StepsPanel>,
+    run_panel: Option<Entity<RunPanel>>,
+    save_panel: Option<Entity<SavePanel>>,
+    typed: Entity<InputState>,
+    step_input: Entity<InputState>,
+    /// 기기를 준비하는 중 · 못 했을 때
+    pub device_note: Option<String>,
+
+    visible: bool,
+    shown: Option<Shown>,
+    shown_seq: u64,
+    streaming: bool,
+    mode: Mode,
+    interval_ms: u64,
+    boxes: bool,
+    cursor: bool,
+    click_tap: bool,
+    direct: bool,
+    tab: LiveTab,
+
+    els: Option<ParsedDump>,
+    dumping: bool,
+    els_fresh: bool,
+    els_seq: u64,
+    seen_change: f64,
+    server_now: f64,
+    sel: Option<usize>,
+    hover: Option<usize>,
+    pt: Option<(f32, f32)>,
+    down: bool,
+    press: Option<(f32, f32, Instant)>,
+    result: Option<StepResult>,
+    rec_started: Option<f64>,
+    cap_msg: Option<(String, Instant)>,
+    shot_error: Option<String>,
+    robot: Robot,
+    taps_busy: bool,
+    taps_started: bool,
+    last_taps: Instant,
+    last_status: Instant,
+    feed_info: (&'static str, Option<String>, Option<String>, f64),
+    was_busy: bool,
+    was_ai: bool,
+    was_run: bool,
+    bounds: Rc<Cell<Bounds<Pixels>>>,
+}
+
+impl EventEmitter<Nav> for LiveView {}
+
+impl LiveView {
+    pub fn new(ws: Workspace, window: &mut Window, cx: &mut Context<Self>) -> LiveView {
+        let activity = cx.new(|cx| AiActivity::new(ws.clone(), cx));
+        cx.observe(&activity, |_, _, cx| cx.notify()).detach();
+        let steps = cx.new(|cx| StepsPanel::new(ws.clone(), window, cx));
+        cx.observe(&steps, |this, _, cx| this.sync_steps_count(cx))
+            .detach();
+        cx.subscribe_in(&steps, window, |this, _, RunStep(s), window, cx| {
+            this.do_step(s.clone(), false, window, cx)
+        })
+        .detach();
+        let typed = cx.new(|cx| InputState::new(window, cx).placeholder("칠 글자"));
+        cx.subscribe_in(&typed, window, |this, _, ev: &InputEvent, window, cx| {
+            if let InputEvent::PressEnter { .. } = ev {
+                this.type_text(window, cx);
+            }
+            cx.notify();
+        })
+        .detach();
+        let step_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("tap: home_search_button"));
+        cx.subscribe_in(
+            &step_input,
+            window,
+            |this, _, ev: &InputEvent, window, cx| {
+                if let InputEvent::PressEnter { .. } = ev {
+                    this.run_input(window, cx);
+                }
+                cx.notify();
+            },
+        )
+        .detach();
+        cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(Duration::from_millis(16))
+                .await;
+            if this.update(cx, |this, cx| this.tick(cx)).is_err() {
+                break;
+            }
+        })
+        .detach();
+        LiveView {
+            android: ws.platform == "android",
+            ws,
+            dev: None,
+            watch: None,
+            activity,
+            steps,
+            run_panel: None,
+            save_panel: None,
+            typed,
+            step_input,
+            device_note: Some("기기를 준비하는 중…".into()),
+            visible: false,
+            shown: None,
+            shown_seq: 0,
+            streaming: true,
+            mode: Mode::Stream,
+            interval_ms: 1000,
+            boxes: true,
+            cursor: true,
+            click_tap: false,
+            direct: false,
+            tab: LiveTab::Act,
+            els: None,
+            dumping: false,
+            els_fresh: false,
+            els_seq: 0,
+            seen_change: 0.,
+            server_now: 0.,
+            sel: None,
+            hover: None,
+            pt: None,
+            down: false,
+            press: None,
+            result: None,
+            rec_started: None,
+            cap_msg: None,
+            shot_error: None,
+            robot: Robot::default(),
+            taps_busy: false,
+            taps_started: false,
+            last_taps: Instant::now(),
+            last_status: Instant::now(),
+            feed_info: ("", None, None, 0.),
+            was_busy: false,
+            was_ai: false,
+            was_run: false,
+            bounds: Rc::new(Cell::new(Bounds::default())),
+        }
+    }
+
+    /// 기기 · 실행이 준비됐어요.
+    pub fn set_device(
+        &mut self,
+        dev: Option<Device>,
+        watch: Entity<JobWatch>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        cx.observe(&watch, |this, _, cx| this.on_job(cx)).detach();
+        let run_panel = cx.new(|cx| RunPanel::new(self.ws.clone(), watch.clone(), window, cx));
+        let save_panel = cx.new(|cx| {
+            SavePanel::new(
+                self.ws.clone(),
+                watch.clone(),
+                None,
+                "재생해서 통과해야 저장",
+                window,
+                cx,
+            )
+        });
+        cx.subscribe(&save_panel, |_, _, nav: &Nav, cx| cx.emit(nav.clone()))
+            .detach();
+        self.run_panel = Some(run_panel);
+        self.save_panel = Some(save_panel);
+        self.watch = Some(watch);
+        if let Some(d) = &dev {
+            let st = d.rec.state();
+            self.rec_started =
+                st.get("recording")
+                    .is_some_and(Json::truthy)
+                    .then(|| match st.get("started") {
+                        Some(Json::Float(f)) => *f,
+                        _ => qakit_core::base::unix_now(),
+                    });
+        }
+        self.dev = dev;
+        self.device_note = if self.dev.is_none() && self.device_note.is_none() {
+            Some("실시간 화면은 시뮬레이터 · 에뮬레이터만 (실기기는 아직)".into())
+        } else {
+            self.device_note
+                .take()
+                .filter(|n| !n.contains("준비하는 중"))
+        };
+        self.sync_steps_count(cx);
+        if self.visible {
+            // 줄기는 AI 화면과 같이 써서, 보일 때만 맞춰요.
+            self.configure();
+            self.load_els(cx);
+        }
+        cx.notify();
+    }
+
+    /// 화면이 보이거나 가려질 때 (작업공간이 불러요).
+    pub fn set_visible(&mut self, visible: bool, cx: &mut Context<Self>) {
+        if self.visible == visible {
+            return;
+        }
+        self.visible = visible;
+        self.configure();
+        if visible {
+            self.steps.update(cx, |s, cx| s.reload(cx));
+            if let Some(p) = &self.run_panel {
+                p.update(cx, |p, cx| p.reload(cx));
+            }
+            if self.dev.is_some() && !self.dumping {
+                self.load_els(cx);
+            }
+        }
+    }
+
+    fn configure(&self) {
+        if let Some(d) = &self.dev {
+            d.feed.configure(
+                self.visible,
+                self.mode,
+                !self.streaming,
+                Duration::from_millis(self.interval_ms),
+            );
+        }
+    }
+
+    fn sync_steps_count(&mut self, cx: &mut Context<Self>) {
+        let n = self.steps.read(cx).steps.len();
+        if let Some(p) = &self.save_panel {
+            p.update(cx, |p, cx| {
+                if p.steps_count != n {
+                    p.steps_count = n;
+                    cx.notify();
+                }
+            });
+        }
+        cx.notify();
+    }
+
+    fn run_busy(&self, cx: &gpui::App) -> bool {
+        self.watch.as_ref().is_some_and(|w| w.read(cx).run.running)
+    }
+
+    fn ai_busy(&self, cx: &gpui::App) -> bool {
+        self.activity.read(cx).busy()
+    }
+
+    fn ai_active(&self, cx: &gpui::App) -> bool {
+        self.activity.read(cx).state.active
+    }
+
+    fn working(&self, cx: &gpui::App) -> bool {
+        self.result.as_ref().is_some_and(|r| r.running) || self.run_busy(cx) || self.ai_busy(cx)
+    }
+
+    /// 실행 상태가 바뀜: 시나리오 실행이 시작되면 그 탭으로, 끝나면 화면 구조 · 기록을 다시 읽어요.
+    fn on_job(&mut self, cx: &mut Context<Self>) {
+        let Some(w) = &self.watch else { return };
+        let run = w.read(cx).run.clone();
+        let is_run = run.running && run.is_run;
+        if is_run && !self.was_run {
+            self.tab = LiveTab::Run;
+        }
+        self.was_run = is_run;
+        if self.was_busy && !run.running && self.visible {
+            self.load_els(cx);
+            self.steps.update(cx, |s, cx| s.reload(cx));
+        }
+        self.was_busy = run.running;
+        cx.notify();
+    }
+
+    // ─────────────── 주기 일 ───────────────
+
+    fn tick(&mut self, cx: &mut Context<Self>) {
+        // AI 세션이 끝나면 화면 구조 · 기록을 한 번 다시 읽어요 (세션 중에는 상자를 숨겨요).
+        let ai_active = self.ai_active(cx);
+        if self.was_ai && !ai_active && self.visible && self.dev.is_some() {
+            self.load_els(cx);
+            self.steps.update(cx, |s, cx| s.reload(cx));
+        }
+        self.was_ai = ai_active;
+        if !self.visible {
+            return;
+        }
+        let Some(dev) = self.dev.clone() else { return };
+        let mut dirty = false;
+        // 새 프레임 → 바꿔 끼우고 지난 이미지는 아틀라스에서 지워요 (D-10).
+        if dev.feed.seq() != self.shown_seq {
+            let (seq, shown) = dev.feed.latest();
+            self.shown_seq = seq;
+            if let Some(next) = shown {
+                if let Some(prev) = self.shown.replace(next) {
+                    if !Arc::ptr_eq(&prev.image, &self.shown.as_ref().unwrap().image) {
+                        cx.drop_image(prev.image, None);
+                    }
+                }
+                dirty = true;
+            }
+        }
+        if self.robot.tick() {
+            dirty = true;
+        }
+        if let Some((_, at)) = &self.cap_msg {
+            if self.rec_started.is_none() && at.elapsed() > Duration::from_secs(6) {
+                self.cap_msg = None;
+                dirty = true;
+            }
+        }
+        if self.last_status.elapsed() >= Duration::from_millis(600) {
+            self.last_status = Instant::now();
+            self.feed_info = dev.feed.info();
+            self.auto_dump(&dev.feed.live_status(), cx);
+            dirty = true;
+        }
+        if self.cursor && !self.taps_busy && self.last_taps.elapsed() >= Duration::from_millis(150)
+        {
+            self.taps_busy = true;
+            self.last_taps = Instant::now();
+            let (ws, since) = (
+                self.ws.clone(),
+                if self.robot_started() {
+                    self.robot.offset
+                } else {
+                    -1
+                },
+            );
+            let first = !self.robot_started();
+            let task = cx.background_executor().spawn(async move {
+                // 처음엔 최근 몇 초 것도 보여 줘요 (시나리오 실행을 누르고 넘어오는 사이).
+                let r = qakit_core::ui_data::taps_since(&ws, since);
+                if first {
+                    let end = match r.get("offset") {
+                        Some(Json::Int(s)) => s.parse::<i64>().unwrap_or(0),
+                        _ => 0,
+                    };
+                    qakit_core::ui_data::taps_since(&ws, (end - 4096).max(0))
+                } else {
+                    r
+                }
+            });
+            cx.spawn(async move |this, cx| {
+                let r = task.await;
+                let _ = this.update(cx, |this, cx| {
+                    this.taps_busy = false;
+                    this.robot.feed(&r);
+                    this.robot_started_set();
+                    cx.notify();
+                });
+            })
+            .detach();
+        }
+        if dirty {
+            cx.notify();
+        }
+    }
+
+    fn robot_started(&self) -> bool {
+        self.taps_started
+    }
+
+    fn robot_started_set(&mut self) {
+        self.taps_started = true;
+    }
+
+    /// 화면 구조 자동 갱신: 실시간 화면이 바뀌었다가 0.8초 멈추면(애니메이션 끝) 다시 읽어요.
+    /// AI 조작 · 시나리오 실행 · 직접 실행 중엔 하지 않아요 (실행기를 같이 쓰면 그쪽이 늦어져요).
+    fn auto_dump(&mut self, st: &Json, cx: &mut Context<Self>) {
+        if self.mode != Mode::Stream || !self.streaming {
+            return;
+        }
+        let num = |k: &str| match st.get(k) {
+            Some(Json::Float(f)) => *f,
+            Some(Json::Int(s)) => s.parse().unwrap_or(0.),
+            _ => 0.,
+        };
+        self.server_now = num("now");
+        let c = num("changedAt");
+        if self.seen_change > 0. && c > self.seen_change {
+            self.els_fresh = false;
+        }
+        let can_auto = !self.working(cx) && !self.dumping && !self.ai_active(cx);
+        if self.seen_change == 0. {
+            self.seen_change = c;
+        } else if c > self.seen_change && self.server_now - c >= 0.8 && can_auto {
+            self.seen_change = c;
+            self.load_els(cx);
+        }
+    }
+
+    // ─────────────── 화면 구조 · 단계 ───────────────
+
+    fn load_els(&mut self, cx: &mut Context<Self>) {
+        let Some(w) = &self.watch else { return };
+        let jobs = w.read(cx).jobs.clone();
+        self.dumping = true;
+        let (seq, from) = (self.els_seq, self.server_now);
+        let task = cx
+            .background_executor()
+            .spawn(async move { dump_screen(&jobs) });
+        cx.spawn(async move |this, cx| {
+            let r = task.await;
+            let _ = this.update(cx, |this, cx| {
+                this.dumping = false;
+                match r {
+                    Ok(v) if v.get("code").map(Json::py_str).as_deref() == Some("0") => {
+                        let d = parse_dump(v.get_str("output").unwrap_or_default());
+                        // 고른 요소를 새 구조에서 다시 찾아요.
+                        let prev = this.sel.and_then(|i| {
+                            this.els.as_ref().and_then(|e| e.elements.get(i)).cloned()
+                        });
+                        this.sel = prev.and_then(|p| {
+                            d.elements.iter().position(|e| {
+                                e.id == p.id && e.label_raw == p.label_raw && e.typ == p.typ
+                            })
+                        });
+                        this.hover = None;
+                        this.els = Some(d);
+                        if from > 0. {
+                            this.seen_change = this.seen_change.max(from);
+                        }
+                        this.els_fresh = seq == this.els_seq;
+                        this.shot_error = None;
+                    }
+                    Ok(v) => {
+                        let out = v.get_str("output").unwrap_or_default();
+                        let tail: String = out
+                            .chars()
+                            .rev()
+                            .take(400)
+                            .collect::<Vec<_>>()
+                            .into_iter()
+                            .rev()
+                            .collect();
+                        this.shot_error = Some(format!("화면 구조: {tail}"));
+                    }
+                    Err(e) => this.shot_error = Some(format!("화면 구조: {e}")),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn selector(&self, i: usize) -> Option<String> {
+        let d = self.els.as_ref()?;
+        (i < d.elements.len()).then(|| select::selector_for(i, &d.elements, self.android))
+    }
+
+    fn do_step(&mut self, step: String, record: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let step = step.trim().to_string();
+        if step.is_empty() {
+            return;
+        }
+        let Some(w) = &self.watch else { return };
+        if step.chars().count() > 2000 {
+            self.result = Some(StepResult {
+                step,
+                running: false,
+                ok: false,
+                text: "단계가 비었거나 너무 김".into(),
+            });
+            cx.notify();
+            return;
+        }
+        let jobs = w.read(cx).jobs.clone();
+        self.result = Some(StepResult {
+            step: if record {
+                step.clone()
+            } else {
+                format!("{step}  (기록 안 함)")
+            },
+            running: true,
+            ok: false,
+            text: String::new(),
+        });
+        let mut args = vec![step.clone()];
+        if !record {
+            args.push("--no-record".into());
+        }
+        let task = cx
+            .background_executor()
+            .spawn(async move { jobs.run_do(&args, Duration::from_secs(300)) });
+        cx.spawn_in(window, async move |this, cx| {
+            let r = task.await;
+            let _ = this.update(cx, |this, cx| {
+                let (ok, text) = match r {
+                    Ok(v) => (
+                        v.get("code").map(Json::py_str).as_deref() == Some("0"),
+                        v.get_str("output").unwrap_or_default().trim().to_string(),
+                    ),
+                    Err(e) => (false, e),
+                };
+                this.result = Some(StepResult {
+                    step,
+                    running: false,
+                    ok,
+                    text,
+                });
+                this.load_els(cx);
+                this.steps.update(cx, |s, cx| s.reload(cx));
+                // 이 조작으로 바뀐 화면은 방금 읽었어요.
+                this.seen_change = this.seen_change.max(this.server_now);
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn type_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let typed = self.typed.read(cx).value().to_string();
+        let Some(sel) = self.sel.and_then(|i| self.selector(i)) else {
+            return;
+        };
+        if typed.is_empty() || self.working(cx) {
+            return;
+        }
+        let text = serde_json::to_string(&typed).unwrap_or_default();
+        self.do_step(
+            format!("type: {{ into: {sel}, text: {text} }}"),
+            true,
+            window,
+            cx,
+        );
+    }
+
+    fn run_input(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.working(cx) {
+            return;
+        }
+        let s = self.step_input.read(cx).value().trim().to_string();
+        self.do_step(s, true, window, cx);
+    }
+
+    // ─────────────── 마우스 ───────────────
+
+    fn frac(&self, p: Point<Pixels>) -> (f32, f32) {
+        let b = self.bounds.get();
+        let w = f32::from(b.size.width).max(1.);
+        let h = f32::from(b.size.height).max(1.);
+        (
+            (f32::from(p.x - b.origin.x) / w).clamp(0., 1.),
+            (f32::from(p.y - b.origin.y) / h).clamp(0., 1.),
+        )
+    }
+
+    fn hit_at(&self, (fx, fy): (f32, f32)) -> Option<usize> {
+        let d = self.els.as_ref()?;
+        let (sw, sh) = d.screen?;
+        select::hit(d, fx as f64 * sw as f64, fy as f64 * sh as f64)
+    }
+
+    fn on_move(&mut self, ev: &MouseMoveEvent, cx: &mut Context<Self>) {
+        let f = self.frac(ev.position);
+        self.pt = Some(f);
+        self.hover = self.hit_at(f);
+        cx.notify();
+    }
+
+    fn on_down(&mut self, ev: &MouseDownEvent, cx: &mut Context<Self>) {
+        self.down = true;
+        if self.direct {
+            let (x, y) = self.frac(ev.position);
+            self.press = Some((x, y, Instant::now()));
+        }
+        cx.notify();
+    }
+
+    fn on_up(&mut self, ev: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
+        self.down = false;
+        let f = self.frac(ev.position);
+        if self.direct {
+            self.direct_release(f, window, cx);
+        } else {
+            let Some(h) = self.hit_at(f) else {
+                cx.notify();
+                return;
+            };
+            self.sel = Some(h);
+            self.typed.update(cx, |s, cx| s.set_value("", window, cx));
+            self.tab = LiveTab::Act;
+            if self.click_tap && !self.working(cx) {
+                if let Some(s) = self.selector(h) {
+                    self.do_step(format!("tap: {s}"), true, window, cx);
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// 직접 터치: 거의 안 움직였으면 탭(0.5초 넘게 누르면 길게 누르기), 움직였으면 그 길로 끌기.
+    /// 탭이 요소 위면 그 단계로 기록해요 (시나리오로 옮길 수 있게).
+    fn direct_release(&mut self, q: (f32, f32), window: &mut Window, cx: &mut Context<Self>) {
+        let Some((px_, py_, t)) = self.press.take() else {
+            return;
+        };
+        if self.working(cx) {
+            return;
+        }
+        let Some(w) = &self.watch else { return };
+        let jobs = w.read(cx).jobs.clone();
+        let held = t.elapsed().as_secs_f64();
+        let scr = self.els.as_ref().and_then(|d| d.screen);
+        let ratio = scr.map(|(w, h)| h as f64 / w.max(1) as f64).unwrap_or(2.);
+        let (dx, dy) = ((q.0 - px_) as f64, (q.1 - py_) as f64);
+        let moved = (dx * dx + (dy * ratio) * (dy * ratio)).sqrt() > 0.03;
+        let h = self.hit_at(q);
+        let fresh = self.els.is_some() && self.els_fresh;
+        let sel = h.filter(|_| fresh).and_then(|i| self.selector(i));
+        let step = if !moved {
+            sel.map(|s| {
+                if held < 0.5 {
+                    format!("tap: {s}")
+                } else {
+                    format!("long-press: {{ on: {s}, seconds: {:.1} }}", held.min(5.))
+                }
+            })
+        } else if fresh && self.click_tap {
+            self.els
+                .as_ref()
+                .and_then(|d| select::swipe_step(d, self.android, px_ as f64, py_ as f64, dx, dy))
+        } else {
+            None
+        };
+        self.els_seq += 1;
+        self.els_fresh = false;
+        let step_json = step.clone().map(Json::str).unwrap_or(Json::Null);
+        let body = if moved {
+            Json::from_pairs([
+                ("kind", Json::str("swipe")),
+                ("x", Json::Float(px_ as f64)),
+                ("y", Json::Float(py_ as f64)),
+                ("x2", Json::Float(q.0 as f64)),
+                ("y2", Json::Float(q.1 as f64)),
+                ("seconds", Json::Float(held.clamp(0.15, 2.))),
+                ("step", step_json),
+            ])
+        } else if held >= 0.5 {
+            Json::from_pairs([
+                ("kind", Json::str("press")),
+                ("x", Json::Float(px_ as f64)),
+                ("y", Json::Float(py_ as f64)),
+                ("seconds", Json::Float(held.min(5.))),
+                ("step", step_json),
+            ])
+        } else {
+            Json::from_pairs([
+                ("kind", Json::str("tap")),
+                ("x", Json::Float(px_ as f64)),
+                ("y", Json::Float(py_ as f64)),
+                ("step", step_json),
+            ])
+        };
+        let label = format!(
+            "직접 터치 · {} @{:.0}%,{:.0}%{}",
+            if moved {
+                "끌기".to_string()
+            } else if held >= 0.5 {
+                format!("길게 누르기 {held:.1}초")
+            } else {
+                "탭".to_string()
+            },
+            px_ * 100.,
+            py_ * 100.,
+            step.as_ref().map(|s| format!(" → {s}")).unwrap_or_default()
+        );
+        if let (Some(h), false) = (h, moved) {
+            self.sel = Some(h);
+        }
+        self.result = Some(StepResult {
+            step: label.clone(),
+            running: true,
+            ok: false,
+            text: String::new(),
+        });
+        let click_tap = self.click_tap;
+        let task = cx
+            .background_executor()
+            .spawn(async move { jobs.touch(&body) });
+        cx.spawn_in(window, async move |this, cx| {
+            let r = task.await;
+            let _ = this.update(cx, |this, cx| {
+                this.result = Some(match r {
+                    Ok(v) => {
+                        let recorded = v.get("recorded").is_some_and(Json::truthy);
+                        StepResult {
+                            step: label,
+                            running: false,
+                            ok: true,
+                            text: format!(
+                                "✅ {}ms{}",
+                                v.get("ms").map(Json::py_str).unwrap_or_default(),
+                                if recorded {
+                                    " · 단계 기록"
+                                } else if moved && !click_tap {
+                                    " · 기록 안 함 (끌기는 기록 모드에서 swipe로)"
+                                } else {
+                                    " · 기록 안 함 (요소 위가 아니거나 화면 구조를 다시 읽기 전)"
+                                }
+                            ),
+                        }
+                    }
+                    Err(e) => StepResult {
+                        step: label,
+                        running: false,
+                        ok: false,
+                        text: e,
+                    },
+                });
+                this.steps.update(cx, |s, cx| s.reload(cx));
+                cx.notify();
+            });
+            // 화면이 안 바뀌는 터치여도 다시 읽어 둬요.
+            cx.background_executor()
+                .timer(Duration::from_millis(1200))
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if !this.els_fresh && !this.dumping {
+                    this.load_els(cx);
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    // ─────────────── 사진 · 녹화 ───────────────
+
+    fn say(&mut self, text: impl Into<String>) {
+        self.cap_msg = Some((text.into(), Instant::now()));
+    }
+
+    fn save_photo(&mut self, cx: &mut Context<Self>) {
+        let Some(dev) = self.dev.clone() else { return };
+        let task = cx.background_executor().spawn(async move {
+            let jpeg = dev.feed.photo()?;
+            let path = downloads().join(format!("qakit-{}.jpg", stamp()));
+            std::fs::write(&path, jpeg).map_err(|e| e.to_string())?;
+            Ok::<_, String>(path)
+        });
+        cx.spawn(async move |this, cx| {
+            let r = task.await;
+            let _ = this.update(cx, |this, cx| {
+                match r {
+                    Ok(p) => this.say(format!("사진을 내려받았습니다: {}", tilde(&p))),
+                    Err(e) => this.say(format!("사진 저장 실패: {e}")),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn toggle_rec(&mut self, cx: &mut Context<Self>) {
+        let Some(dev) = self.dev.clone() else { return };
+        let on = self.rec_started.is_some();
+        if on {
+            self.say("녹화 마무리 중…");
+        }
+        let results = self.ws.results_dir.clone();
+        let task = cx.background_executor().spawn(async move {
+            if !on {
+                return dev.rec.start().map(|v| (true, v));
+            }
+            let v = dev.rec.stop()?;
+            // 웹처럼 내 컴퓨터(다운로드)에도 남겨요.
+            let src = results
+                .join(v.get_str("dir").unwrap_or_default())
+                .join(v.get_str("name").unwrap_or_default());
+            let _ = std::fs::copy(
+                &src,
+                downloads().join(v.get_str("name").unwrap_or("qakit.mp4")),
+            );
+            Ok((false, v))
+        });
+        cx.spawn(async move |this, cx| {
+            let r = task.await;
+            let _ = this.update(cx, |this, cx| {
+                match r {
+                    Ok((true, v)) => {
+                        this.rec_started = Some(match v.get("started") {
+                            Some(Json::Float(f)) => *f,
+                            _ => qakit_core::base::unix_now(),
+                        });
+                        this.say("녹화 중 — 다시 누르면 멈추고 내려받습니다");
+                    }
+                    Ok((false, v)) => {
+                        this.rec_started = None;
+                        let mb = match v.get("bytes") {
+                            Some(Json::Int(s)) => s.parse::<f64>().unwrap_or(0.) / 1e6,
+                            _ => 0.,
+                        };
+                        this.say(format!(
+                            "녹화 저장: results/{}/{} ({mb:.1}MB) · 다운로드에도 넣었습니다",
+                            v.get_str("dir").unwrap_or_default(),
+                            v.get_str("name").unwrap_or_default()
+                        ));
+                    }
+                    Err(e) => {
+                        this.rec_started = None;
+                        this.say(format!("녹화 실패: {e}"));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    // ─────────────── 그리기 ───────────────
+
+    fn render_toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let working = self.working(cx);
+        let stream = self.mode == Mode::Stream;
+        tool_bar(
+            vec![
+                tool_btn(
+                    "lv-pause",
+                    if self.streaming { IconName::Pause } else { IconName::Play },
+                    if self.streaming { "화면 갱신 멈춤" } else { "화면 갱신 다시" },
+                    false,
+                    false,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.streaming = !this.streaming;
+                    this.configure();
+                    cx.notify();
+                }))
+                .into_any_element(),
+                tool_btn(
+                    "lv-mode",
+                    lucide(if stream { "radio" } else { "image" }),
+                    if stream {
+                        "실시간 → 스크린샷으로"
+                    } else {
+                        "스크린샷 → 실시간으로"
+                    },
+                    stream,
+                    false,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.mode = if this.mode == Mode::Stream {
+                        Mode::Shot
+                    } else {
+                        Mode::Stream
+                    };
+                    this.configure();
+                    cx.notify();
+                }))
+                .into_any_element(),
+                tool_sep(cx),
+                tool_btn("lv-launch", lucide("rotate-ccw"), "앱 다시 켜기", false, false)
+                    .disabled(working)
+                    .on_click(cx.listener(|this, _, w, cx| {
+                        this.do_step("launch".into(), true, w, cx)
+                    }))
+                    .into_any_element(),
+                tool_btn("lv-dump", lucide("scan-line"), "화면 구조 다시 읽기", false, false)
+                    .loading(self.dumping)
+                    .on_click(cx.listener(|this, _, _, cx| this.load_els(cx)))
+                    .into_any_element(),
+                tool_btn(
+                    "lv-boxes",
+                    if self.boxes { IconName::Eye } else { IconName::EyeOff },
+                    if self.boxes { "요소 상자 숨기기" } else { "요소 상자 보이기" },
+                    self.boxes,
+                    false,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.boxes = !this.boxes;
+                    cx.notify();
+                }))
+                .into_any_element(),
+                tool_sep(cx),
+                tool_btn(
+                    "lv-cursor",
+                    lucide("mouse-pointer-2"),
+                    format!("커서 {} — 누르는 자리 보기", if self.cursor { "끄기" } else { "켜기" }),
+                    self.cursor,
+                    false,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.cursor = !this.cursor;
+                    cx.notify();
+                }))
+                .into_any_element(),
+                tool_btn(
+                    "lv-record-mode",
+                    lucide("mouse-pointer-click"),
+                    format!(
+                        "기록 모드 {} — 누르면 바로 탭하고 단계로 기록 (직접 터치면 끌기도 swipe로)",
+                        if self.click_tap { "끄기" } else { "켜기" }
+                    ),
+                    self.click_tap,
+                    self.click_tap,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.click_tap = !this.click_tap;
+                    cx.notify();
+                }))
+                .into_any_element(),
+                tool_btn(
+                    "lv-direct",
+                    lucide("zap"),
+                    format!(
+                        "직접 터치 {} (실험) — 손가락처럼 바로: 클릭=탭, 꾹=길게, 끌기=끌기",
+                        if self.direct { "끄기" } else { "켜기" }
+                    ),
+                    self.direct,
+                    false,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.direct = !this.direct;
+                    cx.notify();
+                }))
+                .into_any_element(),
+                tool_sep(cx),
+                tool_btn("lv-photo", lucide("camera"), "사진 내려받기", false, false)
+                    .on_click(cx.listener(|this, _, _, cx| this.save_photo(cx)))
+                    .into_any_element(),
+                tool_btn(
+                    "lv-rec",
+                    if self.rec_started.is_some() {
+                        IconName::Square.into()
+                    } else {
+                        lucide("circle")
+                    },
+                    if self.rec_started.is_some() {
+                        "녹화 멈추고 내려받기"
+                    } else {
+                        "녹화 시작"
+                    },
+                    false,
+                    self.rec_started.is_some(),
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.toggle_rec(cx)))
+                .into_any_element(),
+            ],
+            cx,
+        )
+        .into_any_element()
+    }
+
+    fn render_screen(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let dump_screen = self.els.as_ref().and_then(|d| d.screen);
+        let frame = self.shown.as_ref().map(|s| (s.width, s.height));
+        let size = device::screen_size(frame, dump_screen);
+        let (w, h, _) = size;
+        let mut layers: Vec<AnyElement> = Vec::new();
+        let ai_active = self.ai_active(cx);
+        if let (Some(d), Some(scr), true) = (&self.els, dump_screen, self.shown.is_some()) {
+            let bounds = self.bounds.clone();
+            let mut overlay = div()
+                .id("live-overlay")
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+                .cursor(CursorStyle::Crosshair)
+                .child(
+                    canvas(move |b, _, _| bounds.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .size_full(),
+                )
+                .on_mouse_move(cx.listener(|this, ev, _, cx| this.on_move(ev, cx)))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, ev, _, cx| this.on_down(ev, cx)),
+                )
+                .on_mouse_up(
+                    MouseButton::Left,
+                    cx.listener(|this, ev, w, cx| this.on_up(ev, w, cx)),
+                )
+                .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                    if !*hovered {
+                        this.hover = None;
+                        this.pt = None;
+                        this.down = false;
+                        this.press = None;
+                        cx.notify();
+                    }
+                }));
+            if !ai_active {
+                for (i, e) in d.elements.iter().enumerate() {
+                    let (is_sel, is_hover) = (self.sel == Some(i), self.hover == Some(i));
+                    if !(self.boxes || is_sel || is_hover) {
+                        continue;
+                    }
+                    let r = (e.x, e.y, e.w, e.h);
+                    overlay = overlay.child(if is_sel {
+                        device::element_box(
+                            r,
+                            scr,
+                            (w, h),
+                            rose(),
+                            Some(rose().opacity(0.15)),
+                            false,
+                            true,
+                        )
+                    } else if is_hover {
+                        device::element_box(
+                            r,
+                            scr,
+                            (w, h),
+                            sky(),
+                            Some(sky().opacity(0.15)),
+                            false,
+                            false,
+                        )
+                    } else if has_id(e) {
+                        device::element_box(r, scr, (w, h), sky().opacity(0.5), None, false, false)
+                    } else {
+                        device::element_box(r, scr, (w, h), amber().opacity(0.5), None, true, false)
+                    });
+                }
+            }
+            if let (true, Some((x, y))) = (self.cursor, self.pt) {
+                let d = if self.down { px(27.) } else { px(36.) };
+                overlay = overlay.child(
+                    div()
+                        .absolute()
+                        .left(w * x - d / 2.)
+                        .top(h * y - d / 2.)
+                        .size(d)
+                        .rounded_full()
+                        .border_2()
+                        .border_color(gpui::white().opacity(0.9))
+                        .bg(gpui::black().opacity(if self.down { 0.5 } else { 0.3 })),
+                );
+            }
+            layers.push(overlay.into_any_element());
+        }
+        if self.cursor && self.shown.is_some() {
+            layers.push(self.robot.render((w, h), true));
+        }
+        let placeholder = self
+            .device_note
+            .clone()
+            .or_else(|| self.feed_info.2.clone())
+            .unwrap_or_else(|| "화면 불러오는 중…".into());
+        device::phone(
+            self.shown.as_ref().map(|s| s.image.clone()),
+            size,
+            &placeholder,
+            layers,
+        )
+        .into_any_element()
+    }
+
+    fn lock_text(&self, cx: &gpui::App) -> Option<String> {
+        if self.ai_busy(cx) {
+            let client = self.activity.read(cx).state.client.clone();
+            Some(format!(
+                "AI({}) 조작 중 — 조작 잠김",
+                client.unwrap_or_else(|| "MCP".into())
+            ))
+        } else if self.run_busy(cx) {
+            Some("시나리오 실행 중 — 조작 잠김".into())
+        } else {
+            None
+        }
+    }
+
+    fn render_status(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let t = cx.theme().clone();
+        let (source, note, error, fps) = self.feed_info.clone();
+        let live_on = self.mode == Mode::Stream && self.streaming && source != "스크린샷";
+        let (dot, label) = if !self.streaming {
+            (t.muted_foreground, "멈춤".to_string())
+        } else if live_on {
+            (
+                t.success,
+                if source == "H.264" {
+                    "실시간 (H.264)".into()
+                } else {
+                    "실시간".into()
+                },
+            )
+        } else {
+            (t.warning, "스크린샷".into())
+        };
+        let rec_secs = self
+            .rec_started
+            .map(|s| (qakit_core::base::unix_now() - s).max(0.).floor() as i64);
+        let notice = self
+            .cap_msg
+            .as_ref()
+            .map(|(m, _)| m.clone())
+            .or(note)
+            .or(self.shot_error.clone())
+            .or(error);
+        let weak = cx.entity().downgrade();
+        let small = |text: String| div().text_color(t.muted_foreground).child(text);
+        v_flex()
+            .w_full()
+            .gap_2()
+            .text_xs()
+            .child(
+                v_flex()
+                    .gap_2()
+                    .p_3()
+                    .rounded_xl()
+                    .border_1()
+                    .border_color(t.border)
+                    .child(
+                        h_flex()
+                            .gap_1p5()
+                            .child(div().size_2().rounded_full().bg(dot))
+                            .child(div().font_weight(FontWeight::MEDIUM).child(label))
+                            .when(live_on, |h| {
+                                h.child(
+                                    div()
+                                        .font_family(t.mono_font_family.clone())
+                                        .text_color(t.muted_foreground)
+                                        .child(format!("{fps} fps")),
+                                )
+                            })
+                            .when(self.mode == Mode::Shot, |h| {
+                                h.child(div().flex_1()).child(
+                                    Button::new("lv-interval")
+                                        .xsmall()
+                                        .ghost()
+                                        .label(format!("{}초", self.interval_ms as f64 / 1000.))
+                                        .dropdown_menu(move |menu, _, _| {
+                                            let mut m = menu;
+                                            for ms in [500u64, 1000, 2000, 5000] {
+                                                let w = weak.clone();
+                                                m = m.item(
+                                                    PopupMenuItem::new(format!(
+                                                        "{}초",
+                                                        ms as f64 / 1000.
+                                                    ))
+                                                    .on_click(move |_, _, cx| {
+                                                        let _ = w.update(cx, |this, cx| {
+                                                            this.interval_ms = ms;
+                                                            this.configure();
+                                                            cx.notify();
+                                                        });
+                                                    }),
+                                                );
+                                            }
+                                            m
+                                        }),
+                                )
+                            }),
+                    )
+                    .child(small(format!(
+                        "{}{}",
+                        self.els
+                            .as_ref()
+                            .map(|d| format!("요소 {}개", d.elements.len()))
+                            .unwrap_or_else(|| "화면 구조 없음".into()),
+                        if self.boxes { "" } else { " · 상자 숨김" }
+                    )))
+                    .when(self.cursor, |v| v.child(small("커서 켬".into())))
+                    .when(self.click_tap, |v| {
+                        v.child(
+                            h_flex()
+                                .gap_1p5()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(t.danger)
+                                .child(div().size_2().rounded_full().bg(t.danger))
+                                .child("기록 모드 — 누르면 탭·기록"),
+                        )
+                    })
+                    .when(self.direct, |v| {
+                        v.child(
+                            div()
+                                .text_color(t.warning)
+                                .child("직접 터치 (실험) — 클릭=탭 · 꾹=길게 · 끌기"),
+                        )
+                    })
+                    .when_some(rec_secs, |v, s| {
+                        v.child(
+                            h_flex()
+                                .gap_1p5()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(t.danger)
+                                .child(div().size_2().rounded_full().bg(t.danger))
+                                .child(format!("녹화 {s}s")),
+                        )
+                    }),
+            )
+            .when_some(
+                self.hover
+                    .and_then(|i| self.els.as_ref().and_then(|d| d.elements.get(i)).cloned()),
+                |v, e| {
+                    v.child(
+                        v_flex()
+                            .p_3()
+                            .gap_0p5()
+                            .rounded_xl()
+                            .border_1()
+                            .border_color(t.border)
+                            .child(small("마우스 아래".into()))
+                            .child(mono(
+                                format!(
+                                    "{}{}",
+                                    e.typ,
+                                    if has_id(&e) {
+                                        format!(" #{}", e.id.clone().unwrap_or_default())
+                                    } else {
+                                        String::new()
+                                    }
+                                ),
+                                cx,
+                            ))
+                            .when_some(e.label.clone(), |v, l| {
+                                v.child(div().truncate().child(format!("\"{l}\"")))
+                            }),
+                    )
+                },
+            )
+            .when_some(notice, |v, n| {
+                v.child(
+                    div()
+                        .id("lv-notice")
+                        .max_h(px(192.))
+                        .overflow_y_scroll()
+                        .p_3()
+                        .rounded_xl()
+                        .border_1()
+                        .border_color(t.border)
+                        .text_color(t.muted_foreground)
+                        .child(SharedString::from(n)),
+                )
+            })
+            .into_any_element()
+    }
+
+    fn render_act(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let t = cx.theme().clone();
+        let working = self.working(cx);
+        let sel_el = self
+            .sel
+            .and_then(|i| self.els.as_ref().and_then(|d| d.elements.get(i)).cloned());
+        let selector = self.sel.and_then(|i| self.selector(i));
+        let picked = card(cx)
+            .child(card_head("고른 요소", vec![], cx))
+            .child(match (sel_el, selector) {
+                (Some(e), Some(sel)) => {
+                    let (basis, fragile) = select::selector_basis(&sel);
+                    let is_input = INPUTS.contains(&e.typ.as_str());
+                    let typed = self.typed.read(cx).value().to_string();
+                    let secret_warn = e.typ == "SecureTextField"
+                        && !typed.is_empty()
+                        && !is_secret_ref(&typed);
+                    let actions: Vec<(&str, String, gpui_component::Icon)> = vec![
+                        ("탭", format!("tap: {sel}"), lucide("hand")),
+                        (
+                            "나타날 때까지",
+                            format!("wait: {{ for: {sel}, timeout: 10 }}"),
+                            lucide("timer"),
+                        ),
+                        (
+                            "보이는지 확인",
+                            format!("expect: {{ visible: {sel} }}"),
+                            IconName::CircleCheck.into(),
+                        ),
+                        (
+                            "위로 쓸기",
+                            format!("swipe: {{ on: {sel}, dir: up }}"),
+                            IconName::ArrowUp.into(),
+                        ),
+                        (
+                            "아래로 쓸기",
+                            format!("swipe: {{ on: {sel}, dir: down }}"),
+                            IconName::ArrowDown.into(),
+                        ),
+                    ];
+                    v_flex()
+                        .p_4()
+                        .gap_3()
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .flex_wrap()
+                                .child(badge(e.typ.clone(), BadgeTone::Muted, cx))
+                                .child(if has_id(&e) {
+                                    mono(format!("#{}", e.id.clone().unwrap_or_default()), cx)
+                                        .into_any_element()
+                                } else {
+                                    badge("ID 없음 — 라벨로", BadgeTone::Warn, cx).into_any_element()
+                                }),
+                        )
+                        .when_some(e.label.clone(), |v, l| {
+                            v.child(div().text_sm().child(format!("\"{l}\"")))
+                        })
+                        .child(
+                            mono(format!("@{},{} {}×{}", e.x, e.y, e.w, e.h), cx)
+                                .text_color(t.muted_foreground),
+                        )
+                        .child(
+                            v_flex()
+                                .gap_0p5()
+                                .px_2p5()
+                                .py_2()
+                                .rounded_md()
+                                .bg(t.muted)
+                                .child(
+                                    h_flex()
+                                        .justify_between()
+                                        .text_xs()
+                                        .text_color(t.muted_foreground)
+                                        .child("단계 대상")
+                                        .child(badge(
+                                            if fragile {
+                                                format!("{basis} — 화면이 바뀌면 깨지기 쉬움")
+                                            } else {
+                                                basis.to_string()
+                                            },
+                                            if fragile { BadgeTone::Warn } else { BadgeTone::Muted },
+                                            cx,
+                                        )),
+                                )
+                                .child(mono(sel.clone(), cx)),
+                        )
+                        .when(is_input, |v| {
+                            v.child(
+                                v_flex()
+                                    .gap_1p5()
+                                    .child(
+                                        h_flex()
+                                            .gap_1p5()
+                                            .child(div().flex_1().child(Input::new(&self.typed).small()))
+                                            .child(
+                                                Button::new("lv-type")
+                                                    .small()
+                                                    .primary()
+                                                    .icon(lucide("keyboard"))
+                                                    .label("입력")
+                                                    .disabled(working || typed.is_empty())
+                                                    .on_click(cx.listener(|this, _, w, cx| {
+                                                        this.type_text(w, cx)
+                                                    })),
+                                            ),
+                                    )
+                                    .when(e.typ == "SecureTextField", |v| {
+                                        v.child(
+                                            div()
+                                                .text_xs()
+                                                .text_color(t.muted_foreground)
+                                                .child("비밀번호는 {secret:PASSWORD} (secrets.txt 키)"),
+                                        )
+                                    })
+                                    .when(secret_warn, |v| {
+                                        v.child(div().text_xs().text_color(t.warning).child(
+                                            "비밀번호가 기록·시나리오에 그대로 남습니다 — {secret:키}로 쓰세요",
+                                        ))
+                                    }),
+                            )
+                        })
+                        .child(
+                            div().grid().grid_cols(2).gap_1p5().children(
+                                actions.into_iter().enumerate().map(|(i, (label, step, icon))| {
+                                    let b = Button::new(("lv-act", i))
+                                        .small()
+                                        .w_full()
+                                        .icon(icon)
+                                        .label(label)
+                                        .disabled(working)
+                                        .on_click(cx.listener(move |this, _, w, cx| {
+                                            this.do_step(step.clone(), true, w, cx)
+                                        }));
+                                    if i == 0 {
+                                        div().col_span(2).child(b.primary()).into_any_element()
+                                    } else {
+                                        b.into_any_element()
+                                    }
+                                }),
+                            ),
+                        )
+                        .into_any_element()
+                }
+                _ => empty("화면을 눌러 요소를 고르세요", cx).into_any_element(),
+            });
+        let recorded = self.click_tap.then(|| {
+            let list = self.steps.update(cx, |s, cx| {
+                s.disabled = working;
+                s.render_list(true, cx)
+            });
+            card(cx)
+                .child(card_head(
+                    h_flex()
+                        .gap_1p5()
+                        .child(div().size_2().rounded_full().bg(t.danger))
+                        .child("기록 중인 단계"),
+                    vec![Button::new("lv-go-save")
+                        .xsmall()
+                        .ghost()
+                        .label("저장하러 가기")
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.tab = LiveTab::Save;
+                            cx.notify();
+                        }))
+                        .into_any_element()],
+                    cx,
+                ))
+                .child(list)
+        });
+        let direct = card(cx)
+            .child(card_head(
+                h_flex()
+                    .gap_1p5()
+                    .child(IconName::SquareTerminal)
+                    .child("단계 직접 실행"),
+                vec![],
+                cx,
+            ))
+            .child(
+                h_flex()
+                    .p_4()
+                    .gap_2()
+                    .child(div().flex_1().child(Input::new(&self.step_input).small()))
+                    .child(
+                        Button::new("lv-run-input")
+                            .small()
+                            .label("실행")
+                            .disabled(working || self.step_input.read(cx).value().trim().is_empty())
+                            .on_click(cx.listener(|this, _, w, cx| this.run_input(w, cx))),
+                    ),
+            )
+            .when_some(self.result.clone(), |c, r| {
+                c.child(
+                    v_flex()
+                        .border_t_1()
+                        .border_color(t.border)
+                        .px_4()
+                        .py_3()
+                        .gap_1()
+                        .text_xs()
+                        .child(mono(r.step.clone(), cx).text_color(t.muted_foreground))
+                        .child(if r.running {
+                            h_flex()
+                                .gap_1p5()
+                                .text_color(t.muted_foreground)
+                                .child(lucide("loader-circle").xsmall())
+                                .child("실행 중…")
+                                .into_any_element()
+                        } else {
+                            div()
+                                .id("lv-result")
+                                .max_h(px(240.))
+                                .overflow_y_scroll()
+                                .font_family(t.mono_font_family.clone())
+                                .text_color(if r.ok { t.success } else { t.danger })
+                                .child(SharedString::from(r.text.clone()))
+                                .into_any_element()
+                        }),
+                )
+            });
+        v_flex()
+            .gap_3()
+            .child(picked)
+            .children(recorded)
+            .child(direct)
+            .into_any_element()
+    }
+
+    fn render_save(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let t = cx.theme().clone();
+        let working = self.working(cx);
+        let (count, from_launch, prev) = {
+            let s = self.steps.read(cx);
+            (s.steps.len(), s.from_launch, s.prev.clone())
+        };
+        let list = self.steps.update(cx, |s, cx| {
+            s.disabled = working;
+            s.render_list(false, cx)
+        });
+        v_flex()
+            .gap_3()
+            .child(
+                card(cx)
+                    .child(card_head(
+                        "기록된 단계",
+                        vec![div()
+                            .text_xs()
+                            .text_color(t.muted_foreground)
+                            .child(if from_launch {
+                                "앱을 다시 켠 뒤부터"
+                            } else if count > 0 {
+                                "다시 켜기 전 것 포함"
+                            } else {
+                                ""
+                            })
+                            .into_any_element()],
+                        cx,
+                    ))
+                    .child(list),
+            )
+            .children(self.save_panel.clone())
+            .when(!prev.is_empty(), |v| {
+                v.child(
+                    card(cx)
+                        .child(card_head(
+                            h_flex()
+                                .gap_1p5()
+                                .child(lucide("clock").small())
+                                .child(format!("이전 기록 {}", prev.len())),
+                            vec![div()
+                                .text_xs()
+                                .text_color(t.muted_foreground)
+                                .child("앱을 다시 켜며 비운 기록")
+                                .into_any_element()],
+                            cx,
+                        ))
+                        .children(prev.into_iter().enumerate().map(|(i, p)| {
+                            let when = p
+                                .name
+                                .get(5..16)
+                                .unwrap_or(&p.name)
+                                .replacen('_', " ", 1);
+                            h_flex()
+                                .gap_2()
+                                .px_4()
+                                .py_2()
+                                .border_t_1()
+                                .border_color(t.border)
+                                .text_xs()
+                                .child(
+                                    v_flex()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .child(format!("{when} · 단계 {}개", p.count))
+                                        .child(
+                                            mono(p.first.join(" → "), cx)
+                                                .truncate()
+                                                .text_color(t.muted_foreground),
+                                        ),
+                                )
+                                .child(
+                                    Button::new(("lv-restore", i))
+                                        .xsmall()
+                                        .label("되살리기")
+                                        .tooltip("이 기록을 지금 기록으로 (지금 기록은 이전 기록으로 남김)")
+                                        .disabled(working)
+                                        .on_click(cx.listener(move |this, _, w, cx| {
+                                            let name = p.name.clone();
+                                            this.steps.update(cx, |s, cx| s.restore(name, w, cx));
+                                        })),
+                                )
+                        })),
+                )
+            })
+            .into_any_element()
+    }
+}
+
+/// 화면 구조 읽기 (`/api/elements`): `qakit do dump --settle 0.3` → `{code, output}`.
+/// 개발 빌드에서는 `QAKIT_APP_DUMP=<파일>`이면 그 파일을 읽어요 (앱 없이 요소 상자를 눈으로 보려고).
+pub fn dump_screen(jobs: &qakit_core::jobs::Jobs) -> Result<Json, String> {
+    #[cfg(debug_assertions)]
+    if let Some(f) = std::env::var_os("QAKIT_APP_DUMP") {
+        let text = std::fs::read_to_string(f).map_err(|e| e.to_string())?;
+        return Ok(Json::from_pairs([
+            ("code", Json::int(0)),
+            ("output", Json::str(text)),
+        ]));
+    }
+    jobs.run_do(
+        &["dump".into(), "--settle".into(), "0.3".into()],
+        Duration::from_secs(120),
+    )
+}
+
+fn is_secret_ref(s: &str) -> bool {
+    s.strip_prefix("{secret:")
+        .and_then(|r| r.strip_suffix('}'))
+        .is_some_and(|k| {
+            !k.is_empty()
+                && k.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        })
+}
+
+fn downloads() -> std::path::PathBuf {
+    let d = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Downloads");
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+fn stamp() -> String {
+    let (y, mo, d, h, mi, s) = qakit_core::base::local_now();
+    format!("{y:04}-{mo:02}-{d:02}-{h:02}-{mi:02}-{s:02}")
+}
+
+fn tilde(p: &std::path::Path) -> String {
+    crate::shell::tilde(p)
+}
+
+impl Render for LiveView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let t = cx.theme().clone();
+        let lock = self.lock_text(cx);
+        let steps_n = self.steps.read(cx).steps.len();
+        let run_busy = self.run_busy(cx) && !self.ai_busy(cx);
+        let ai_active = self.ai_active(cx);
+        let tab_index = TABS.iter().position(|(t, _)| *t == self.tab).unwrap_or(0);
+        let body = match self.tab {
+            LiveTab::Act => self.render_act(cx),
+            LiveTab::Run => match &self.run_panel {
+                Some(p) => p.clone().into_any_element(),
+                None => empty("기기를 준비한 뒤에 실행할 수 있습니다", cx).into_any_element(),
+            },
+            LiveTab::Save => self.render_save(cx),
+        };
+        v_flex()
+            .child(page_header(
+                "라이브 세션",
+                "화면을 눌러 요소를 고르고 실행합니다 (ID 우선, 없으면 라벨). 통과한 단계는 기록돼 시나리오로 저장할 수 있습니다. 기록 모드(도구 막대)를 켜면 누르는 대로 바로 탭·기록됩니다.",
+                vec![],
+                cx,
+            ))
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .items_start()
+                    .gap_6()
+                    .child(
+                        h_flex()
+                            .items_start()
+                            .gap_4()
+                            .child(self.render_toolbar(cx))
+                            .child(self.render_screen(cx)),
+                    )
+                    .child(
+                        v_flex()
+                            .w(px(400.))
+                            .flex_shrink_0()
+                            .gap_3()
+                            .child(self.render_status(cx))
+                            .child(
+                                TabBar::new("live-tabs")
+                                    .segmented()
+                                    .small()
+                                    .selected_index(tab_index)
+                                    .children(TABS.iter().map(|(id, label)| {
+                                        let label = match id {
+                                            LiveTab::Save if steps_n > 0 => format!("{label} {steps_n}"),
+                                            LiveTab::Run if run_busy => format!("{label} ●"),
+                                            _ => label.to_string(),
+                                        };
+                                        Tab::new().label(label)
+                                    }))
+                                    .on_click(cx.listener(|this, i: &usize, _, cx| {
+                                        this.tab = TABS[*i].0;
+                                        cx.notify();
+                                    })),
+                            )
+                            .when_some(lock, |v, l| {
+                                v.child(
+                                    div()
+                                        .px_3()
+                                        .py_2()
+                                        .rounded_lg()
+                                        .bg(t.warning.opacity(0.1))
+                                        .text_xs()
+                                        .text_color(t.warning)
+                                        .child(l),
+                                )
+                            })
+                            .child(body)
+                            .when(ai_active, |v| {
+                                v.child(
+                                    v_flex()
+                                        .gap_1()
+                                        .child(self.activity.clone())
+                                        .child(
+                                            h_flex()
+                                                .px_1()
+                                                .gap_1()
+                                                .text_xs()
+                                                .text_color(t.muted_foreground)
+                                                .child("AI가 조작 중입니다 — 대화는")
+                                                .child(
+                                                    Button::new("lv-go-ai")
+                                                        .xsmall()
+                                                        .ghost()
+                                                        .label("AI 화면에서")
+                                                        .on_click(cx.listener(|_, _, _, cx| {
+                                                            cx.emit(Nav::Ai(None))
+                                                        })),
+                                                ),
+                                        ),
+                                )
+                            }),
+                    ),
+            )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn live_secret_ref() {
+        assert!(is_secret_ref("{secret:PASSWORD}"));
+        assert!(is_secret_ref("{secret:db_pw-2}"));
+        assert!(!is_secret_ref("hunter2"));
+        assert!(!is_secret_ref("{secret:}"));
+        assert!(!is_secret_ref("{secret:a b}"));
+    }
+}

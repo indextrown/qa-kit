@@ -1,5 +1,6 @@
 //! 작업공간 창 (R14 · R24 · R32): 사이드바(QA · 시나리오 · 결과), 머리 줄(위치 · 실행 중 · 테마), 작업공간 바꾸기,
-//! QA 브랜치 최신화, 닫기 확인. 시나리오 · 커버리지 · 편집 · 실행 기록 본문은 `screens`(8단계), 라이브 · AI는 9단계.
+//! QA 브랜치 최신화, 닫기 확인. 시나리오 · 커버리지 · 편집 · 실행 기록 본문은 `screens`(8단계), 라이브 · AI(9단계).
+//! 실시간 화면 줄기 · 녹화는 창이 하나씩 가지고, 닫으면 모두 끝내요(R24, D-24).
 //!
 //! 웹 화면의 `Layout.tsx` · `WorkspaceSwitch.tsx` · `WorktreePanel.tsx`와 Swift `WorkspaceWindow`가 하던 일이에요.
 //! HTTP 서버 없이 `qakit-core`를 같은 프로세스에서 불러요(D-8).
@@ -25,12 +26,17 @@ use qakit_core::base::{Overrides, Workspace};
 use qakit_core::jobs::Jobs;
 use qakit_core::py::Json;
 
+use crate::live::feed::DeviceFeed;
+use crate::screens::ai::AiView;
+use crate::screens::ai_session::AiSessionView;
 use crate::screens::coverage::CoverageView;
 use crate::screens::editor::EditorView;
+use crate::screens::live::{Device, LiveView};
+use crate::screens::panels::JobWatch;
 use crate::screens::run_detail::RunDetailView;
 use crate::screens::runs::RunsView;
 use crate::screens::scenarios::ScenariosView;
-use crate::screens::{Handoff, Nav};
+use crate::screens::Nav;
 use crate::state::{busy_text, model, ThemeChoice};
 use crate::{shell, OpenFolder, OpenRecent};
 
@@ -66,14 +72,6 @@ impl Page {
             Page::Runs => IconName::Inbox,
         }
     }
-
-    /// 이 화면 본문을 옮기는 단계 (개발 체크리스트 8 · 9단계).
-    fn step(self) -> u8 {
-        match self {
-            Page::Live | Page::Ai => 9,
-            _ => 8,
-        }
-    }
 }
 
 const GROUPS: [(&str, &[Page]); 3] = [
@@ -82,8 +80,12 @@ const GROUPS: [(&str, &[Page]); 3] = [
     ("결과", &[Page::Runs]),
 ];
 
-/// 8단계 화면 (작업공간을 읽은 뒤 만들어요).
+/// 화면들 (작업공간을 읽은 뒤 만들어요).
 struct Screens {
+    live: Entity<LiveView>,
+    ai: Entity<AiView>,
+    /// AI 화면에서 연 지난 세션
+    ai_session: Option<Entity<AiSessionView>>,
     scenarios: Entity<ScenariosView>,
     coverage: Entity<CoverageView>,
     editor: Entity<EditorView>,
@@ -113,8 +115,9 @@ pub struct WorkspaceView {
     /// 닫기를 확인했어요 (다시 묻지 않아요).
     close_confirmed: bool,
     screens: Option<Screens>,
-    /// 다른 화면이 AI 화면으로 넘긴 것 (9단계 AI 화면이 받아요).
-    handoff: Option<Handoff>,
+    /// 기기 화면 · 녹화 (시뮬레이터 · 에뮬레이터일 때)
+    device: Option<Device>,
+    watch: Option<Entity<JobWatch>>,
 }
 
 impl WorkspaceView {
@@ -149,7 +152,8 @@ impl WorkspaceView {
             worktree,
             close_confirmed: false,
             screens: None,
-            handoff: None,
+            device: None,
+            watch: None,
         };
         view.start_load(window, cx);
         view
@@ -211,6 +215,7 @@ impl WorkspaceView {
             .update(cx, |w, cx| w.set_workspace(ws.clone(), window, cx));
         self.ws = Some(ws.clone());
         self.make_screens(&ws, window, cx);
+        self.sync_visible(cx);
         #[cfg(debug_assertions)]
         self.debug_start_page(window, cx);
         self.device_note = Some("기기를 준비하는 중…".into());
@@ -224,7 +229,7 @@ impl WorkspaceView {
         });
         cx.spawn_in(window, async move |this, cx| {
             let (ws, udid) = task.await;
-            let _ = this.update(cx, |this, cx| {
+            let _ = this.update_in(cx, |this, window, cx| {
                 let udid = match udid {
                     Ok(u) => {
                         this.device_note = None;
@@ -235,7 +240,28 @@ impl WorkspaceView {
                         None
                     }
                 };
-                let jobs = Jobs::new(&ws, udid, crate::kit::qakit());
+                let jobs = Jobs::new(&ws, udid.clone(), crate::kit::qakit());
+                let watch = cx.new(|cx| JobWatch::new(jobs.clone(), cx));
+                let device = udid.as_deref().map(|u| Device {
+                    feed: DeviceFeed::new(&ws, u),
+                    rec: Arc::new(qakit_core::record::Recorder::new(&ws, u)),
+                });
+                this.device = device.clone();
+                this.watch = Some(watch.clone());
+                if let Some(s) = &this.screens {
+                    let note = this.device_note.clone();
+                    s.live.update(cx, |v, cx| {
+                        v.device_note = note.clone();
+                        v.set_device(device.clone(), watch.clone(), window, cx)
+                    });
+                    s.ai.update(cx, |v, cx| {
+                        v.device_note = note;
+                        v.set_device(device.clone(), watch.clone(), cx)
+                    });
+                    if let Some(d) = &s.ai_session {
+                        d.update(cx, |v, cx| v.set_watch(watch.clone(), window, cx));
+                    }
+                }
                 this.jobs = Some(jobs.clone());
                 this.worktree.update(cx, |w, _| w.jobs = Some(jobs.clone()));
                 if let Some(s) = &this.screens {
@@ -243,8 +269,12 @@ impl WorkspaceView {
                     s.editor.update(cx, |v, _| v.set_jobs(jobs.clone()));
                 }
                 let path = this.path.clone();
+                let device = this.device.clone();
                 model(cx).update(cx, |m, cx| {
-                    m.jobs.insert(path, jobs);
+                    m.jobs.insert(path.clone(), jobs);
+                    if let Some(d) = device {
+                        m.devices.insert(path, d);
+                    }
                     cx.notify();
                 });
                 cx.notify();
@@ -262,6 +292,16 @@ impl WorkspaceView {
     }
 
     fn make_screens(&mut self, ws: &Workspace, window: &mut Window, cx: &mut Context<Self>) {
+        let live = cx.new(|cx| LiveView::new(ws.clone(), window, cx));
+        let ai = cx.new(|cx| AiView::new(ws.clone(), window, cx));
+        cx.subscribe_in(&live, window, |this, _, nav, window, cx| {
+            this.go(nav.clone(), window, cx)
+        })
+        .detach();
+        cx.subscribe_in(&ai, window, |this, _, nav, window, cx| {
+            this.go(nav.clone(), window, cx)
+        })
+        .detach();
         let scenarios = cx.new(|cx| ScenariosView::new(ws.clone(), window, cx));
         let coverage = cx.new(|cx| CoverageView::new(ws.clone(), window, cx));
         let editor = cx.new(|cx| EditorView::new(ws.clone(), window, cx));
@@ -283,6 +323,9 @@ impl WorkspaceView {
         })
         .detach();
         self.screens = Some(Screens {
+            live,
+            ai,
+            ai_session: None,
             scenarios,
             coverage,
             editor,
@@ -291,7 +334,7 @@ impl WorkspaceView {
         });
     }
 
-    /// 개발 빌드에서 눈 확인용: `QAKIT_APP_PAGE=scenarios | coverage | edit:<kind>:<name> | runs | run:<dir> | ai`로
+    /// 개발 빌드에서 눈 확인용: `QAKIT_APP_PAGE=live | ai | ai-session:<dir> | scenarios | coverage | edit:<kind>:<name> | runs | run:<dir>`로
     /// 처음 화면을 골라요 (마우스를 쓰지 않고 창을 찍으려고).
     #[cfg(debug_assertions)]
     fn debug_start_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -315,6 +358,11 @@ impl WorkspaceView {
                 None => dir.to_string(),
             }),
             (Some("ai"), ..) => Nav::Ai(None),
+            (Some("live"), ..) => Nav::Live,
+            (Some("ai-session"), Some(dir), rest) => Nav::AiSession(match rest {
+                Some(r) => format!("{dir}:{r}"),
+                None => dir.to_string(),
+            }),
             _ => return,
         };
         self.go(nav, window, cx);
@@ -329,11 +377,33 @@ impl WorkspaceView {
                     s.detail = None;
                     s.runs.update(cx, |v, cx| v.reload(cx));
                 }
+                Page::Ai => s.ai_session = None,
                 _ => {}
             }
         }
         self.page = page;
+        self.sync_visible(cx);
         cx.notify();
+    }
+
+    /// 보이는 화면만 기기 화면을 받아요 (가려지면 프레임 일꾼을 멈춰요).
+    fn sync_visible(&mut self, cx: &mut Context<Self>) {
+        let Some(s) = &self.screens else { return };
+        let live = self.page == Page::Live;
+        let ai = self.page == Page::Ai && s.ai_session.is_none();
+        // 먼저 끄고 켜요 (같은 줄기를 같이 써요).
+        if !live {
+            s.live.update(cx, |v, cx| v.set_visible(false, cx));
+        }
+        if !ai {
+            s.ai.update(cx, |v, cx| v.set_visible(false, cx));
+        }
+        if live {
+            s.live.update(cx, |v, cx| v.set_visible(true, cx));
+        }
+        if ai {
+            s.ai.update(cx, |v, cx| v.set_visible(true, cx));
+        }
     }
 
     /// 화면 사이 이동.
@@ -341,15 +411,25 @@ impl WorkspaceView {
         match nav {
             Nav::Live => self.select(Page::Live, cx),
             Nav::Ai(h) => {
-                self.handoff = h;
+                if let (Some(h), Some(s)) = (h, &self.screens) {
+                    s.ai.update(cx, |v, cx| v.handoff(h, window, cx));
+                }
                 self.select(Page::Ai, cx);
             }
             Nav::AiSession(dir) => {
-                self.handoff = None;
-                window.push_notification(
-                    format!("AI QA 세션 상세는 9단계에서 옮깁니다 — results/{dir}"),
-                    cx,
-                );
+                let Some(ws) = self.ws.clone() else { return };
+                let watch = self.watch.clone();
+                let view = cx.new(|cx| AiSessionView::new(ws, dir, watch, window, cx));
+                cx.subscribe_in(&view, window, |this, _, nav, window, cx| {
+                    this.go(nav.clone(), window, cx)
+                })
+                .detach();
+                if let Some(s) = self.screens.as_mut() {
+                    s.ai_session = Some(view);
+                }
+                self.page = Page::Ai;
+                self.sync_visible(cx);
+                cx.notify();
             }
             Nav::Scenarios => self.select(Page::Scenarios, cx),
             Nav::Edit { kind, name } => {
@@ -357,6 +437,7 @@ impl WorkspaceView {
                     s.editor.update(cx, |v, cx| v.open(kind, name, window, cx));
                 }
                 self.page = Page::Edit;
+                self.sync_visible(cx);
                 cx.notify();
             }
             Nav::Runs => self.select(Page::Runs, cx),
@@ -371,6 +452,7 @@ impl WorkspaceView {
                     s.detail = Some(detail);
                 }
                 self.page = Page::Runs;
+                self.sync_visible(cx);
                 cx.notify();
             }
         }
@@ -378,7 +460,8 @@ impl WorkspaceView {
 
     fn refresh_busy(&mut self, cx: &mut Context<Self>) {
         let Some(jobs) = &self.jobs else { return };
-        let text = busy_text(&jobs.busy(false));
+        let recording = self.device.as_ref().is_some_and(|d| d.rec.recording());
+        let text = busy_text(&jobs.busy(recording));
         if text != self.busy {
             self.busy = text.clone();
             let path = self.path.clone();
@@ -393,14 +476,22 @@ impl WorkspaceView {
         }
     }
 
-    /// 창을 닫을 때: 실행 · AI · 터치 도우미를 멈추고 목록에서 빼요(R24).
+    /// 창을 닫을 때: 실행 · AI · 터치 도우미 · 실시간 화면(simscreen · screenrecord) · 녹화를 끝내고 목록에서 빼요(R24, D-24).
     pub fn shutdown(&mut self, cx: &mut App) {
-        if let Some(jobs) = self.jobs.take() {
-            std::thread::spawn(move || jobs.shutdown());
-        }
+        let jobs = self.jobs.take();
+        let device = self.device.take();
+        std::thread::spawn(move || {
+            if let Some(d) = device {
+                d.stop();
+            }
+            if let Some(jobs) = jobs {
+                jobs.shutdown();
+            }
+        });
         let path = self.path.clone();
         model(cx).update(cx, |m, cx| {
             m.jobs.remove(&path);
+            m.devices.remove(&path);
             m.busy.remove(&path);
             cx.notify();
         });
@@ -683,7 +774,11 @@ impl WorkspaceView {
                 Some(d) => d.clone().into_any_element(),
                 None => s.runs.clone().into_any_element(),
             },
-            Page::Live | Page::Ai => return None,
+            Page::Live => s.live.clone().into_any_element(),
+            Page::Ai => match &s.ai_session {
+                Some(d) => d.clone().into_any_element(),
+                None => s.ai.clone().into_any_element(),
+            },
         })
     }
 
@@ -738,46 +833,12 @@ impl WorkspaceView {
                         .py_7()
                         .child(el);
                 }
-                v_flex()
-                    .gap_2()
-                    .child(
-                        div()
-                            .text_lg()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(self.page.label()),
-                    )
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(muted)
-                            .child(format!("이 화면은 {}단계에서 옮깁니다.", self.page.step())),
-                    )
-                    .when_some(
-                        self.handoff.clone().filter(|_| self.page == Page::Ai),
-                        |v, h| {
-                            v.child(
-                                div()
-                                    .mt_2()
-                                    .p_3()
-                                    .rounded_md()
-                                    .bg(cx.theme().muted)
-                                    .text_sm()
-                                    .child(format!(
-                                        "넘겨받음 · {}: {}",
-                                        if h.mode == "scenario" {
-                                            "시나리오 만들기"
-                                        } else {
-                                            "AI QA"
-                                        },
-                                        if h.text.is_empty() {
-                                            "(목표 비어 있음)"
-                                        } else {
-                                            &h.text
-                                        }
-                                    )),
-                            )
-                        },
-                    )
+                v_flex().gap_2().child(
+                    div()
+                        .text_sm()
+                        .text_color(muted)
+                        .child("화면을 준비하는 중…"),
+                )
             }
         };
         div()

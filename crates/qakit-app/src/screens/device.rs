@@ -1,0 +1,485 @@
+//! 기기 화면 모양 (라이브 · AI 화면이 같이 써요): 폰 테두리 · 프레임 · 실행기 커서(`RobotCursor.tsx`) · 세로 도구 막대.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use gpui::{
+    div, img, prelude::*, px, AnyElement, App, Div, Hsla, ImageSource, ObjectFit, Pixels,
+    RenderImage, SharedString,
+};
+use gpui_component::button::{Button, ButtonVariants};
+use gpui_component::{h_flex, ActiveTheme, Icon, Selectable, Sizable};
+use qakit_core::py::Json;
+
+use super::lucide;
+
+/// 세로 폰 화면 폭 · 가로(태블릿 · 가로 앱) 화면 폭.
+pub const PORTRAIT_W: f32 = 330.;
+pub const LANDSCAPE_W: f32 = 760.;
+
+/// 화면 크기 (프레임 크기 → 화면 구조 크기 → 9:19.5) → (폭, 높이, 가로인가).
+pub fn screen_size(frame: Option<(u32, u32)>, dump: Option<(i64, i64)>) -> (Pixels, Pixels, bool) {
+    let (w, h) = match (frame, dump) {
+        (Some((w, h)), _) if w > 0 && h > 0 => (w as f32, h as f32),
+        (_, Some((w, h))) if w > 0 && h > 0 => (w as f32, h as f32),
+        _ => (9., 19.5),
+    };
+    let landscape = w > h;
+    let width = if landscape { LANDSCAPE_W } else { PORTRAIT_W };
+    (px(width), px(width * h / w), landscape)
+}
+
+/// 폰 테두리 안에 프레임과 겹쳐 그릴 것들.
+pub fn phone(
+    image: Option<Arc<RenderImage>>,
+    (w, h, landscape): (Pixels, Pixels, bool),
+    placeholder: &str,
+    layers: Vec<AnyElement>,
+) -> Div {
+    let (outer, inner, pad) = if landscape {
+        (px(30.), px(22.), px(9.))
+    } else {
+        (px(46.), px(36.), px(11.))
+    };
+    div()
+        .flex_shrink_0()
+        .p(pad)
+        .rounded(outer)
+        .bg(gpui::rgb(0x171717))
+        .shadow_lg()
+        .child(
+            div()
+                .relative()
+                .w(w)
+                .h(h)
+                .rounded(inner)
+                .overflow_hidden()
+                .bg(gpui::black())
+                .child(match image {
+                    Some(image) => img(ImageSource::from(image))
+                        .w(w)
+                        .h(h)
+                        .object_fit(ObjectFit::Fill)
+                        .into_any_element(),
+                    None => div()
+                        .size_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .p_4()
+                        .text_sm()
+                        .text_center()
+                        .text_color(gpui::rgb(0xa3a3a3))
+                        .child(SharedString::from(placeholder.to_string()))
+                        .into_any_element(),
+                })
+                .children(layers),
+        )
+}
+
+/// 요소 상자 하나 (기기 좌표 → 화면 px).
+pub fn element_box(
+    rect: (i64, i64, i64, i64),
+    screen: (i64, i64),
+    (w, h): (Pixels, Pixels),
+    border: Hsla,
+    fill: Option<Hsla>,
+    dashed: bool,
+    thick: bool,
+) -> Div {
+    let (sw, sh) = (screen.0.max(1) as f32, screen.1.max(1) as f32);
+    div()
+        .absolute()
+        .left(w * (rect.0 as f32 / sw))
+        .top(h * (rect.1 as f32 / sh))
+        .w(w * (rect.2 as f32 / sw))
+        .h(h * (rect.3 as f32 / sh))
+        .rounded(px(3.))
+        .border_color(border)
+        .when(thick, |d| d.border_2())
+        .when(!thick, |d| d.border_1())
+        .when(dashed, |d| d.border_dashed())
+        .when_some(fill, |d, f| d.bg(f))
+}
+
+pub fn sky() -> Hsla {
+    gpui::rgb(0x38bdf8).into()
+}
+pub fn amber() -> Hsla {
+    gpui::rgb(0xfbbf24).into()
+}
+pub fn rose() -> Hsla {
+    gpui::rgb(0xf43f5e).into()
+}
+
+/// 세로 도구 막대 단추.
+pub fn tool_btn(
+    id: &'static str,
+    icon: impl Into<Icon>,
+    label: impl Into<SharedString>,
+    active: bool,
+    danger: bool,
+) -> Button {
+    let b = Button::new(id)
+        .small()
+        .icon(icon)
+        .tooltip(label.into())
+        .selected(active);
+    if danger {
+        b.danger()
+    } else {
+        b.ghost()
+    }
+}
+
+pub fn tool_bar(children: Vec<AnyElement>, cx: &App) -> Div {
+    gpui_component::v_flex()
+        .flex_shrink_0()
+        .gap_0p5()
+        .p_1()
+        .rounded_xl()
+        .border_1()
+        .border_color(cx.theme().border)
+        .bg(cx.theme().background)
+        .children(children)
+}
+
+pub fn tool_sep(cx: &App) -> AnyElement {
+    div()
+        .mx_1()
+        .my_1()
+        .h(px(1.))
+        .bg(cx.theme().border)
+        .into_any_element()
+}
+
+// ─────────────────────────────── 실행기 커서 ───────────────────────────────
+
+/// 화면을 연 직후에도 이 초 안의 탭은 보여 줘요 (시나리오 실행을 누르고 넘어오는 사이).
+const RECENT: f64 = 3.0;
+
+#[derive(Clone, Debug, PartialEq)]
+struct Mark {
+    x: f32,
+    y: f32,
+    at: Instant,
+}
+
+#[derive(Clone, Debug)]
+struct Move {
+    from: (f32, f32),
+    to: (f32, f32),
+    kind: String,
+    at: Instant,
+    secs: f32,
+}
+
+/// 실행기가 누르는 자리(`.qakit/taps.jsonl`)로 움직이는 커서. 실행기는 누르기 직전(`tap` · `swipe-…`)과
+/// 직후(`tap-done`)를 남겨요 → 직전에 커서를 옮기고 직후에 누름 표시.
+#[derive(Default)]
+pub struct Robot {
+    pub offset: i64,
+    started: bool,
+    queue: Vec<(Json, Instant)>,
+    robot: Option<Move>,
+    ripples: Vec<Mark>,
+    dot: Option<Mark>,
+    /// `tap-done`이 안 오는 옛 실행기용 (3초 뒤 누름 표시)
+    pending: Option<Mark>,
+}
+
+/// 시각 (유닉스 초). f32로는 2^31 근처에서 128초 단위로 뭉개져서 따로 f64로 읽어요.
+fn secs(t: &Json, k: &str) -> f64 {
+    match t.get(k) {
+        Some(Json::Int(s)) => s.parse().unwrap_or(0.),
+        Some(Json::Float(f)) => *f,
+        _ => 0.,
+    }
+}
+
+fn num(t: &Json, k: &str) -> f32 {
+    match t.get(k) {
+        Some(Json::Int(s)) => s.parse().unwrap_or(0.),
+        Some(Json::Float(f)) => *f as f32,
+        _ => 0.,
+    }
+}
+
+/// 탭 기록 → 화면 대비 자리 (0~1).
+pub fn tap_at(t: &Json) -> (f32, f32) {
+    let (sw, sh) = (num(t, "sw").max(1.), num(t, "sh").max(1.));
+    (
+        (num(t, "x") + num(t, "w") / 2.) / sw,
+        (num(t, "y") + num(t, "h") / 2.) / sh,
+    )
+}
+
+impl Robot {
+    /// `taps_since` 결과를 받아요. 처음이면 최근 몇 초 것만.
+    pub fn feed(&mut self, r: &Json) {
+        if let Some(Json::Int(o)) = r.get("offset") {
+            self.offset = o.parse().unwrap_or(self.offset);
+        }
+        let now_unix = qakit_core::base::unix_now();
+        let taps: Vec<Json> = r
+            .get("taps")
+            .and_then(Json::as_list)
+            .map(|l| l.to_vec())
+            .unwrap_or_default();
+        let fresh: Vec<Json> = if self.started {
+            taps
+        } else {
+            taps.into_iter()
+                .filter(|t| now_unix - secs(t, "t") < RECENT)
+                .collect()
+        };
+        self.started = true;
+        let skip = fresh.len().saturating_sub(6);
+        let now = Instant::now();
+        for (i, t) in fresh.into_iter().skip(skip).enumerate() {
+            self.queue
+                .push((t, now + Duration::from_millis(120 * i as u64)));
+        }
+    }
+
+    fn press(&mut self, p: (f32, f32)) {
+        let m = Mark {
+            x: p.0,
+            y: p.1,
+            at: Instant::now(),
+        };
+        self.ripples.push(m.clone());
+        self.dot = Some(m);
+    }
+
+    fn here(&self) -> Option<(f32, f32)> {
+        self.robot.as_ref().map(|m| m.pos())
+    }
+
+    fn go(&mut self, p: (f32, f32), kind: &str, secs: f32) {
+        let from = self.here().unwrap_or(p);
+        self.robot = Some(Move {
+            from,
+            to: p,
+            kind: kind.to_string(),
+            at: Instant::now(),
+            secs,
+        });
+    }
+
+    fn handle(&mut self, t: &Json) {
+        let p = tap_at(t);
+        let kind = t.get_str("kind").unwrap_or("tap");
+        match kind {
+            "tap-done" | "press-done" => {
+                self.pending = None;
+                self.go(p, "tap", 0.2);
+                self.press(p);
+            }
+            "drag-done" => self.go(p, "drag", 0.5),
+            _ => {
+                self.go(p, kind, 0.2);
+                if kind == "tap" || kind == "press" {
+                    self.pending = Some(Mark {
+                        x: p.0,
+                        y: p.1,
+                        at: Instant::now(),
+                    });
+                }
+            }
+        }
+    }
+
+    /// 시간을 흘려요. 그릴 것이 있으면(움직이는 중) true.
+    pub fn tick(&mut self) -> bool {
+        let now = Instant::now();
+        let due: Vec<Json> = {
+            let (ready, wait): (Vec<_>, Vec<_>) =
+                self.queue.drain(..).partition(|(_, at)| *at <= now);
+            self.queue = wait;
+            ready.into_iter().map(|(t, _)| t).collect()
+        };
+        for t in &due {
+            self.handle(t);
+        }
+        if let Some(p) = self.pending.clone() {
+            if now.duration_since(p.at) > Duration::from_secs(3) {
+                self.pending = None;
+                self.press((p.x, p.y));
+            }
+        }
+        self.ripples
+            .retain(|m| now.duration_since(m.at) < Duration::from_millis(800));
+        if self
+            .dot
+            .as_ref()
+            .is_some_and(|m| now.duration_since(m.at) > Duration::from_millis(1500))
+        {
+            self.dot = None;
+        }
+        if self
+            .robot
+            .as_ref()
+            .is_some_and(|m| now.duration_since(m.at) > Duration::from_millis(1500))
+        {
+            self.robot = None;
+        }
+        !due.is_empty() || self.robot.is_some() || !self.ripples.is_empty() || self.dot.is_some()
+    }
+
+    /// 화면 위에 겹쳐 그려요.
+    pub fn render(&self, (w, h): (Pixels, Pixels), big: bool) -> AnyElement {
+        let now = Instant::now();
+        let at = |x: f32, y: f32| (w * x, h * y);
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .when_some(self.dot.as_ref(), |d, m| {
+                let (x, y) = at(m.x, m.y);
+                d.child(
+                    div()
+                        .absolute()
+                        .left(x - px(6.))
+                        .top(y - px(6.))
+                        .size(px(12.))
+                        .rounded_full()
+                        .bg(rose())
+                        .border_2()
+                        .border_color(gpui::white().opacity(0.8)),
+                )
+            })
+            .children(self.ripples.iter().map(|m| {
+                let t = (now.duration_since(m.at).as_secs_f32() / 0.8).min(1.);
+                let size = px(40.) * (0.4 + 1.2 * t);
+                let (x, y) = at(m.x, m.y);
+                div()
+                    .absolute()
+                    .left(x - size / 2.)
+                    .top(y - size / 2.)
+                    .size(size)
+                    .rounded_full()
+                    .border_2()
+                    .border_color(rose().opacity(1. - t))
+                    .bg(rose().opacity(0.25 * (1. - t)))
+            }))
+            .when_some(self.robot.as_ref(), |d, m| {
+                let (px_, py_) = m.pos();
+                let (x, y) = at(px_, py_);
+                let size = if big { px(28.) } else { px(24.) };
+                let tag = match m.kind.as_str() {
+                    "press" => Some("길게 누르기".to_string()),
+                    "drag" => Some("끌기".to_string()),
+                    k if k.starts_with("swipe") => Some(format!(
+                        "쓸기 {}",
+                        match k {
+                            "swipe-up" => "↑",
+                            "swipe-down" => "↓",
+                            "swipe-left" => "←",
+                            "swipe-right" => "→",
+                            _ => "",
+                        }
+                    )),
+                    _ => None,
+                };
+                d.child(
+                    div()
+                        .absolute()
+                        .left(x - size * 0.18)
+                        .top(y - size * 0.18)
+                        .child(
+                            lucide("mouse-pointer-2")
+                                .size(size)
+                                .text_color(gpui::white()),
+                        )
+                        .when_some(tag, |d, t| {
+                            d.child(
+                                h_flex()
+                                    .absolute()
+                                    .left(px(20.))
+                                    .top(px(16.))
+                                    .px_1p5()
+                                    .py_0p5()
+                                    .rounded_sm()
+                                    .bg(gpui::rgb(0x171717).opacity(0.8))
+                                    .text_color(gpui::white())
+                                    .text_size(px(10.))
+                                    .whitespace_nowrap()
+                                    .child(t),
+                            )
+                        }),
+                )
+            })
+            .into_any_element()
+    }
+}
+
+trait Hex {
+    fn opacity(self, o: f32) -> Hsla;
+}
+impl Hex for gpui::Rgba {
+    fn opacity(self, o: f32) -> Hsla {
+        Hsla::from(self).opacity(o)
+    }
+}
+
+impl Move {
+    fn pos(&self) -> (f32, f32) {
+        let t = (self.at.elapsed().as_secs_f32() / self.secs.max(0.01)).min(1.);
+        let e = 1. - (1. - t) * (1. - t); // ease-out
+        (
+            self.from.0 + (self.to.0 - self.from.0) * e,
+            self.from.1 + (self.to.1 - self.from.1) * e,
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tap(kind: &str, t: f64) -> Json {
+        Json::loads(&format!(
+            r#"{{"t": {t}, "kind": "{kind}", "x": 100, "y": 200, "w": 50, "h": 20, "sw": 400, "sh": 800}}"#
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn live_robot_cursor_marks() {
+        assert_eq!(tap_at(&tap("tap", 0.)), (0.3125, 0.2625));
+        let now = qakit_core::base::unix_now();
+        let mut r = Robot::default();
+        // 처음엔 최근 3초 것만
+        r.feed(&Json::from_pairs([
+            ("offset", Json::int(10)),
+            (
+                "taps",
+                Json::List(vec![tap("tap", now - 60.), tap("tap-done", now)]),
+            ),
+        ]));
+        assert_eq!(r.offset, 10);
+        assert_eq!(r.queue.len(), 1);
+        assert!(r.tick());
+        assert!(r.robot.is_some() && r.dot.is_some() && r.ripples.len() == 1);
+        // 그다음부터는 모두
+        r.feed(&Json::from_pairs([
+            ("offset", Json::int(20)),
+            ("taps", Json::List(vec![tap("swipe-up", now - 60.)])),
+        ]));
+        assert_eq!(r.queue.len(), 1);
+    }
+
+    #[test]
+    fn live_screen_size_orientation() {
+        let (w, h, land) = screen_size(Some((390, 844)), None);
+        assert!(
+            !land && w == px(PORTRAIT_W) && (f32::from(h) - PORTRAIT_W * 844. / 390.).abs() < 0.01
+        );
+        let (_, _, land) = screen_size(None, Some((1280, 800)));
+        assert!(land);
+        let (w, _, _) = screen_size(None, None);
+        assert_eq!(w, px(PORTRAIT_W));
+    }
+}
