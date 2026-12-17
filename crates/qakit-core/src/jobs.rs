@@ -322,7 +322,6 @@ impl Jobs {
         cmd.arg("run").args(&names).args(&opts);
         use std::os::unix::process::CommandExt;
         let mut child = cmd
-            .env("PYTHONUNBUFFERED", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -1290,7 +1289,6 @@ impl Drop for Jobs {
 /// 시간을 넘기면 끝내고 `None`이에요.
 fn run_capture(mut cmd: Command, timeout: Duration) -> Option<(i32, String)> {
     let mut child = cmd
-        .env("PYTHONUNBUFFERED", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit android setup [-h] [--avd AVD] [--image IMAGE]\n                           [--device-profile DEVICE_PROFILE]\n\noptional arguments:\n  -h, --help            show this help message and exit\n  --avd AVD             만들 AVD 이름 (기본 qakit)\n  --image IMAGE         시스템 이미지 (기본 system-\n                        images;android-35;google_apis;arm64-v8a)\n  --device-profile DEVICE_PROFILE\n                        기기 모양 (기본 pixel_7, avdmanager list device)\n",
+  "stderr": ""
+}

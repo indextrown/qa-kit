@@ -54,9 +54,6 @@ pub fn apply_login_env() {
         if std::env::var_os("LANG").is_none() {
             std::env::set_var("LANG", "en_US.UTF-8");
         }
-        // 이식 중에는 옮기지 않은 명령이 파이썬으로 넘어가요(10단계에서 지워요).
-        std::env::set_var("PYTHONIOENCODING", "utf-8");
-        std::env::set_var("PYTHONUNBUFFERED", "1");
     }
 }
 

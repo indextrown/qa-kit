@@ -214,12 +214,12 @@ impl Render for SpikeWindow {
 
 /// simscreen을 띄워 프레임 줄기를 읽어요. simscreen은 `make`처럼 qakit이 swiftc로 빌드한 것을 써요.
 fn spawn_simscreen(udid: &str) -> std::io::Result<Child> {
+    // 빌드한 맥의 경로를 바이너리에 넣지 않게, 도구 폴더는 실행할 때 찾아요.
     let simscreen = std::env::var("QAKIT_SIMSCREEN").unwrap_or_else(|_| {
-        concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../Tools/simscreen/.build/simscreen"
-        )
-        .to_string()
+        crate::kit::dir()
+            .join("Tools/simscreen/.build/simscreen")
+            .display()
+            .to_string()
     });
     Command::new(simscreen)
         .args([udid, "--fps", "60", "--width", "440", "--quality", "0.7"])

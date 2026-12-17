@@ -10,7 +10,9 @@ name = "qakit"
 path = "src/main.rs"
 
 [dependencies]
-clap.workspace = true
+fancy-regex.workspace = true
+libc.workspace = true
+regex.workspace = true
 qakit-core.workspace = true
 serde_json.workspace = true
 

@@ -8,8 +8,8 @@
 //! - `stdin`: 표준 입력으로 넣을 글 (MCP JSON-RPC 줄)
 //! - `more`: 같은 임시 폴더에서 이어서 돌릴 명령들. 결과는 `more` 배열에 넣어요
 //! - `kit`: 임시 도구 폴더를 만들어 거기서 실행해요(`true`면 `<임시>/kit`, 글자면 그 경로). 원래 도구 폴더의 항목은
-//!   링크로 잇고 `VERSION`은 `1.0.0`으로 둬요. 파이썬은 `bin/qakit` 사본을, Rust는 `bin/qakit-rs` 사본만 둬서
-//!   Rust가 자기 하위 명령을 파이썬 `bin/qakit`이 아니라 지금 바이너리로 띄우는지 봐요(D-16, R9)
+//!   링크로 잇고 `VERSION`은 `1.0.0`으로 둬요. `bin/qakit-rs` 사본만 둬서 자기 하위 명령을
+//!   `bin/qakit`이 아니라 지금 바이너리로 띄우는지 봐요(D-16, R9)
 //! - `kit_git`: 임시 도구 폴더를 git 저장소로 만들고 원격과의 관계를 정해요(`behind` · `latest` · `ahead` ·
 //!   `diverged` · `dirty` · `no-upstream` · `branch`). 이때 PATH 앞에 진짜 git을 둬요
 //! - `links`: 만들 심볼릭 링크 (임시 폴더 기준 경로 → 대상). 대상의 `{TMP}` · `{KIT}`는 바꿔 넣어요
@@ -18,7 +18,7 @@
 //! - `list_dir` · `list_links`: 실행 뒤 파일 목록 · 링크 목록을 결과에 넣을 폴더
 //! - `env` 값의 `{TMP}`는 임시 폴더로 바꿔요
 //!
-//! `QAKIT_GOLDEN_RECORD=1`이면 파이썬으로 골든을 다시 써요(`scripts/record-golden.sh`).
+//! `QAKIT_GOLDEN_RECORD=1`이면 지금 Rust 결과로 골든을 다시 써요(일부러 바꾼 출력만, 바뀐 골든은 diff로 확인).
 
 mod common;
 
@@ -31,7 +31,7 @@ use std::process::{Command, Stdio};
 use regex::Regex;
 use serde_json::{json, Value};
 
-use common::{args_of, check_group, kit_dir, Sandbox, PYTHON};
+use common::{args_of, check_group, kit_dir, Sandbox};
 
 const GIT: &str = "/usr/bin/git";
 
@@ -76,7 +76,7 @@ fn fill(text: &str, sandbox: &Sandbox, kit: &Path) -> String {
 }
 
 /// 임시 도구 폴더. 원래 도구 폴더의 항목을 링크로 잇고 `VERSION`은 고정 값으로 둬요.
-fn make_kit(sandbox: &Sandbox, case: &Value, record: bool) -> Option<PathBuf> {
+fn make_kit(sandbox: &Sandbox, case: &Value) -> Option<PathBuf> {
     let rel = match &case["kit"] {
         Value::Bool(true) => "kit".to_string(),
         Value::String(s) => s.clone(),
@@ -104,11 +104,7 @@ fn make_kit(sandbox: &Sandbox, case: &Value, record: bool) -> Option<PathBuf> {
         symlink(real.join(&name), kit.join(&name)).unwrap();
     }
     fs::write(kit.join("VERSION"), "1.0.0\n").unwrap();
-    if record {
-        fs::copy(real.join("bin/qakit"), kit.join("bin/qakit")).unwrap();
-    } else {
-        fs::copy(env!("CARGO_BIN_EXE_qakit"), kit.join("bin/qakit-rs")).unwrap();
-    }
+    fs::copy(env!("CARGO_BIN_EXE_qakit"), kit.join("bin/qakit-rs")).unwrap();
     Some(kit)
 }
 
@@ -246,7 +242,6 @@ fn list_links(dir: &Path) -> Vec<String> {
 struct Runner<'a> {
     sandbox: &'a Sandbox,
     case: &'a Value,
-    record: bool,
     kit: Option<PathBuf>,
     path_first: Vec<String>,
 }
@@ -260,32 +255,15 @@ impl Runner<'_> {
             Some(k) => k.join("bin/qakit-rs"),
             None => PathBuf::from(env!("CARGO_BIN_EXE_qakit")),
         };
-        let mut command = match (kind, self.record) {
-            ("cli", true) => {
-                let mut c = self.sandbox.command(Path::new(PYTHON), self.case);
-                c.arg(kit.join("bin/qakit")).args(args);
-                c
-            }
-            ("cli", false) => {
-                let mut c = self.sandbox.command(&rust, self.case);
-                // 이 묶음의 명령은 모두 Rust로 옮겼어요. 파이썬으로 넘어가면 99로 끝나 골든과 달라져요.
-                c.env("QAKIT_FALLBACK_FORBID", "1").args(args);
-                c
-            }
-            ("call", true) => {
-                let mut c = self.sandbox.command(Path::new(PYTHON), self.case);
-                c.arg(real.join("tests/golden/py_dump.py"))
-                    .arg("call")
-                    .args(args);
-                c
-            }
-            ("call", false) => {
-                let mut c = self.sandbox.command(&rust, self.case);
-                c.env("QAKIT_GOLDEN_DUMP", "call").args(args);
-                c
+        let mut command = self.sandbox.command(&rust, self.case);
+        match kind {
+            "cli" => {}
+            "call" => {
+                command.env("QAKIT_GOLDEN_DUMP", "call");
             }
             _ => panic!("모르는 케이스 종류: {kind}"),
-        };
+        }
+        command.args(args);
         command.env("QAKIT_HOME", self.sandbox.root.join("qhome"));
         if let Some(env) = self.case["env"].as_object() {
             for (key, value) in env {
@@ -328,10 +306,10 @@ impl Runner<'_> {
     }
 }
 
-fn run_case(case: &Value, record: bool) -> Value {
+fn run_case(case: &Value, _record: bool) -> Value {
     let name = case["name"].as_str().unwrap();
     let sandbox = Sandbox::new("mcp", name, case);
-    let kit = make_kit(&sandbox, case, record);
+    let kit = make_kit(&sandbox, case);
     let kit_or_real = kit.clone().unwrap_or_else(kit_dir);
     let mut path_first: Vec<String> = case["path_first"]
         .as_array()
@@ -351,7 +329,7 @@ fn run_case(case: &Value, record: bool) -> Value {
         fs::create_dir_all(&bin).unwrap();
         for tool in tools {
             symlink(
-                kit_dir().join("tests/fake-bin/fake_tool.py"),
+                kit_dir().join("tests/fake-bin/fake_tool"),
                 bin.join(tool.as_str().unwrap()),
             )
             .unwrap();
@@ -362,7 +340,6 @@ fn run_case(case: &Value, record: bool) -> Value {
     let runner = Runner {
         sandbox: &sandbox,
         case,
-        record,
         kit,
         path_first,
     };

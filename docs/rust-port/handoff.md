@@ -1,6 +1,6 @@
 # qakit Rust 이식: 이어 하기
 
-9단계(실시간 · AI 화면)까지 한 자리예요. 이 파일과 `docs/rust-port/step5/` · `step6/`는 이어서 작업하려고 둔 메모예요. PR을 머지하기 전에 지워요.
+10단계(전환과 삭제)까지 한 자리예요. 이 파일은 이어서 작업하려고 둔 메모예요. PR을 머지하기 전에 지워요. (`step5/` · `step6/`의 생성 스크립트는 파이썬이라 10단계에서 지웠어요.)
 
 - 브랜치: `feature/rust-port` (PR 하나로 develop에 올려요)
 - 테크 스펙: `~/second-brain/work/personal/projects/ios-qa-kit/01_brief/01_rust-port/tech-spec.md` (4단계까지 반영됨)
@@ -17,9 +17,9 @@
 | 5 | 저장 · do · MCP · AI · 업데이트 (R8, R9) | 완료 (`af7a926`). 테크 스펙 최신화만 남음 (아래) |
 | 6 | 화면용 core API | 완료 (`1353499`). 실기 라이브 화면 확인 · 테크 스펙만 남음 (아래) |
 | 7 | gpui 앱 셸 | 완료 (`8a06715` 외). 설정 세 탭 눈 확인 · 실제 `.app` 확인만 남음 (아래) |
-| 8 | 시나리오 · 편집기 · 결과 · 커버리지 화면 | 완료 (이 커밋). 실행 · 멈춤 · 저장 충돌을 손으로 눌러 보는 확인만 남음 (아래) |
-| 9 | 실시간 · AI 화면 | 시작 전 |
-| 10 | 전환과 삭제 | 시작 전 |
+| 8 | 시나리오 · 편집기 · 결과 · 커버리지 화면 | 완료 (`6dda8f0`). 실행 · 멈춤 · 저장 충돌을 손으로 눌러 보는 확인만 남음 (아래) |
+| 9 | 실시간 · AI 화면 | 완료 (`548496f` · 사이드바 `bf4ff09`). 누르는 동작 눈 확인만 남음 (아래) |
+| 10 | 전환과 삭제 | 완료 (이 커밋). CI는 push 뒤 처음 돌아요 (아래) |
 | 11 | 문서와 통합 확인 | 시작 전 |
 
 ## 5단계 완료 조건 (스펙 원문)
@@ -288,6 +288,57 @@
 - 함께 고친 것: 폰 화면 그림이 둥근 모서리 밖으로 삐져나옴(gpui `overflow_hidden`은 네모로만 잘라서 그림에 `rounded`), 창이 낮으면 폰 아래가 잘림(창 높이에 맞춰 줄임).
 - 눈 확인: 새 사이드바 · 기기 카드 켜짐/꺼짐(켜기 단추) · 실패 1 배지 · AI 기록 · 손으로 기록. **아직**: 켜기 · 바꾸기 단추를 눌러 보지는 못했어요 (마우스를 쓰지 않음).
 
+## 10단계 (전환과 삭제, R1 · R25 · R26 · R27)
+
+### 완료 조건 (스펙 원문)
+
+- `cargo test --workspace` 종료 코드 0 → **0**
+- `git ls-files '*.py' web ui App/Sources | wc -l` → **0**
+- `scripts/build-dmg.sh` 종료 코드 0 → **0**
+- 번들 확인: `lipo -archs` 두 개, `codesign --verify --strict` 0 → **`scripts/check-bundle.sh` 0** (앱 · 번들 안 qakit 모두 `x86_64 arm64`)
+- 체크리스트
+  - [x] 검사 먼저: CI 번들 확인에 "번들 안 qakit이 Mach-O universal" · "`.py` 0개" 줄을 더하고 실패 보기 (`scripts/check-bundle.sh` → "Mach-O universal이 아닙니다: …kit/bin/qakit (Mach-O 아님)", 번들 안 `.py` 16개)
+  - [x] fallback 제거, universal `bin/qakit` 커밋, 소스 해시 확인 (D-21)
+  - [x] argparse와 같은 오류 출력(`usage:` 줄 + `qakit: error:` 줄)을 Rust로, 세 입력(inf/NaN, `-`로 시작하고 공백 든 위치 인자, `=` 든 짧은 옵션 묶음) 받기 (Q13)
+  - [x] 가짜 도구를 Rust 테스트 도구로, `--grep`은 fancy-regex (Q14 · D-29 · D-31)
+  - [x] 앱 번들(Info.plist · 아이콘 · kit), 안쪽 서명 먼저(D-17), DMG
+  - [x] 파이썬 · 웹 · Swift 앱 지우기, CI · release.sh를 cargo로
+  - [x] `macho-tools.py` → `macho-tools.swift` (Q8). 옛 계획 `docs/01_rust-port/`는 이미 이 맥에 없었어요 (Q11)
+
+### 구현
+
+| 파일 | 내용 |
+|---|---|
+| `qakit-cli/src/argparse.rs` | 파이썬 3.9 `argparse`를 그대로 옮겼어요 (D-40): `parse_known_args` · 옵션 모양(`O`/`A`/`-`) · nargs 패턴 · 하위 명령 이름공간 합치기 · 모르는 인자 순서 · 오류 문구 · `HelpFormatter` 줄바꿈 · `textwrap`(fancy-regex). 너비는 `COLUMNS` → 터미널(`TIOCGWINSZ`) → 80, 빼기 2. inf · nan은 이름공간에 글자로 두고 `float_value`로 읽어요 |
+| `qakit-cli/src/spec.rs` | 파이썬 argparse 정의를 덤프해 만든 명령 트리 (도움말 · metavar · 옵션 순서 그대로). `ui` 도움말만 앱 기준으로 바꿨어요 |
+| `qakit-cli/src/bin/qakit-fake-tool.rs` | 가짜 도구 (xcrun · xcodebuild 상주 실행기 HTTP · simslim · xcodegen · sysctl · gradlew · adb). `tests/fake-bin/fake_tool`(sh)이 `QAKIT_FAKE_NAME`을 붙여 불러요. calls.log는 한 줄을 한 번에 써요(녹화처럼 동시에 도는 가짜의 줄이 섞이지 않게) |
+| `qakit-cli/build.rs` · `scripts/source-hash.sh` | 소스 해시(qakit-core · qakit-cli 소스 + Cargo 설정의 git blob 해시)를 바이너리에 넣어요. `QAKIT_SOURCE_HASH=print bin/qakit` |
+| `scripts/build-cli.sh` | `--profile dist`(fat LTO · strip, 6.5 → 4.3MB/아키텍처)로 두 타깃 → lipo → `bin/qakit` (8.8MB). `--check`: universal · 소스 해시 · `/Users/` 경로 0개 |
+| `scripts/build-app.sh` | gpui 앱을 두 타깃으로(빌드 폴더는 `/tmp/qakit-dist-target` — gpui 셰이더가 OUT_DIR 경로를 넣어서) → lipo. kit은 `lib` · `ui/dist` 없이. 번들 안 qakit을 hardened runtime으로 먼저, 그다음 앱 서명 |
+| `scripts/check-bundle.sh` | universal 둘 · 바이너리 안 `/Users/` 0개 · `.py` 0개 · `ui/dist` · `lib/qakit` 없음 · plist · 아이콘 · `--version` · 안쪽 runtime 플래그 · 서명 · DMG |
+| `scripts/macho-tools.swift` | `fields` · `symbols` · `disasm` · `calls`. 파이썬판과 8가지 입력(오류 · 없는 심볼 · universal 포함)에서 출력 · 종료 코드가 같았어요 |
+| `.github/workflows/ci.yml` | rust(fmt · clippy `-D warnings` · test · `build-cli.sh --check` · 파이썬 0개), mac-app(Swift 도구 컴파일 · DMG · 번들 확인) |
+| `qakit-core` | `app_open::cmd_show`(옮기지 않았던 `show`), `base::py_sleep`(NaN · 음수 · 너무 큰 값을 파이썬 오류 문구로), `py::re_any`(`regex`가 못 읽으면 fancy-regex) |
+
+- 지운 것: `lib/qakit` · `Tools/gen-ids/gen_ids.py` · `Tools/scenario/*.py` · `tests/*.py`(22개) · `tests/golden/py_dump.py` · `py_ui.py` · `tests/fake-bin/fake_tool.py` · `docs/rust-port/step5|6` · `scripts/macho-tools.py` · `web/` · `ui/` · `App/Sources` · `crates/qakit-cli/src/args.rs`(clap) · `fallback.rs`
+- 골든 기록(`QAKIT_GOLDEN_RECORD=1`, `scripts/record-golden.sh`)은 이제 Rust 결과로 써요. `ui_api` 테스트는 qakit-cli로 옮겼어요(가짜 도구 바이너리를 같은 패키지에서 쓰려고).
+- 테스트 임시 폴더 이름의 프로세스 번호를 10자리로 고정했어요. 경로 길이가 바뀌면 300자로 자르는 MCP 기록 요약이 달라졌어요(mcp-device가 실행마다 흔들림).
+
+### 결정
+
+- D-40: 인자 읽기는 clap 대신 파이썬 argparse를 그대로 옮겨요. 오류 · 도움말 출력이 바이트까지 같아야 하고(Q13), clap으로는 `-x=1` 묶음 · `-`로 시작하는 위치 인자 · 줄바꿈이 달랐어요. clap 의존성을 뺐어요.
+- D-41: `bin/qakit`은 universal 바이너리로 커밋하고, 바이트가 아니라 소스 해시로 낡았는지 봐요(맥마다 빌드 결과가 달라서). 커밋하는 바이너리 · 앱은 `--remap-path-prefix`로 홈 경로를 지워요(만든 사람의 사용자 이름이 남지 않게).
+- D-42: 골든은 파이썬으로 기록한 것을 그대로 두고, 이제 Rust가 기준이에요. 출력을 일부러 바꿀 때만 다시 기록해요.
+- D-32 범위(파이썬 traceback → Rust 오류)로 남긴 차이: 유니코드 숫자(`٣`)를 정수로 읽지 않음, `-h=`가 traceback 대신 "ignored explicit argument ''"(종료 코드 2).
+
+### 검사 결과 (이 맥)
+
+- 차등 퍼징(파이썬 argparse 덤프 vs Rust `QAKIT_GOLDEN_DUMP=parse`, 코드 · stdout · stderr): 2,060개 + 3,560개, 위 D-32 차이 말고 0개 다름
+- 골든: base(+71: 도움말 35개 · 너비 6개 · 오류 22개 · Q13 8개) · device(+2: lookbehind · 역참조 grep) · run · mcp · ui_api 모두 같음. 가짜 도구가 Rust라 golden_device가 21초 → 5초
+- `cargo fmt --check` 0, `cargo clippy --workspace --all-targets -- -D warnings` 0, `cargo test --workspace` 0
+- `scripts/build-cli.sh --check` 0, `scripts/build-dmg.sh` 0, `scripts/check-bundle.sh` 0 (DMG 26MB)
+- **아직**: CI는 push 뒤 처음 돌아요(`rustup toolchain install`이 rust-toolchain.toml을 읽는지, macos-latest에서 gpui Metal 셰이더 빌드가 되는지 봐야 해요).
+
 ## 남은 일 (순서대로)
 
 1. 테크 스펙 최신화 (second-brain — 이 맥에 없어서 못 했어요)
@@ -303,14 +354,16 @@
    - build-all을 돌리고 아티팩트를 고쳐요(base `1797488560-2eed`).
    - 6단계 근거 · 결정을 더해요: 테스트 전용 경로 표(D-8), `track_group`, YAML 오류 케이스 바꿈, 파이썬 `ai_start` 버그.
 2. 에뮬레이터로 `H264` 실시간 화면을 한 번 돌려 봐요 (이 맥에 AVD가 없었어요).
-3. 이 파일과 `docs/rust-port/step5/` · `step6/`를 정리해요(생성 스크립트를 남길지 정하기).
+3. 이 파일을 정리해요 (`step5/` · `step6/` 생성 스크립트는 10단계에서 파이썬과 함께 지웠어요).
 4. 7단계 눈 확인을 마저 해요 (위 "아직"). 테크 스펙에 7단계 근거 · 결정을 더해요.
 5. 8단계 눈 확인을 마저 해요 (위 "아직" — 실행 · 멈춤 · ⌘S 충돌). 테크 스펙에 8단계 근거 · 결정을 더해요.
 6. 9단계 눈 확인을 마저 해요 (위 "아직" — 누르는 동작 · 녹화 · 저장 흐름 · AI 대화 · 안드로이드). 테크 스펙에 9단계 근거 · 결정을 더해요.
-7. 10단계로 가요.
+7. push 뒤 CI 두 작업(rust · mac-app)이 도는지 봐요.
+8. 11단계로 가요: README · docs · skills/qa-kit · PLAN.md(새 결정 D-40~42, D-18), `--version` 시간, 크기 기록.
 
 ## 주의
 
 - golden_mcp의 `kit`은 진짜 도구 폴더의 항목을 링크로 이어요. 임시 도구 폴더에 파일을 쓸 때는 링크가 아닌지 봐요. `.gitignore`가 링크였을 때 `kit_git`이 진짜 저장소 `.gitignore`를 덮어쓴 적이 있어요. 지금은 `.gitignore` · `NOTES.txt`를 링크에서 빼서 막았어요.
 - `docs/01_rust-port/`(커밋 안 된 스펙 사본)는 이 PR에 넣지 않았어요.
-- 파이썬 `lib/qakit`은 10단계까지 기준이라 고치지 않아요.
+- 파이썬은 10단계에서 지웠어요. 골든이 기준이에요(D-42). 출력을 바꾸면 `scripts/record-golden.sh` 뒤 `git diff tests/golden`을 하나씩 봐요.
+- 소스를 고쳤으면 커밋 전에 `scripts/build-cli.sh`로 `bin/qakit`을 다시 만들어요. CI가 소스 해시로 막아요.

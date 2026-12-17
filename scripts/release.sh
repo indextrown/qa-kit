@@ -12,7 +12,7 @@
 # 릴리스 노트: --notes 파일이 없으면 지난 태그 이후 develop에 병합된 PR 제목으로 만든다.
 # 금지어 검사: 시범 앱 이름 등 저장소에 들어가면 안 되는 말은 저장소에 적을 수 없으므로
 #   환경 변수 QAKIT_FORBIDDEN (정규식, 예: 'appname|앱이름') 또는 ~/.config/qakit/forbidden-words (한 줄 정규식)에서 읽는다.
-# 필요한 것: git flow (git-flow-avh), gh (로그인), python3, npm.
+# 필요한 것: git flow (git-flow-avh), gh (로그인), Rust (rust-toolchain.toml — docs/development.md).
 set -euo pipefail
 cd "${QAKIT_REPO:-$(dirname "$0")/..}"   # QAKIT_REPO: 다른 체크아웃에서 시험할 때
 
@@ -55,23 +55,16 @@ git rev-parse -q --verify "refs/tags/v$NEW" >/dev/null && die "태그 v${NEW}가
 ok "버전 $CUR → $NEW"
 
 say "2. 점검"
-python3 -m py_compile bin/qakit lib/qakit/*.py Tools/gen-ids/gen_ids.py Tools/scenario/scenario_tools.py && ok "컴파일"
-if [ -d tests ]; then
-  python3 -m unittest discover -s tests >/tmp/qakit-release-tests.log 2>&1 || { tail -30 /tmp/qakit-release-tests.log; die "테스트 실패"; }
-  ok "테스트 ($(grep -o 'Ran [0-9]* tests' /tmp/qakit-release-tests.log))"
-else
-  printf '  ⚠️  tests/ 없음 — 테스트 건너뜀\n'
-fi
-(cd web && { [ -d node_modules ] || npm ci --silent; } && npm run build >/tmp/qakit-release-web.log 2>&1) || { tail -20 /tmp/qakit-release-web.log; die "UI 빌드 실패"; }
-[ -z "$(git status --porcelain ui/dist)" ] || { git status --porcelain ui/dist; die "ui/dist가 web/ 소스와 다릅니다 — 빌드 결과를 커밋하세요"; }
-for f in $(grep -o 'assets/[^"]*' ui/dist/index.html); do
-  git ls-files --error-unmatch "ui/dist/$f" >/dev/null 2>&1 || die "커밋 안 된 빌드 파일: ui/dist/$f"
-done
-ok "UI 빌드 = 커밋된 ui/dist"
+cargo test --workspace --locked >/tmp/qakit-release-tests.log 2>&1 || { tail -30 /tmp/qakit-release-tests.log; die "테스트 실패"; }
+ok "테스트 (cargo test --workspace)"
+scripts/build-cli.sh --check >/dev/null || die "bin/qakit이 universal이 아니거나 지금 소스로 빌드되지 않았습니다 — scripts/build-cli.sh 뒤 커밋하세요"
+ok "bin/qakit = 지금 소스 (universal)"
+[ -z "$(git ls-files '*.py' web ui App/Sources)" ] || die "지운 파이썬 · 웹 · Swift 앱 파일이 있습니다"
+ok "파이썬 · 웹 파일 0개"
 PATTERN="${QAKIT_FORBIDDEN:-}"
 [ -z "$PATTERN" ] && [ -f "$HOME/.config/qakit/forbidden-words" ] && PATTERN="$(head -1 "$HOME/.config/qakit/forbidden-words")"
 if [ -n "$PATTERN" ]; then
-  HITS="$(grep -rniE "$PATTERN" --exclude-dir=.build --exclude-dir=docs --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.git . || true)"
+  HITS="$(grep -rniE "$PATTERN" --exclude-dir=.build --exclude-dir=docs --exclude-dir=target --exclude-dir=dist --exclude-dir=.git . || true)"
   [ -z "$HITS" ] || { echo "$HITS" | head -10; die "금지어가 있습니다"; }
   ok "금지어 없음"
 else

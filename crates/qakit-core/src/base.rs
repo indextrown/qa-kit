@@ -1344,6 +1344,23 @@ fn exit_code(status: std::process::ExitStatus) -> i32 {
         .unwrap_or_else(|| -status.signal().unwrap_or(0))
 }
 
+/// 파이썬 `time.sleep(secs)`. 음수 · 무한대 · NaN은 파이썬처럼 멈춰요(파이썬은 traceback, 여기는 그 마지막 줄 문구, D-32).
+pub fn py_sleep(secs: f64) -> Result<()> {
+    if secs.is_nan() {
+        return Err(Fail::new("ValueError: Invalid value NaN (not a number)"));
+    }
+    if secs < 0.0 {
+        return Err(Fail::new("ValueError: sleep length must be non-negative"));
+    }
+    if !secs.is_finite() || secs > 9.2e9 {
+        return Err(Fail::new(
+            "OverflowError: timestamp too large to convert to C _PyTime_t",
+        ));
+    }
+    std::thread::sleep(Duration::from_secs_f64(secs));
+    Ok(())
+}
+
 /// 시간 제한이 있는 일을 돌려 `(결과, 시간을 넘겼는지)`를 돌려줘요 (`limited`). doctor가 그 항목만 "확인 못 함"으로 표시해요.
 pub fn limited<T>(
     f: impl FnOnce() -> std::result::Result<T, RunError>,

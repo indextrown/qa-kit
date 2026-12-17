@@ -1,5 +1,5 @@
-//! 골든 비교(`tests/golden/py_dump.py call`)용 함수 부르기. `QAKIT_GOLDEN_DUMP=call <함수> <인자...>`로 불러요.
-//! 출력은 `py_dump.py`와 바이트까지 같아요. 10단계에서 파이썬과 함께 지워요.
+//! 골든 비교용 함수 부르기. `QAKIT_GOLDEN_DUMP=call <함수> <인자...>`로 불러요.
+//! 출력은 예전 파이썬 `tests/golden/py_dump.py`(10단계에서 지움)와 바이트까지 같아서, 그때 기록한 골든을 그대로 비교해요.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

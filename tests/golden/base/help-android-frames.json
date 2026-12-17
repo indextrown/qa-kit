@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit android frames [-h] --port PORT\n\noptional arguments:\n  -h, --help   show this help message and exit\n  --port PORT\n",
+  "stderr": ""
+}

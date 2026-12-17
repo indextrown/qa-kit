@@ -4556,6 +4556,90 @@
    "files": {
     "home/avds/qakit.avd/config.ini": "hw.gpu.enabled=yes\nhw.gpu.mode=host\nhw.keyboard=yes\nother=1\n"
    }
+  },
+  {
+   "name": "android-logs-grep-lookbehind",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--grep",
+    "(?<=Main)Activity"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-grep-backref",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--grep",
+    "(t)\\1p"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
   }
  ]
 }

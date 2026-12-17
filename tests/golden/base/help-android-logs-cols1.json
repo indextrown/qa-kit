@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit android logs\n       [-h]\n       [--avd AVD]\n       [--package PACKAGE]\n       [--since SINCE]\n       [-n LINES]\n       [-f]\n       [--level {V,D,I,W,E,F}]\n       [--grep GREP]\n       [--crash]\n       [--net]\n       [--json]\n       [--build {debug,release}]\n\noptional arguments:\n  -h, --help\n    show this\n    help\n    message and\n    exit\n  --avd AVD\n    여러 기기 중 이\n    AVD의 에뮬레이터\n  --package PACKAGE\n    이 앱 (기본:\n    작업공간 packag\n    eName, 없으면\n    앞에 있는 앱)\n  --since SINCE\n    최근 이만큼\n    (30s, 10m,\n    2h)\n  -n LINES, --lines LINES\n    --since 없을\n    때 마지막 몇 줄\n    (기본 300)\n  -f, --follow\n    실시간으로 계속 보기\n  --level {V,D,I,W,E,F}\n    이 수준 이상만\n    (W: 경고·오류)\n  --grep GREP\n    이 글자(정규식)가\n    들어간 줄만\n  --crash\n    크래시·ANR만\n    (난독화 빌드는 ma\n    pping.txt로\n    복원)\n  --net\n    네트워크(OkHttp\n    로그) 줄만 +\n    실패한 요청\n  --json\n    요약을 JSON으로\n  --build {debug,release}\n    빌드 종류 (기본\n    debug) — 어느\n    packageName\n    의 로그인지\n",
+  "stderr": ""
+}

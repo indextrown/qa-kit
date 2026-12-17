@@ -1792,7 +1792,7 @@ pub fn verify_ids(ws: &Workspace, trees: &[gen_ids::Node], model: &gen_ids::Mode
     }
     if !missing.is_empty() {
         return Err(Fail::new("생성 ID와 런타임 ID가 다릅니다.")
-            .hint("AutoID 규칙과 gen_ids.py 규칙 차이 — 도구 버그로 보고하세요."));
+            .hint("AutoID 규칙과 gen-ids 규칙 차이 — 도구 버그로 보고하세요."));
     }
     ok("생성 ID가 런타임 ID와 일치");
     Ok(())

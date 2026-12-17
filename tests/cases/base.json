@@ -1338,6 +1338,620 @@
     "--device-profile",
     "pixel_tablet"
    ]
+  },
+  {
+   "name": "help-top",
+   "kind": "cli",
+   "args": [
+    "-h"
+   ]
+  },
+  {
+   "name": "help-init",
+   "kind": "cli",
+   "args": [
+    "init",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-install-skill",
+   "kind": "cli",
+   "args": [
+    "install-skill",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-serve",
+   "kind": "cli",
+   "args": [
+    "serve",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-do",
+   "kind": "cli",
+   "args": [
+    "do",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-touch",
+   "kind": "cli",
+   "args": [
+    "touch",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-coverage",
+   "kind": "cli",
+   "args": [
+    "coverage",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-mcp",
+   "kind": "cli",
+   "args": [
+    "mcp",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-ui",
+   "kind": "cli",
+   "args": [
+    "ui",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-show",
+   "kind": "cli",
+   "args": [
+    "show",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-update",
+   "kind": "cli",
+   "args": [
+    "update",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-doctor",
+   "kind": "cli",
+   "args": [
+    "doctor",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-build-app",
+   "kind": "cli",
+   "args": [
+    "build-app",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-swiftui-ids",
+   "kind": "cli",
+   "args": [
+    "swiftui-ids",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-sync",
+   "kind": "cli",
+   "args": [
+    "sync",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-worktree-update",
+   "kind": "cli",
+   "args": [
+    "worktree-update",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-gen-ids",
+   "kind": "cli",
+   "args": [
+    "gen-ids",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-dump-ui",
+   "kind": "cli",
+   "args": [
+    "dump-ui",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-test",
+   "kind": "cli",
+   "args": [
+    "test",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-run",
+   "kind": "cli",
+   "args": [
+    "run",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-check",
+   "kind": "cli",
+   "args": [
+    "check",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-save",
+   "kind": "cli",
+   "args": [
+    "save",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-restore",
+   "kind": "cli",
+   "args": [
+    "restore",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-readme",
+   "kind": "cli",
+   "args": [
+    "readme",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-history",
+   "kind": "cli",
+   "args": [
+    "history",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-summarize",
+   "kind": "cli",
+   "args": [
+    "summarize",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-android",
+   "kind": "cli",
+   "args": [
+    "android",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-android-setup",
+   "kind": "cli",
+   "args": [
+    "android",
+    "setup",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-android-doctor",
+   "kind": "cli",
+   "args": [
+    "android",
+    "doctor",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-android-boot",
+   "kind": "cli",
+   "args": [
+    "android",
+    "boot",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-android-rotate",
+   "kind": "cli",
+   "args": [
+    "android",
+    "rotate",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-android-screen",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-android-dump",
+   "kind": "cli",
+   "args": [
+    "android",
+    "dump",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-android-logs",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-android-frames",
+   "kind": "cli",
+   "args": [
+    "android",
+    "frames",
+    "-h"
+   ]
+  },
+  {
+   "name": "help-top-cols40",
+   "kind": "cli",
+   "args": [
+    "-h"
+   ],
+   "env": {
+    "COLUMNS": "40"
+   }
+  },
+  {
+   "name": "help-top-cols200",
+   "kind": "cli",
+   "args": [
+    "-h"
+   ],
+   "env": {
+    "COLUMNS": "200"
+   }
+  },
+  {
+   "name": "help-run-cols50",
+   "kind": "cli",
+   "args": [
+    "run",
+    "-h"
+   ],
+   "env": {
+    "COLUMNS": "50"
+   }
+  },
+  {
+   "name": "help-run-cols160",
+   "kind": "cli",
+   "args": [
+    "run",
+    "-h"
+   ],
+   "env": {
+    "COLUMNS": "160"
+   }
+  },
+  {
+   "name": "help-android-cols30",
+   "kind": "cli",
+   "args": [
+    "android",
+    "-h"
+   ],
+   "env": {
+    "COLUMNS": "30"
+   }
+  },
+  {
+   "name": "help-android-logs-cols1",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "-h"
+   ],
+   "env": {
+    "COLUMNS": "1"
+   }
+  },
+  {
+   "name": "err10-help-explicit",
+   "kind": "cli",
+   "args": [
+    "doctor",
+    "-hx"
+   ]
+  },
+  {
+   "name": "err10-help-after-error",
+   "kind": "cli",
+   "args": [
+    "doctor",
+    "--timeout",
+    "x",
+    "-h"
+   ]
+  },
+  {
+   "name": "err10-error-after-help",
+   "kind": "cli",
+   "args": [
+    "doctor",
+    "-h",
+    "--timeout",
+    "x"
+   ]
+  },
+  {
+   "name": "err10-version-explicit",
+   "kind": "cli",
+   "args": [
+    "--version=1"
+   ]
+  },
+  {
+   "name": "err10-flag-explicit",
+   "kind": "cli",
+   "args": [
+    "run",
+    "--reset=1"
+   ]
+  },
+  {
+   "name": "err10-expected-one",
+   "kind": "cli",
+   "args": [
+    "run",
+    "--tag"
+   ]
+  },
+  {
+   "name": "err10-invalid-float",
+   "kind": "cli",
+   "args": [
+    "do",
+    "x",
+    "--settle",
+    "soon"
+   ]
+  },
+  {
+   "name": "err10-invalid-choice-opt",
+   "kind": "cli",
+   "args": [
+    "run",
+    "--video",
+    "never"
+   ]
+  },
+  {
+   "name": "err10-invalid-choice-pos",
+   "kind": "cli",
+   "args": [
+    "android",
+    "rotate",
+    "sideways"
+   ]
+  },
+  {
+   "name": "err10-android-invalid-sub",
+   "kind": "cli",
+   "args": [
+    "android",
+    "nope"
+   ]
+  },
+  {
+   "name": "err10-android-required-sub",
+   "kind": "cli",
+   "args": [
+    "android"
+   ]
+  },
+  {
+   "name": "err10-required-positional",
+   "kind": "cli",
+   "args": [
+    "init"
+   ]
+  },
+  {
+   "name": "err10-required-plus",
+   "kind": "cli",
+   "args": [
+    "do"
+   ]
+  },
+  {
+   "name": "err10-required-option",
+   "kind": "cli",
+   "args": [
+    "android",
+    "frames"
+   ]
+  },
+  {
+   "name": "err10-run-not-allowed",
+   "kind": "cli",
+   "args": [
+    "run",
+    "--fail-fast",
+    "--keep-going"
+   ]
+  },
+  {
+   "name": "err10-ambiguous-sub-option",
+   "kind": "cli",
+   "args": [
+    "run",
+    "--no-p"
+   ]
+  },
+  {
+   "name": "err10-unrecognized-many",
+   "kind": "cli",
+   "args": [
+    "--bogus",
+    "doctor",
+    "--zzz",
+    "extra"
+   ]
+  },
+  {
+   "name": "err10-unrecognized-nested",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "-z"
+   ]
+  },
+  {
+   "name": "err10-short-unknown-bundle",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "-fz"
+   ]
+  },
+  {
+   "name": "err10-dash-dash",
+   "kind": "cli",
+   "args": [
+    "check",
+    "--",
+    "--json"
+   ]
+  },
+  {
+   "name": "err10-negative-number",
+   "kind": "cli",
+   "args": [
+    "history",
+    "-n",
+    "-5",
+    "--test"
+   ]
+  },
+  {
+   "name": "err10-int-unicode-space",
+   "kind": "cli",
+   "args": [
+    "history",
+    "-n",
+    " 1_0 "
+   ]
+  },
+  {
+   "name": "q13-dash-space-value",
+   "kind": "parse",
+   "args": [
+    "do",
+    "--title",
+    "-a b",
+    "x"
+   ]
+  },
+  {
+   "name": "q13-dash-space-positional",
+   "kind": "parse",
+   "args": [
+    "check",
+    "-a b"
+   ]
+  },
+  {
+   "name": "q13-short-equals",
+   "kind": "parse",
+   "args": [
+    "android",
+    "dump",
+    "-o=out.txt"
+   ]
+  },
+  {
+   "name": "q13-short-bundle-equals",
+   "kind": "parse",
+   "args": [
+    "android",
+    "logs",
+    "-fn=5"
+   ]
+  },
+  {
+   "name": "q13-short-bundle",
+   "kind": "parse",
+   "args": [
+    "android",
+    "logs",
+    "-fn5"
+   ]
+  },
+  {
+   "name": "q13-float-inf",
+   "kind": "cli",
+   "args": [
+    "dump-ui",
+    "--settle",
+    "inf"
+   ]
+  },
+  {
+   "name": "q13-float-nan",
+   "kind": "cli",
+   "args": [
+    "do",
+    "x",
+    "--settle",
+    "NaN"
+   ]
+  },
+  {
+   "name": "q13-float-overflow",
+   "kind": "cli",
+   "args": [
+    "do",
+    "x",
+    "--settle=1e400"
+   ]
   }
  ]
 }

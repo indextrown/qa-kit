@@ -290,8 +290,40 @@ pub fn round_int(f: f64) -> i64 {
 /// - `$`(MULTILINE 아님): 파이썬은 끝의 줄바꿈 하나 앞에서도 맞아요 → `(?:\n?\z)`.
 /// - `\Z` → `\z`.
 ///
-/// 옮길 수 없는 패턴(뒤돌아보기 등)이면 `Err`예요.
+/// 옮길 수 없는 패턴(뒤돌아보기 등)이면 `Err`예요. 그런 패턴까지 받으려면 [`re_any`]를 써요.
 pub fn re(pattern: &str, flags: &str) -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(&translate_re(pattern, flags))
+}
+
+/// 사용자가 준 파이썬 정규식(`android logs --grep`). `regex`가 받지 못하는 뒤돌아보기 · 뒤 참조는
+/// `fancy-regex`로 받아요(Q14). 파이썬도 받지 못하는 패턴이면 `Err`(오류 문구)예요.
+pub enum PyRegex {
+    Fast(regex::Regex),
+    Fancy(fancy_regex::Regex),
+}
+
+impl PyRegex {
+    /// `pattern.search(text)`가 맞는지.
+    pub fn is_match(&self, text: &str) -> bool {
+        match self {
+            PyRegex::Fast(re) => re.is_match(text),
+            // 되짚기 한도를 넘으면 맞지 않은 것으로 봐요(파이썬은 끝까지 찾아요).
+            PyRegex::Fancy(re) => re.is_match(text).unwrap_or(false),
+        }
+    }
+}
+
+pub fn re_any(pattern: &str, flags: &str) -> Result<PyRegex, String> {
+    let translated = translate_re(pattern, flags);
+    match regex::Regex::new(&translated) {
+        Ok(re) => Ok(PyRegex::Fast(re)),
+        Err(_) => fancy_regex::Regex::new(&translated)
+            .map(PyRegex::Fancy)
+            .map_err(|e| e.to_string()),
+    }
+}
+
+fn translate_re(pattern: &str, flags: &str) -> String {
     let multiline = flags.contains('m');
     let mut out = String::new();
     if !flags.is_empty() {
@@ -344,7 +376,7 @@ pub fn re(pattern: &str, flags: &str) -> Result<regex::Regex, regex::Error> {
         }
         i += 1;
     }
-    regex::Regex::new(&out)
+    out
 }
 
 /// 프로그램에 적힌 패턴용 [`re`]. 옮기지 못하면 프로그램 오류예요.
@@ -665,6 +697,22 @@ fn write_json_str(out: &mut String, s: &str) {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn re_any_takes_lookbehind_and_backrefs() {
+        let look = re_any("(?<=Main)Activity", "i").unwrap();
+        assert!(matches!(look, PyRegex::Fancy(_)));
+        assert!(look.is_match("I MainActivity: started"));
+        assert!(!look.is_match("ActivityManager"));
+        let back = re_any(r"(t)\1p", "i").unwrap();
+        assert!(back.is_match("OkHttpClient"));
+        assert!(matches!(
+            re_any("REPO|main", "i").unwrap(),
+            PyRegex::Fast(_)
+        ));
+        assert!(re_any("(unclosed", "i").is_err());
+    }
+
     use super::*;
 
     #[test]

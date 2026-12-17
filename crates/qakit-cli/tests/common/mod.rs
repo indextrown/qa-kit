@@ -1,7 +1,8 @@
 //! 골든 비교 공통 장치 (2단계 golden_base, 3단계 golden_device).
 //!
-//! 케이스마다 임시 폴더(작업공간 사본 · 홈 · TMPDIR · 가짜 도구 상태)를 만들고, 같은 조건에서 Rust와 파이썬을 돌려
-//! 결과 JSON을 `tests/golden/<묶음>/<이름>.json`과 비교해요. `QAKIT_GOLDEN_RECORD=1`이면 파이썬 결과로 골든을 다시 써요.
+//! 케이스마다 임시 폴더(작업공간 사본 · 홈 · TMPDIR · 가짜 도구 상태)를 만들고 qakit을 돌려 결과 JSON을
+//! `tests/golden/<묶음>/<이름>.json`과 비교해요. 골든은 처음에 파이썬 qakit으로 기록했고(D-3), 10단계에서 파이썬을
+//! 지운 뒤로는 `QAKIT_GOLDEN_RECORD=1`이면 지금 Rust 결과로 다시 써요(일부러 바꾼 출력만).
 
 #![allow(dead_code)]
 
@@ -10,8 +11,6 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde_json::{json, Value};
-
-pub const PYTHON: &str = "/usr/bin/python3";
 
 pub fn kit_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -37,14 +36,15 @@ pub fn copy_dir(from: &Path, to: &Path) {
 pub struct Sandbox {
     pub root: PathBuf,
     pub cwd: PathBuf,
-    /// 가짜 도구(`tests/fake-bin/fake_tool.py`)가 상태와 부른 명령을 남기는 곳
+    /// 가짜 도구(`tests/fake-bin/fake_tool` → `qakit-fake-tool`)가 상태와 부른 명령을 남기는 곳
     pub fake: PathBuf,
 }
 
 impl Sandbox {
     pub fn new(group: &str, name: &str, case: &Value) -> Self {
+        // 프로세스 번호는 자리수를 고정해요. 경로 길이가 바뀌면 글자 수로 자른 출력(MCP 기록 요약 300자)이 달라져요.
         let root = std::env::temp_dir().canonicalize().unwrap().join(format!(
-            "qakit-golden-{}-{group}-{name}",
+            "qakit-golden-{:010}-{group}-{name}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&root);
@@ -86,7 +86,7 @@ impl Sandbox {
 
     /// 가짜 Android SDK(`<임시>/sdk`)와 JDK(`<임시>/jdk`). 도구는 모두 가짜 도구로 이어요.
     fn make_android_sdk(&self) {
-        let tool = kit_dir().join("tests/fake-bin/fake_tool.py");
+        let tool = kit_dir().join("tests/fake-bin/fake_tool");
         for rel in [
             "sdk/platform-tools/adb",
             "sdk/emulator/emulator",
@@ -120,9 +120,9 @@ impl Sandbox {
             .env("HOME", self.root.join("home"))
             .env("TMPDIR", self.root.join("tmp"))
             .env("QAKIT_FAKE_DIR", &self.fake)
-            .env("LANG", "en_US.UTF-8")
-            .env("PYTHONIOENCODING", "utf-8")
-            .env("PYTHONDONTWRITEBYTECODE", "1");
+            .env("LANG", "en_US.UTF-8");
+        // `tests/fake-bin/fake_tool`(sh)이 부를 Rust 가짜 도구
+        command.env("QAKIT_FAKE_TOOL", env!("CARGO_BIN_EXE_qakit-fake-tool"));
         if case["android"].as_bool() == Some(true) {
             command
                 .env("ANDROID_HOME", self.root.join("sdk"))

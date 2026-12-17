@@ -1132,7 +1132,6 @@ impl McpSession {
             .arg(&root)
             .args(qakit_child_args(&self.ws))
             .args(args)
-            .env("PYTHONUNBUFFERED", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

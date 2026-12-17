@@ -201,6 +201,77 @@ pub fn cmd_ui(explicit: Option<&str>, no_open: bool, port: i64) -> Result<()> {
     Ok(())
 }
 
+/// 시뮬레이터 화면 앱: Xcode 27+는 Device Hub, 이전은 Simulator. 없으면 `None` (`simulator_viewer_app`).
+pub fn simulator_viewer_app() -> Option<PathBuf> {
+    let out = base::run(&["xcode-select", "-p"], base::RunOptions::unchecked())
+        .map(|r| crate::py::strip(&r.stdout).to_string())
+        .unwrap_or_default();
+    let dev = PathBuf::from(if out.is_empty() {
+        "/Applications/Xcode.app/Contents/Developer".to_string()
+    } else {
+        out
+    });
+    let parent = dev.parent().map(Path::to_path_buf).unwrap_or_default();
+    [
+        parent.join("Applications").join("DeviceHub.app"),
+        dev.join("Applications").join("Simulator.app"),
+    ]
+    .into_iter()
+    .find(|p| p.exists())
+}
+
+/// `qakit show`: 시뮬레이터 화면을 띄우고 대상 앱을 실행해요 (로그인 등 사람이 직접 만질 때).
+pub fn cmd_show(explicit: Option<&str>, no_launch: bool) -> Result<()> {
+    let mut ws = base::find_workspace(explicit)?;
+    if ws.device.is_some() {
+        return Err(Fail::new(
+            "qakit show는 시뮬레이터용입니다. 실기기는 기기 화면을 직접 보세요.",
+        ));
+    }
+    let udid = crate::device::ensure_booted(&mut ws)?;
+    match simulator_viewer_app() {
+        Some(viewer) => {
+            let viewer_s = viewer.display().to_string();
+            let _ = base::run(
+                &["open", &viewer_s, "--args", "-CurrentDeviceUDID", &udid],
+                base::RunOptions::unchecked(),
+            );
+            let stem = viewer
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            base::ok(&format!("{stem} 열림 → {}", ws.simulator));
+        }
+        None => base::warn(
+            "시뮬레이터 화면 앱(Device Hub / Simulator)을 찾지 못했습니다. Xcode 설치를 확인하세요",
+        ),
+    }
+    if no_launch {
+        return Ok(());
+    }
+    let bundle = ws.bundle_id.py_str();
+    if !crate::device::app_installed(&udid, &bundle, None)? {
+        return Err(
+            Fail::new(format!("시뮬레이터에 {bundle}가 설치되어 있지 않습니다."))
+                .hint("qakit build-app"),
+        );
+    }
+    let r = base::run(
+        &["xcrun", "simctl", "launch", &udid, &bundle],
+        base::RunOptions::unchecked(),
+    )?;
+    if r.code == 0 {
+        base::ok(&format!("{bundle} 실행"));
+    } else {
+        let text = crate::py::strip(&r.stdout);
+        let n = text.chars().count();
+        let tail: String = text.chars().skip(n.saturating_sub(200)).collect();
+        base::warn(&format!("앱을 실행하지 못했습니다: {tail}"));
+    }
+    base::info("상주 실행기나 테스트가 도는 동안에는 화면을 만지지 마세요 (입력이 섞임)");
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

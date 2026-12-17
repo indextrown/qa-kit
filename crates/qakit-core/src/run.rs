@@ -1723,13 +1723,9 @@ pub fn id_sources_fingerprint(ws: &Workspace) -> String {
         };
         h.update(format!("{}\0{}\0{}\n", f.display(), ns(&st), st.len()).as_bytes());
     }
-    for tool in [
-        kit_dir().join("Tools").join("gen-ids").join("gen_ids.py"),
-        build::swiftui_ids_dir().join("Package.swift"),
-    ] {
-        if let Ok(st) = std::fs::metadata(&tool) {
-            h.update(format!("{}\0{}\n", tool.display(), ns(&st)).as_bytes());
-        }
+    let tool = build::swiftui_ids_dir().join("Package.swift");
+    if let Ok(st) = std::fs::metadata(&tool) {
+        h.update(format!("{}\0{}\n", tool.display(), ns(&st)).as_bytes());
     }
     let mut swift: Vec<PathBuf> = base::rglob(&build::swiftui_ids_dir().join("Sources"))
         .into_iter()

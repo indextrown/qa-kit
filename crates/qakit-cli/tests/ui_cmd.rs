@@ -34,7 +34,6 @@ fn qakit(dir: &Path, app: &Path, args: &[&str]) -> std::process::Output {
         .current_dir(dir.join("ws"))
         .env("HOME", dir.join("home"))
         .env("QAKIT_APP", app)
-        .env("QAKIT_FALLBACK_FORBID", "1")
         .env(
             "PATH",
             format!("{}:/usr/bin:/bin", dir.join("bin").display()),

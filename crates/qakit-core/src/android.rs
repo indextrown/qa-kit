@@ -1407,7 +1407,7 @@ pub fn cmd_android_dump(args: &DumpArgs) -> Result<()> {
         return Err(no_device());
     };
     if args.settle != 0.0 {
-        std::thread::sleep(Duration::from_secs_f64(args.settle.max(0.0)));
+        base::py_sleep(args.settle)?;
     }
     let (text, meta) = android_dump_text(&serial, args.package.as_deref())?;
     let out = args.out.as_deref().filter(|o| !o.is_empty());
@@ -2244,8 +2244,8 @@ pub struct LogsArgs {
     pub lines: i64,
     pub follow: bool,
     pub level: Option<String>,
-    /// `--grep`을 옮긴 정규식(대소문자 무시). 옮기지 못하는 패턴은 명령이 파이썬으로 넘겨요.
-    pub grep: Option<Regex>,
+    /// `--grep`을 옮긴 정규식(대소문자 무시). 뒤돌아보기 · 뒤 참조는 `fancy-regex`가 받아요(Q14).
+    pub grep: Option<crate::py::PyRegex>,
     pub crash: bool,
     pub net: bool,
     pub json: bool,
@@ -2525,9 +2525,7 @@ pub fn android_dump_ui_ws(ws: &mut Workspace, args: &crate::setup::DumpUiArgs) -
     let mask = base::masker(&ws.secrets());
     let package = (!ws.package.is_empty()).then_some(ws.package.as_str());
     let Some(wait_id) = args.wait_id.as_deref().filter(|w| !w.is_empty()) else {
-        std::thread::sleep(Duration::from_secs_f64(
-            args.settle.as_f64().unwrap_or(0.0).max(0.0),
-        ));
+        base::py_sleep(args.settle.as_f64().unwrap_or(0.0))?;
         let (text, _) = android_dump_text(&serial, package)?;
         return Ok(mask(&text));
     };

@@ -3,11 +3,12 @@ name = "qakit-core"
 version = "0.0.0"
 edition.workspace = true
 publish = false
-description = "qakit 명령과 QA Kit 앱이 함께 쓰는 라이브러리. lib/qakit/*.py를 구역 순서대로 옮겨요."
+description = "qakit 명령과 QA Kit 앱이 함께 쓰는 라이브러리. 예전 파이썬 lib/qakit/*.py를 구역 순서대로 옮겼어요."
 
 [dependencies]
 libc.workspace = true
 regex.workspace = true
+fancy-regex.workspace = true
 roxmltree.workspace = true
 serde_json.workspace = true
 

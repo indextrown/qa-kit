@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit android rotate [-h] [--avd AVD] {landscape,portrait,auto}\n\npositional arguments:\n  {landscape,portrait,auto}\n\noptional arguments:\n  -h, --help            show this help message and exit\n  --avd AVD             여러 기기 중 이 AVD의 에뮬레이터\n",
+  "stderr": ""
+}

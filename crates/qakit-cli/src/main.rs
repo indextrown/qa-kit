@@ -1,31 +1,31 @@
 //! `qakit` 명령.
 //!
-//! 인자를 argparse와 같은 규칙으로 읽고, 옮긴 명령은 Rust로 돌려요. 아직 옮기지 않은 명령과 오류 · 도움말은
-//! [`fallback`]이 파이썬 `bin/qakit`에 같은 인자로 넘겨요(D-2). 10단계에서 파이썬을 지우며 넘기기도 지워요.
+//! 인자는 파이썬 argparse를 그대로 옮긴 [`argparse`]가 [`spec`] 표대로 읽어요. 오류 문구 · 도움말 · 종료 코드가
+//! 파이썬 qakit과 같아요(Q13, D-40).
 
-mod args;
-mod fallback;
+mod argparse;
 mod golden;
 mod spec;
 
-use std::ffi::OsString;
 use std::path::PathBuf;
 
 use serde_json::{json, Value};
 
-use args::{Parsed, Reject};
+use argparse::Stop;
 use qakit_core::base::{self, BuildMode, RunOptions, Workspace};
 use qakit_core::{timing, yaml};
 
 fn main() {
-    let raw: Vec<OsString> = std::env::args_os().skip(1).collect();
-    let Some(args) = raw
-        .iter()
-        .map(|a| a.to_str().map(String::from))
-        .collect::<Option<Vec<String>>>()
-    else {
-        fallback::exec(&raw);
-    };
+    // 파이썬은 UTF-8이 아닌 바이트를 surrogateescape로 받았어요. macOS 파일 이름은 늘 UTF-8이라 바꿔 읽어요.
+    let args: Vec<String> = std::env::args_os()
+        .skip(1)
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    // CI가 커밋한 bin/qakit이 지금 소스로 빌드됐는지 봐요(D-21, scripts/source-hash.sh).
+    if std::env::var("QAKIT_SOURCE_HASH").as_deref() == Ok("print") {
+        println!("{}", env!("QAKIT_SOURCE_HASH"));
+        exit(0);
+    }
     timing::enable_from_env();
 
     // 골든 비교(tests/golden)용: 인자 · 작업공간을 어떻게 읽었는지 JSON으로 내고 끝내요. 명령은 실행하지 않아요.
@@ -38,12 +38,8 @@ fn main() {
     }
 
     let tree = spec::qakit();
-    match args::parse(&tree, &args) {
-        Ok(Parsed::Version) => {
-            print_version();
-            exit(0);
-        }
-        Ok(Parsed::Namespace(namespace)) => {
+    match argparse::parse_args(&tree, &args, argparse::terminal_width()) {
+        Ok(namespace) => {
             if dump == "parse" {
                 println!("{}", Value::Object(namespace));
                 exit(0);
@@ -55,19 +51,31 @@ fn main() {
                     fail.report();
                     exit(fail.exit_code());
                 }
-                // 아직 옮기지 않은 명령이에요.
-                None => fallback::exec(&raw),
+                None => {
+                    // 명령 표에는 있는데 실행 분기가 없어요(새 명령을 spec.rs에만 더한 경우).
+                    base::Fail::new(format!(
+                        "명령을 실행하지 못했습니다: {}",
+                        ns_str(&namespace, "func").unwrap_or_default()
+                    ))
+                    .report();
+                    exit(1);
+                }
             }
         }
-        Err(reject) => {
-            if dump == "parse" {
-                if std::env::var_os("QAKIT_GOLDEN_WHY").is_some() {
-                    eprintln!("{reject:?}");
-                }
-                exit(2);
+        Err(Stop::Version) => {
+            print_version();
+            exit(0);
+        }
+        Err(Stop::Help(text)) => {
+            print!("{text}");
+            exit(0);
+        }
+        Err(stop) => {
+            if dump == "parse" && std::env::var_os("QAKIT_GOLDEN_WHY").is_some() {
+                eprintln!("{stop:?}");
             }
-            let _: Reject = reject;
-            fallback::exec(&raw);
+            eprint!("{}", stop.stderr());
+            exit(2);
         }
     }
 }
@@ -80,6 +88,11 @@ fn ns_str(ns: &Namespace, key: &str) -> Option<String> {
 
 fn ns_bool(ns: &Namespace, key: &str) -> bool {
     ns.get(key).and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// float 옵션 값. 무한대 · NaN은 글자로 들어 있어요([`argparse::convert`]).
+fn ns_float(ns: &Namespace, key: &str) -> Option<f64> {
+    ns.get(key).and_then(argparse::float_value)
 }
 
 fn ns_int(ns: &Namespace, key: &str) -> Option<i64> {
@@ -131,15 +144,19 @@ fn run_command(ns: &Namespace) -> Option<base::Result<i32>> {
         "cmd_android_dump" => done(android::cmd_android_dump(&android::DumpArgs {
             avd: ns_str(ns, "avd"),
             package: ns_str(ns, "package"),
-            settle: ns.get("settle").and_then(Value::as_f64).unwrap_or(0.0),
+            settle: ns_float(ns, "settle").unwrap_or(0.0),
             out: ns_str(ns, "out"),
             print: ns_bool(ns, "print"),
             json: ns_bool(ns, "json"),
         })),
         "cmd_android_logs" => {
-            // 파이썬 정규식을 Rust로 옮기지 못하면(뒤돌아보기 등) 파이썬이 그대로 처리해요(D-31).
+            // 뒤돌아보기 · 뒤 참조처럼 regex가 받지 못하는 파이썬 문법은 fancy-regex로 받아요(D-31, Q14).
+            // 파이썬도 받지 못하는 패턴이면 파이썬은 re.error traceback(종료 코드 1)이었어요(D-32).
             let grep = match ns_str(ns, "grep").filter(|g| !g.is_empty()) {
-                Some(pattern) => Some(qakit_core::py::re(&pattern, "i").ok()?),
+                Some(pattern) => match qakit_core::py::re_any(&pattern, "i") {
+                    Ok(re) => Some(re),
+                    Err(e) => return Some(Err(base::Fail::new(format!("re.error: {e}")))),
+                },
                 None => None,
             };
             done(android::cmd_android_logs(&android::LogsArgs {
@@ -227,7 +244,7 @@ fn run_command_step4(ns: &Namespace, func: &str) -> Option<base::Result<i32>> {
                 attach: ns_bool(ns, "attach"),
                 settle: match ns.get("settle") {
                     Some(v) if v.is_i64() => Json::int(v.as_i64().unwrap_or(3)),
-                    Some(v) => Json::Float(v.as_f64().unwrap_or(3.0)),
+                    Some(v) => Json::Float(argparse::float_value(v).unwrap_or(3.0)),
                     None => Json::int(3),
                 },
                 wait_id: ns_str(ns, "wait_id"),
@@ -272,6 +289,7 @@ fn run_command_step4(ns: &Namespace, func: &str) -> Option<base::Result<i32>> {
             ns_str(ns, "xcresult").as_deref(),
         )),
         "cmd_touch" => done(run::cmd_touch(ws, &ns_strs(ns, "action"))),
+        "cmd_show" => done(qakit_core::app_open::cmd_show(ws, ns_bool(ns, "no_launch"))),
         "cmd_coverage" => done(run::cmd_coverage(
             ws,
             ns_bool(ns, "unused"),
@@ -319,7 +337,7 @@ fn run_command_step5(ns: &Namespace, func: &str) -> Option<base::Result<i32>> {
             tag: ns_strs(ns, "tag"),
             start: ns_str(ns, "start"),
             timeout: ns_int(ns, "timeout").unwrap_or(120),
-            settle: ns.get("settle").and_then(Value::as_f64).unwrap_or(0.5),
+            settle: ns_float(ns, "settle").unwrap_or(0.5),
         })),
         "cmd_update" => done(update::cmd_update(ns_bool(ns, "check"))),
         "cmd_mcp" => done(qakit_core::mcp::cmd_mcp(&qakit_core::mcp::McpArgs {
@@ -381,7 +399,7 @@ fn path_json(path: &Option<PathBuf>) -> Value {
         .unwrap_or(Value::Null)
 }
 
-/// `tests/golden/py_dump.py workspace`와 같은 필드를 내요.
+/// 예전 `tests/golden/py_dump.py workspace`와 같은 필드를 내요 (골든 `workspace` 케이스).
 fn dump_workspace(explicit: Option<&str>) -> i32 {
     let build = match std::env::var("QAKIT_DUMP_BUILD").as_deref() {
         Ok("release") => Some(BuildMode::Release),
