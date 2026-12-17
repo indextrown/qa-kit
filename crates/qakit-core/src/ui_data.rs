@@ -647,7 +647,7 @@ fn check_failed(problem: String) -> Json {
     ])
 }
 
-/// 저장하지 않고 지금 글로 검사해요 (`check_src`): 형식, `use:` 펼치기, 앱에 없는 ID. 공통 단계는 그 단계만 펼쳐 봐요.
+/// 저장하지 않고 지금 글로 검사해요 (`check_src`): 형식, `use:` 펼치기, 단계 문법, 앱에 없는 ID. 공통 단계는 그 단계만 펼쳐 봐요.
 pub fn check_src(ws: &Workspace, kind: &str, name: &str, text: &str) -> Json {
     let data = match scenario::parse_yaml(text) {
         Ok(d) => d,
@@ -664,7 +664,7 @@ pub fn check_src(ws: &Workspace, kind: &str, name: &str, text: &str) -> Json {
     } else {
         format!("{name}.qa.yml")
     });
-    let expanded = (|| -> std::result::Result<(Json, Vec<String>), String> {
+    let expanded = (|| -> std::result::Result<(Json, Vec<String>, Vec<String>), String> {
         let steps = scenario::expand(&steps, &ws.root, std::slice::from_ref(&top), &ws.root)
             .map_err(|e| e.to_string())?;
         let mut sc = data.clone();
@@ -676,13 +676,22 @@ pub fn check_src(ws: &Workspace, kind: &str, name: &str, text: &str) -> Json {
             sc.set("interrupts", intr);
         }
         let known = crate::run::known_ids(ws).map_err(|e| e.msg)?;
-        Ok((steps, scenario::check_ids(&sc, &known, &ws.id_allow)))
+        let unknown = scenario::check_ids(&sc, &known, &ws.id_allow);
+        Ok((steps, unknown, scenario::check_steps(&sc)))
     })();
     match expanded {
         Err(e) => check_failed(e),
-        Ok((steps, unknown)) => Json::from_pairs([
-            ("ok", Json::Bool(unknown.is_empty())),
-            ("problem", Json::Null),
+        // 단계 문법 문제는 problem에 (편집기 한 줄이라 첫 것만, 몇 개 더 있는지 붙여요). 단계 수 · 없는 ID는 그대로 알려요.
+        Ok((steps, unknown, bad)) => Json::from_pairs([
+            ("ok", Json::Bool(unknown.is_empty() && bad.is_empty())),
+            (
+                "problem",
+                match bad.len() {
+                    0 => Json::Null,
+                    1 => Json::str(&bad[0]),
+                    n => Json::str(format!("{} (외 {}개)", bad[0], n - 1)),
+                },
+            ),
             ("unknownIds", Json::strs(&unknown)),
             ("steps", Json::int(crate::run::count_steps(&steps) as i64)),
             (

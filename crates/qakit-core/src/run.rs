@@ -2052,7 +2052,7 @@ pub fn cmd_coverage(workspace: Option<&str>, unused: bool, json: bool) -> Result
     Ok(())
 }
 
-/// 시나리오를 찾아 읽고 ID를 검사해요 (`load_checked_scenario`).
+/// 시나리오를 찾아 읽고 단계 문법과 ID를 검사해요 (`load_checked_scenario`). `strict`가 아니면 경고만 해요.
 pub fn load_checked_scenario(ws: &Workspace, name: &str, strict: bool) -> Result<(PathBuf, Json)> {
     let here = cwd();
     let Some(path) = scenario::find_scenario(&ws.root, name, &here) else {
@@ -2073,6 +2073,22 @@ pub fn load_checked_scenario(ws: &Workspace, name: &str, strict: bool) -> Result
     };
     let scenario = scenario::load_scenario(&path.display().to_string(), &ws.root, &here)
         .map_err(|e| Fail::new(format!("시나리오 형식 오류: {e}")))?;
+    // 실행기가 모르는 단계 · 조건은 그 단계에 닿아야 실패해서, 빌드 · 앱 실행 전에 막아요 (안드로이드도 같은 문법).
+    let bad = scenario::check_steps(&scenario);
+    if !bad.is_empty() {
+        let msg = format!(
+            "{}: 단계 문법 오류 {}개\n   {}",
+            path.file_name().unwrap().to_string_lossy(),
+            bad.len(),
+            bad.join("\n   ")
+        );
+        if strict {
+            return Err(Fail::new(msg).hint(
+                "단계 · 조건 문법: skills/qa-kit/references/scenario-language.md (qakit run --no-check면 그대로 실행)",
+            ));
+        }
+        warn(&msg);
+    }
     if ws.platform != "android" {
         let ids = known_ids(ws)?;
         let unknown = scenario::check_ids(&scenario, &ids, &ws.id_allow);
@@ -2130,7 +2146,7 @@ pub fn cmd_check(workspace: Option<&str>, scenarios: &[String]) -> Result<()> {
             .cloned()
             .unwrap_or(Json::List(Vec::new()));
         ok(&format!(
-            "{}: 단계 {}개, ID 확인 완료",
+            "{}: 단계 {}개, 단계 문법 · ID 확인 완료",
             path.file_name().unwrap().to_string_lossy(),
             count_steps(&steps)
         ));

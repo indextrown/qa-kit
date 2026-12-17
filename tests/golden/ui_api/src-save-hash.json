@@ -14,8 +14,8 @@
         "saved": "scenarios/home-02.qa.yml",
         "hash": "a26210f2376a0657e366d1ece89cb247b3f30ecd",
         "check": {
-          "ok": true,
-          "problem": null,
+          "ok": false,
+          "problem": "단계 1: 단계는 `이름: 값` 꼴이어야 합니다 (지금: \"launch\")",
           "unknownIds": [],
           "steps": 1,
           "tags": []

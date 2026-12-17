@@ -5,5 +5,5 @@ vars:
   wait: 3
   user: guest
 steps:
-  - launch: fresh
+  - relaunch: true
   - wait: SplashView.logo

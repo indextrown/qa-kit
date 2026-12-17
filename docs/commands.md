@@ -65,7 +65,7 @@
 | `qakit serve [--stop\|--status]` | 상주 실행기 띄우기·멈추기·상태 (실기기는 `--device`, USB·Wi-Fi) ([설명](scenarios.md#빠르게-돌리고-눌러-보기-qakit-serve--qakit-do)) |
 | `qakit do '<단계>'` · `qakit do dump\|launch\|reset` | 시나리오 단계 하나를 바로 실행 (1~2초) · 화면 구조 · 앱 다시 실행 · 변수 비우기 |
 | `qakit ui [--device …] [--build …] [--no-slim]` | 맥 앱(QA Kit)을 이 작업공간 창으로 열어요. 전역 옵션도 넘겨요. 예전 웹 화면의 `--port` · `--no-open`은 받기만 하고 쓰지 않아요 ([사용법](app.md)) |
-| `qakit check` | 시나리오 형식·ID 정적 검사 |
+| `qakit check` | 시나리오 정적 검사: 형식 · 단계 이름 · 조건 모양 · ID (`qakit run`도 실행 전에 같은 검사, `--no-check`면 경고만) |
 | `qakit summarize` | 마지막 실패 요약 다시 보기 |
 | `qakit history [-n 20]` | 실행 기록 |
 

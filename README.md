@@ -96,7 +96,7 @@ steps:
 ```
 
 ```bash
-qakit check search                  # 형식 + ID가 앱에 있는지 (실행 없이)
+qakit check search                  # 형식 + 단계 문법 + ID가 앱에 있는지 (실행 없이)
 qakit run search --var item=라떼    # 값을 바꿔 실행
 ```
 

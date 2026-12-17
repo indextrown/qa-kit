@@ -89,7 +89,7 @@
             "group": "precheck",
             "steps": [
               {
-                "launch": "fresh"
+                "relaunch": true
               },
               {
                 "wait": "LoginViewController.loginButton"

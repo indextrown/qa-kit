@@ -29,7 +29,7 @@ use tray_icon::TrayIconBuilder;
 
 actions!(qakit_spike, [CloseWindow, Quit]);
 
-const SAMPLE_SCENARIO: &str = "# 로그인 확인\nname: login-check\ntags: [smoke]\nsteps:\n  - launch: {}\n  - tap: LoginView.loginButton\n  - wait: { id: HomeView.title, timeout: 10 }\n  - see: \"환영해요\"\n";
+const SAMPLE_SCENARIO: &str = "# 로그인 확인\nname: login-check\ntags: [smoke]\nsteps:\n  - relaunch: true\n  - tap: LoginView.loginButton\n  - wait: { id: HomeView.title, timeout: 10 }\n  - see: \"환영해요\"\n";
 
 /// 프레임을 만드는 스레드와 화면이 함께 보는 마지막 한 장.
 #[derive(Default)]

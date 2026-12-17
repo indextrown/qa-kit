@@ -1,6 +1,6 @@
 {
   "code": 0,
-  "stdout": "✅ login.qa.yml: 단계 7개, ID 확인 완료\n✅ home-01.qa.yml: 단계 5개, ID 확인 완료\n💡 탭 바로 다음 기다림(wait) 2곳은 탭의 expect:로 합칠 수 있습니다 (탭이 무시되면 그 자리에서 실패). 예) - tap: X  →  expect: { visible: Y }\n✅ README 갱신: <TMP>/work/ios-run/QA/README.md\n",
+  "stdout": "✅ login.qa.yml: 단계 7개, 단계 문법 · ID 확인 완료\n✅ home-01.qa.yml: 단계 5개, 단계 문법 · ID 확인 완료\n💡 탭 바로 다음 기다림(wait) 2곳은 탭의 expect:로 합칠 수 있습니다 (탭이 무시되면 그 자리에서 실패). 예) - tap: X  →  expect: { visible: Y }\n✅ README 갱신: <TMP>/work/ios-run/QA/README.md\n",
   "stderr": "",
   "calls": [],
   "files": {

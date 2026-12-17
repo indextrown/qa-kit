@@ -3,6 +3,7 @@
 //! - [`parse_yaml`]: 시나리오에 필요한 YAML 부분 집합 파서(블록 맵 · 리스트, `{}` `[]` 인라인, 따옴표, 주석)
 //! - [`load_scenario`]: 파일 읽기 + `use:` 공통 단계(`steps/*.qa.yml`) 펼치기 → 실행기(Swift)가 읽을 JSON 구조
 //! - [`collect_ids`] · [`check_ids`]: 시나리오에 적힌 ID가 앱에 있는지 실행 전에 확인
+//! - [`check_steps`]: 단계 이름 · 값 모양 · 조건이 실행기(iOS · 안드로이드)가 아는 것인지 실행 전에 확인
 //!
 //! 파이썬이 `IndexError`로 끝나던 입력(`{`나 `[`로 끝나는 인라인 값)은 같은 자리의 형식 오류 문구를 내요.
 
@@ -15,6 +16,7 @@ use regex::Regex;
 
 use super::pathlib;
 use crate::base;
+use crate::difflib;
 use crate::py::{self, Json};
 
 /// 시나리오 형식 오류 (`YamlError`).
@@ -704,9 +706,292 @@ pub fn check_ids(scenario: &Json, known: &BTreeSet<String>, extra_ok: &[String])
         .collect()
 }
 
+// ─────────────────────────── 단계 문법 정적 검사 ───────────────────────────
+
+/// 실행기가 아는 단계 (`QAScenarioRunner.runStep` · 안드로이드 `Scenario.runStep`이 고르는 순서). `true`면 값이 `{ … }`여야 해요
+/// — 실행기는 그 키가 있어도 값이 맵이 아니면 다음 갈래로 넘어가 끝내 "알 수 없는 단계"로 실패해요.
+const STEP_KINDS: [(&str, bool); 25] = [
+    ("group", false),
+    ("tap", false),
+    ("input", true),
+    ("type", true),
+    ("wait", false),
+    ("wait-any", true),
+    ("if", false),
+    ("unless", false),
+    ("read", true),
+    ("scroll-to", true),
+    ("swipe", true),
+    ("long-press", false),
+    ("drag", true),
+    ("pinch", true),
+    ("two-finger-tap", false),
+    ("pinch-to", true),
+    ("snapshot", true),
+    ("expect", false),
+    ("note", false),
+    ("dump", false),
+    ("repeat", true),
+    ("read-pref", true),
+    ("hide-keyboard", false),
+    ("relaunch", false),
+    ("fail", false),
+];
+
+/// 실행기가 아는 조건 (`check(_:)`). 조건은 키 하나짜리 맵이에요.
+const CONDITION_KINDS: [&str; 15] = [
+    "exists",
+    "missing",
+    "visible",
+    "hidden",
+    "selected",
+    "hittable",
+    "not-hittable",
+    "right-of",
+    "contains",
+    "equals",
+    "changed",
+    "pref",
+    "not",
+    "all",
+    "any",
+];
+
+/// 단계 문법 문제 목록 (`use:`를 펼친 시나리오). 실행기가 "알 수 없는 단계" · "알 수 없는 조건" · "조건 형식 오류"로
+/// 실패할 것을 실행 전에 찾아요. 실행하지 않는 갈래(`if`의 `else` 등) 안도 봐요.
+pub fn check_steps(scenario: &Json) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(steps) = scenario.get("steps") {
+        steps_problems(steps, "", &mut out);
+    }
+    match scenario.get("interrupts") {
+        Some(Json::List(items)) => {
+            for (i, item) in items.iter().enumerate() {
+                interrupt_problems(item, &format!("interrupts {}", i + 1), &mut out);
+            }
+        }
+        Some(Json::Null) | None => {}
+        Some(other) => out.push(format!(
+            "interrupts는 목록이어야 합니다: {}",
+            other.dumps(None)
+        )),
+    }
+    if let Some(start) = scenario.get("start").filter(|s| s.truthy()) {
+        condition_problems(start, "start", &mut out);
+    }
+    out
+}
+
+fn at(path: &str, i: usize) -> String {
+    if path.is_empty() {
+        format!("단계 {i}")
+    } else {
+        format!("{path} › {i}")
+    }
+}
+
+fn steps_problems(steps: &Json, path: &str, out: &mut Vec<String>) {
+    let Some(items) = steps.as_list() else {
+        out.push(format!(
+            "{}steps는 목록이어야 합니다",
+            if path.is_empty() {
+                String::new()
+            } else {
+                format!("{path}: ")
+            }
+        ));
+        return;
+    };
+    for (i, step) in items.iter().enumerate() {
+        step_problems(step, &at(path, i + 1), out);
+    }
+}
+
+fn step_problems(step: &Json, here: &str, out: &mut Vec<String>) {
+    let Some(pairs) = step.as_dict() else {
+        out.push(format!(
+            "{here}: 단계는 `이름: 값` 꼴이어야 합니다 (지금: {})",
+            step.dumps(None)
+        ));
+        return;
+    };
+    // 실행기가 고르는 갈래 (위 순서로 처음 맞는 것)
+    let kind = STEP_KINDS
+        .iter()
+        .find(|(k, needs_map)| step.get(k).is_some_and(|v| !*needs_map || v.is_dict()));
+    let Some((kind, _)) = kind else {
+        // 맵이어야 하는 단계에 다른 값을 줬는지 먼저 봐요 (`swipe: up`)
+        if let Some((k, _)) = STEP_KINDS
+            .iter()
+            .find(|(k, needs_map)| *needs_map && step.get(k).is_some())
+        {
+            out.push(format!(
+                "{here}: {k}는 {{ … }} 꼴이어야 합니다 (지금: {k}: {})",
+                step.get(k).unwrap().dumps(None)
+            ));
+            return;
+        }
+        let names: Vec<&str> = pairs.iter().map(|(k, _)| k.as_str()).collect();
+        let pool: Vec<&str> = STEP_KINDS
+            .iter()
+            .map(|(k, _)| *k)
+            .filter(|k| *k != "group")
+            .collect();
+        let close: Vec<String> = names
+            .iter()
+            .flat_map(|n| difflib::get_close_matches(n, &pool, 2, 0.6))
+            .collect();
+        out.push(format!(
+            "{here}: 알 수 없는 단계 {}{}",
+            names.join(" · "),
+            if close.is_empty() {
+                String::new()
+            } else {
+                format!(" (비슷한 단계: {})", close.join(", "))
+            }
+        ));
+        return;
+    };
+    match *kind {
+        "group" => {
+            let name = step.get("group").map(Json::py_str).unwrap_or_default();
+            if let Some(steps) = step.get("steps") {
+                steps_problems(steps, &format!("{here} (use: {name})"), out);
+            }
+        }
+        "if" | "unless" => {
+            condition_problems(step.get(kind).unwrap(), &format!("{here} {kind}"), out);
+            for branch in ["then", "else"] {
+                if let Some(list) = step.get(branch) {
+                    steps_problems(list, &format!("{here} {branch}"), out);
+                }
+            }
+        }
+        "tap" | "long-press" => {
+            if let Some(effect) = step.get("expect") {
+                condition_problems(effect, &format!("{here} {kind}의 expect"), out);
+            }
+        }
+        "expect" => condition_problems(step.get("expect").unwrap(), &format!("{here} expect"), out),
+        "repeat" => {
+            let spec = step.get("repeat").unwrap();
+            match spec.get("until") {
+                Some(until) => condition_problems(until, &format!("{here} repeat until"), out),
+                None => out.push(format!("{here}: repeat에 until: 조건이 필요합니다")),
+            }
+            if let Some(list) = spec.get("steps") {
+                steps_problems(list, &format!("{here} repeat"), out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn interrupt_problems(item: &Json, here: &str, out: &mut Vec<String>) {
+    if let Some(Json::List(steps)) = item.get("steps").filter(|_| item.get("group").is_some()) {
+        for (i, s) in steps.iter().enumerate() {
+            interrupt_problems(s, &format!("{here} › {}", i + 1), out);
+        }
+        return;
+    }
+    let Some(kind) = ["if", "unless"].into_iter().find(|k| item.get(k).is_some()) else {
+        out.push(format!(
+            "{here}: 끼어든 화면 처리는 if:(또는 unless:) + then: 꼴이어야 합니다 (지금: {})",
+            item.dumps(None)
+        ));
+        return;
+    };
+    condition_problems(item.get(kind).unwrap(), &format!("{here} {kind}"), out);
+    if let Some(list) = item.get("then") {
+        steps_problems(list, &format!("{here} then"), out);
+    }
+}
+
+fn condition_problems(cond: &Json, here: &str, out: &mut Vec<String>) {
+    let pairs = match cond.as_dict() {
+        Some(p) if p.len() == 1 => p,
+        Some(p) if p.is_empty() => {
+            out.push(format!("{here}: 조건이 비어 있습니다"));
+            return;
+        }
+        Some(p) => {
+            let keys: Vec<&str> = p.iter().map(|(k, _)| k.as_str()).collect();
+            out.push(format!(
+                "{here}: 조건은 키 하나여야 합니다 (지금: {}). 예) {{ visible: X }} · 여럿이면 {{ all: [ … ] }}",
+                keys.join(", ")
+            ));
+            return;
+        }
+        None => {
+            out.push(format!(
+                "{here}: 조건은 {{ visible: X }} 꼴이어야 합니다 (지금: {})",
+                cond.dumps(None)
+            ));
+            return;
+        }
+    };
+    let (key, value) = &pairs[0];
+    match key.as_str() {
+        "not" => condition_problems(value, &format!("{here} › not"), out),
+        "all" | "any" => match value.as_list() {
+            Some(items) => {
+                for (i, c) in items.iter().enumerate() {
+                    condition_problems(c, &format!("{here} › {key} {}", i + 1), out);
+                }
+            }
+            None => out.push(format!(
+                "{here}: {key}는 조건 목록이어야 합니다 ({key}: [ … ])"
+            )),
+        },
+        k if CONDITION_KINDS.contains(&k) => {}
+        k => {
+            let close = difflib::get_close_matches(k, CONDITION_KINDS, 2, 0.6);
+            out.push(format!(
+                "{here}: 알 수 없는 조건 {k}{}",
+                if close.is_empty() {
+                    String::new()
+                } else {
+                    format!(" (비슷한 조건: {})", close.join(", "))
+                }
+            ));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn problems(yaml: &str) -> Vec<String> {
+        check_steps(&parse_yaml(yaml).unwrap())
+    }
+
+    #[test]
+    fn check_steps_accepts_known_grammar() {
+        let ok = "steps:\n  - tap: A.b\n    expect: { visible: A.c }\n  - wait: { for: A.c, timeout: 5 }\n  - type: { into: A.f, text: x }\n  - swipe: { on: A.l, dir: up }\n  - if: { exists: A.p }\n    then:\n      - tap: A.p\n    else:\n      - note: 없음\n  - expect: { all: [ { visible: A.c }, { not: { exists: A.x } } ] }\n  - repeat: { until: { pref: { key: z, gte: 3 } }, steps: [ { tap: A.z } ] }\n  - group: g\n    steps:\n      - relaunch: true\n  - hide-keyboard: true\n  - fail: 여기서 멈춤\ninterrupts:\n  - if: { exists: { alert-button: 허용 } }\n    then:\n      - tap: { alert-button: 허용 }\nstart: { visible: A.home }\n";
+        assert_eq!(problems(ok), Vec::<String>::new());
+    }
+
+    #[test]
+    fn check_steps_finds_unknown_steps_and_bad_conditions() {
+        let bad = "steps:\n  - launch: fresh\n  - tapp: A.b\n  - swipe: up\n  - expect: { id: A.c, visible: true }\n  - expect: { visibel: A.c }\n  - if: A.c\n    then: []\n  - group: open\n    steps:\n      - foo: bar\n  - repeat: { steps: [] }\n  - tap\ninterrupts:\n  - tap: A.x\nstart: { exists: A.a, visible: A.b }\n";
+        assert_eq!(
+            problems(bad),
+            vec![
+                "단계 1: 알 수 없는 단계 launch (비슷한 단계: relaunch)",
+                "단계 2: 알 수 없는 단계 tapp (비슷한 단계: tap)",
+                "단계 3: swipe는 { … } 꼴이어야 합니다 (지금: swipe: \"up\")",
+                "단계 4 expect: 조건은 키 하나여야 합니다 (지금: id, visible). 예) { visible: X } · 여럿이면 { all: [ … ] }",
+                "단계 5 expect: 알 수 없는 조건 visibel (비슷한 조건: visible)",
+                "단계 6 if: 조건은 { visible: X } 꼴이어야 합니다 (지금: \"A.c\")",
+                "단계 7 (use: open) › 1: 알 수 없는 단계 foo",
+                "단계 8: repeat에 until: 조건이 필요합니다",
+                "단계 9: 단계는 `이름: 값` 꼴이어야 합니다 (지금: \"tap\")",
+                "interrupts 1: 끼어든 화면 처리는 if:(또는 unless:) + then: 꼴이어야 합니다 (지금: {\"tap\": \"A.x\"})",
+                "start: 조건은 키 하나여야 합니다 (지금: exists, visible). 예) { visible: X } · 여럿이면 { all: [ … ] }",
+            ]
+        );
+    }
 
     #[test]
     fn flow_and_block() {

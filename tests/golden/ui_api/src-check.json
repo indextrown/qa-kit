@@ -64,8 +64,8 @@
     {
       "status": 200,
       "body": {
-        "ok": true,
-        "problem": null,
+        "ok": false,
+        "problem": "단계 1: 단계는 `이름: 값` 꼴이어야 합니다 (지금: \"launch\") (외 1개)",
         "unknownIds": [],
         "steps": 2,
         "tags": []
@@ -75,7 +75,7 @@
       "status": 200,
       "body": {
         "ok": false,
-        "problem": null,
+        "problem": "단계 1: 단계는 `이름: 값` 꼴이어야 합니다 (지금: \"launch\") (외 1개)",
         "unknownIds": [
           "Alert.ok"
         ],
@@ -95,8 +95,8 @@
     {
       "status": 200,
       "body": {
-        "ok": true,
-        "problem": null,
+        "ok": false,
+        "problem": "단계 1: 단계는 `이름: 값` 꼴이어야 합니다 (지금: \"launch\")",
         "unknownIds": [],
         "steps": 1,
         "tags": []

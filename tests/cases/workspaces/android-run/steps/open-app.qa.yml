@@ -1,2 +1,2 @@
 steps:
-  - launch: fresh
+  - relaunch: true

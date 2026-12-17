@@ -273,6 +273,68 @@
    ]
   },
   {
+   "name": "check-bad-steps",
+   "kind": "cli",
+   "args": [
+    "check",
+    "bad-steps"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/scenarios/bad-steps.qa.yml": "name: 문법 틀림\nsteps:\n  - use: open-app\n  - launch: fresh\n  - swipe: up\n  - tap: LoginViewController.loginButton\n    expect: { id: HomeViewController.titleLabel, visible: true }\n  - expect: { visibel: HomeViewController.titleLabel }\n"
+   }
+  },
+  {
+   "name": "run-bad-steps",
+   "kind": "cli",
+   "args": [
+    "run",
+    "bad-steps"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/scenarios/bad-steps.qa.yml": "name: 문법 틀림\nsteps:\n  - use: open-app\n  - launch: fresh\n  - swipe: up\n  - tap: LoginViewController.loginButton\n    expect: { id: HomeViewController.titleLabel, visible: true }\n  - expect: { visibel: HomeViewController.titleLabel }\n"
+   }
+  },
+  {
    "name": "check-missing",
    "kind": "cli",
    "args": [

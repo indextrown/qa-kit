@@ -357,7 +357,14 @@
 - 함께 고친 것(사용자 스크린샷): 손으로 기록 · AI로 기록에서 창이 좁으면 오른쪽 칸이 폰 아래로 내려가던 것 — `flex_wrap`을 빼고 폰 칸은 줄지 않게, 오른쪽 칸은 `flex_1` + 최소 · 최대 폭.
 - 눈 확인 (창별 스크린샷): 시나리오(새 시나리오 · 만든 방법 필터 · 손으로 / AI로 배지), 결과(종류 고르기 · 실패 배지), AI로 기록(시나리오 › AI로 기록 경로, 시나리오로 모드 먼저, 폰 옆 대화 칸). **아직**: 새 시나리오 메뉴를 눌러 펼치는 것은 마우스를 쓰지 않아 못 봤어요.
 
-- 해 보다 찾은 것 (파이썬 때부터 같음, 이식 범위 밖): `qakit check`가 단계 이름과 조건 모양을 보지 않아요. `launch: fresh`(없는 단계) · `foo: bar` · `expect: { id: X, visible: true }`(틀린 모양)이 모두 "✅ ID 확인 완료"이고, 실행해야 "알 수 없는 단계" · "기대 조건 실패"로 드러나요. 파이썬 `check_ids`도 ID만 봤어요. 뒤에 고칠 거리예요.
+- 해 보다 찾은 것 (파이썬 때부터 같음): `qakit check`가 단계 이름과 조건 모양을 보지 않았어요. → 고쳤어요 (아래 "11단계 뒤: 단계 문법 검사").
+
+### 11단계 뒤: 단계 문법 검사 (사용자 요청)
+
+- `scenario::check_steps`: 실행기(iOS `runStep` · 안드로이드 `Scenario.runStep`, 둘 다 같은 25개)가 모르는 단계, `{ … }`가 필요한 단계의 다른 값(`swipe: up`), 조건 모양(키 하나 · 아는 15개 조건, `not` · `all` · `any` 안까지), `interrupts`가 `if`/`unless`가 아닌 것, `repeat`에 `until`이 없는 것. `use:` 묶음 · `then`/`else` · `repeat` 안과 `start:`까지 봐요. 비슷한 이름을 알려 줘요(`launch` → `relaunch`).
+- `load_checked_scenario`(`check` · `run` · 벤치 · 저장): strict면 실패(`check` 1 · `run` 2 — 없는 ID와 같음), 아니면 경고(`--no-check`, 저장). 편집기 `check_src`: 첫 문제를 `problem`에(나머지는 "외 N개"), 단계 수 · 없는 ID는 그대로.
+- 테스트 작업공간의 `steps/open-app` · `precheck`가 `launch: fresh`(실행기가 모르는 단계)를 쓰고 있었어요(이식 때 만든 것, 가짜 실행기는 아무거나 받음) → `relaunch: true`로. 골든 19개를 다시 기록하고 값으로 견줬어요: 그 글자 바뀜 · 그 파일 해시 · `check` 줄 문구 · 편집기 `problem` 말고 다른 차이 0개. 새 골든 `check-bad-steps` · `run-bad-steps`.
+- `ui_api` 케이스의 `- launch`(값 없는 단계) · `when/do` 끼어들기 · `until` 없는 `repeat`은 ID · 단계 수를 보려는 글이라 그대로 두고, 편집기 결과에 문제가 함께 나오게 했어요.
 
 ### 문서 (R29)
 

@@ -43,7 +43,7 @@
         "hash": "1f90f29b7d820d44b67d5148af9402bba81f67c0",
         "check": {
           "ok": false,
-          "problem": null,
+          "problem": "단계 1: 단계는 `이름: 값` 꼴이어야 합니다 (지금: \"launch\")",
           "unknownIds": [
             "Nope.id"
           ],
@@ -60,8 +60,8 @@
         "saved": "steps/new-step.qa.yml",
         "hash": "1170695135aed251263c0964d7c9b4f11a0ef1b6",
         "check": {
-          "ok": true,
-          "problem": null,
+          "ok": false,
+          "problem": "단계 1: 단계는 `이름: 값` 꼴이어야 합니다 (지금: \"launch\")",
           "unknownIds": [],
           "steps": 1,
           "tags": []

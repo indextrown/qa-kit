@@ -22,7 +22,7 @@
 | `qakit show [--no-launch]` | 시뮬레이터 화면을 띄우고(Xcode 27+ Device Hub, 이전 Simulator) 대상 앱 실행. 로그인처럼 사람이 직접 만질 때. 테스트가 도는 동안에는 만지지 않는다 |
 | `qakit do dump [--settle 초]` / `launch` / `reset` / `ping` | `dump`: 지금 화면 구조 출력 + `results/ui-dump.txt`. `launch`: 앱 다시 실행 + 변수 비움. `reset`: 변수만 비움(앱 그대로). `ping`: 응답 시간·앱 상태 |
 | `qakit test [필터...] [--reset]` | 테스트 실행. 필터 예: `LoginFlowTests`, `LoginFlowTests/test_x`. `--reset`: 앱 재설치+키체인 초기화 |
-| `qakit check [시나리오...]` | 시나리오 형식·ID 정적 검사 (실행 없이). 탭 다음 `wait`처럼 탭의 `expect`로 합칠 수 있는 곳이 있으면 💡로 알려 줌 |
+| `qakit check [시나리오...]` | 시나리오 정적 검사 (실행 없이): 형식, 단계 이름(모르는 단계 · `swipe: up`처럼 `{ … }`가 필요한 값), 조건 모양(키 하나 · 아는 조건), 앱에 없는 ID. `use:` 공통 단계 · `then`/`else` · `repeat` · `interrupts` · `start:` 안까지. `qakit run`도 실행 전에 같은 검사(`--no-check`면 경고만). 탭 다음 `wait`처럼 탭의 `expect`로 합칠 수 있는 곳이 있으면 💡로 알려 줌 |
 | `qakit run <시나리오> <시나리오> …` / `qakit run 'home-*'` | 여러 개를 차례로. 패턴은 `scenarios/`의 이름에 맞춰 펼친다 (zsh에서는 따옴표 필수). 준비(워크트리 최신화·앱 변경 확인·ID 검사)와 README 갱신은 한 번만, 판정·결과 폴더는 시나리오마다. 하나가 실패해도 나머지를 돌리고 끝에 요약(실패하면 종료 코드 1, 다시 돌릴 명령 안내). **연속한 두 시나리오가 같은 원인·같은 단계에서 실패하면 환경 문제(로그아웃·서버 점검 등)로 보고 멈춘다** (`--keep-going`: 끝까지, `--fail-fast`: 첫 실패에서 멈춤). `--reuse-app`과 같이 쓰면 앱도 이어서 쓴다. `--bench`는 하나만 |
 | `qakit run … [--precheck \| --no-precheck]` | `qakit.yml`에 `precheck: <공통 단계>`가 있으면 **여러 개를 돌리기 전에** 그 단계를 한 번(앱을 새로 켜고) 돌려 환경을 확인한다. 실패하면 시나리오를 하나도 돌리지 않고 종료 코드 2, 단계 파일의 `message:`를 보여 줌 (예: "로그인 상태가 아님"). 하나만 돌릴 때는 `--precheck`로 |
 | `qakit run --tag <태그> [--exclude-tag <태그>]` | 시나리오 맨 위 `tags:`로 고른다 (이름·패턴과 함께 쓰면 그 안에서 고름) |

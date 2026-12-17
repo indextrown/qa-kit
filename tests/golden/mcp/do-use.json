@@ -86,7 +86,7 @@
         "group": "open-app",
         "steps": [
           {
-            "launch": "fresh"
+            "relaunch": true
           },
           {
             "wait": "LoginViewController.loginButton"

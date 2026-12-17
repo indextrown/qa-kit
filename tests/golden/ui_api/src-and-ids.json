@@ -35,8 +35,8 @@
     {
       "status": 200,
       "body": {
-        "text": "# 앱을 새로 켠다\nsteps:\n  - launch: fresh\n  - wait: LoginViewController.loginButton\n",
-        "hash": "27beb76979cd53df9684d794be02b2f7501ddb7b",
+        "text": "# 앱을 새로 켠다\nsteps:\n  - relaunch: true\n  - wait: LoginViewController.loginButton\n",
+        "hash": "2ddc5ff79fc5e309ecb5f0e2eb798f063f4460e1",
         "path": "steps/open-app.qa.yml"
       }
     },

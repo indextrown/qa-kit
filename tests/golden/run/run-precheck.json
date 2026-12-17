@@ -89,7 +89,7 @@
             "group": "precheck",
             "steps": [
               {
-                "launch": "fresh"
+                "relaunch": true
               },
               {
                 "wait": "LoginViewController.loginButton"
@@ -126,7 +126,7 @@
             "group": "open-app",
             "steps": [
               {
-                "launch": "fresh"
+                "relaunch": true
               },
               {
                 "wait": "LoginViewController.loginButton"
@@ -170,7 +170,7 @@
             "group": "open-app",
             "steps": [
               {
-                "launch": "fresh"
+                "relaunch": true
               },
               {
                 "wait": "LoginViewController.loginButton"
