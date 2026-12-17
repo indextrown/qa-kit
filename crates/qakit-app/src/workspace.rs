@@ -384,6 +384,7 @@ impl WorkspaceView {
         let panel = self.worktree.clone();
         v_flex()
             .w_full()
+            .items_start()
             .gap_1()
             .text_xs()
             .text_color(muted)
@@ -394,10 +395,11 @@ impl WorkspaceView {
                     })
                     .when_some(branch, |f, (label, behind)| {
                         f.child(
+                            // 버튼은 글자를 가운데에 두어서, 내용 폭만 쓰고 왼쪽에 붙여요.
                             Button::new("worktree")
                                 .ghost()
                                 .xsmall()
-                                .w_full()
+                                .ml(px(-6.))
                                 .icon(IconName::Github)
                                 .label(match behind {
                                     Some(b) => format!("{label}  {b}"),

@@ -89,6 +89,7 @@ impl Render for LauncherView {
             .child(
                 v_flex()
                     .px_5()
+                    .pb_3()
                     .items_start()
                     .when_some(update, |v, ver| {
                         v.child(banner(
