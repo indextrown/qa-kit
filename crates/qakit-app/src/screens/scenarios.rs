@@ -1,0 +1,742 @@
+//! 시나리오 화면 (R15, 웹 `Scenarios.tsx`): 목록 · 검색 · 태그로 고르기 · 최근 10번 결과 · 불안정 표시 · 실행과 멈춤 · AI로 만들기.
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+use std::time::Duration;
+
+use gpui::{
+    div, prelude::*, px, AnyElement, Context, EventEmitter, FontWeight, ScrollHandle, SharedString,
+    Window,
+};
+use gpui_component::button::{Button, ButtonVariants};
+use gpui_component::checkbox::Checkbox;
+use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::{h_flex, v_flex, ActiveTheme, Disableable, Icon, IconName, Sizable};
+use qakit_core::base::Workspace;
+use qakit_core::jobs::{JobEvent, Jobs, RunRequest};
+use qakit_core::py::Json;
+
+use super::model::{self, ScenarioRow, Tone, STOPS};
+use super::{
+    badge, card, card_head, empty, follow_jobs, page_header, status_badge, BadgeTone, Nav,
+};
+use crate::state::model as app_model;
+
+/// 실행 상태 (`Jobs::run_state`).
+#[derive(Clone, Debug, Default)]
+struct RunJob {
+    running: bool,
+    args: Option<String>,
+    started: Option<f64>,
+    ended: Option<f64>,
+    code: Option<i64>,
+    lines: Vec<String>,
+}
+
+impl RunJob {
+    fn from_json(v: &Json) -> RunJob {
+        let f = |k: &str| match v.get(k) {
+            Some(Json::Float(f)) => Some(*f),
+            Some(Json::Int(s)) => s.parse().ok(),
+            _ => None,
+        };
+        RunJob {
+            running: v.get("running").is_some_and(Json::truthy),
+            args: v
+                .get("args")
+                .and_then(Json::as_list)
+                .map(|a| a.iter().map(Json::py_str).collect::<Vec<_>>().join(" ")),
+            started: f("started"),
+            ended: f("ended"),
+            code: f("code").map(|c| c as i64),
+            lines: v
+                .get("lines")
+                .and_then(Json::as_list)
+                .map(|l| l.iter().map(Json::py_str).collect())
+                .unwrap_or_default(),
+        }
+    }
+
+    fn elapsed(&self) -> i64 {
+        let end = self.ended.unwrap_or_else(qakit_core::base::unix_now);
+        self.started.map(|s| (end - s).round() as i64).unwrap_or(0)
+    }
+}
+
+pub struct ScenariosView {
+    ws: Workspace,
+    jobs: Option<Arc<Jobs>>,
+    rows: Option<Result<Vec<ScenarioRow>, String>>,
+    query: gpui::Entity<InputState>,
+    sel: BTreeSet<String>,
+    fold: BTreeSet<String>,
+    starting: bool,
+    job: RunJob,
+    log_scroll: ScrollHandle,
+}
+
+impl EventEmitter<Nav> for ScenariosView {}
+
+impl ScenariosView {
+    pub fn new(ws: Workspace, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let query = cx.new(|cx| InputState::new(window, cx).placeholder("이름·설명 검색"));
+        cx.subscribe(&query, |_, _, ev: &InputEvent, cx| {
+            if matches!(ev, InputEvent::Change) {
+                cx.notify();
+            }
+        })
+        .detach();
+        cx.observe(&app_model(cx), |_, _, cx| cx.notify()).detach();
+        // 도는 동안 걸린 초를 1초마다 고쳐 그려요.
+        cx.spawn(async move |this, cx| loop {
+            cx.background_executor().timer(Duration::from_secs(1)).await;
+            let alive = this.update(cx, |this, cx| {
+                if this.job.running {
+                    cx.notify();
+                }
+            });
+            if alive.is_err() {
+                break;
+            }
+        })
+        .detach();
+        let mut v = ScenariosView {
+            ws,
+            jobs: None,
+            rows: None,
+            query,
+            sel: BTreeSet::new(),
+            fold: BTreeSet::new(),
+            starting: false,
+            job: RunJob::default(),
+            log_scroll: ScrollHandle::new(),
+        };
+        v.reload(cx);
+        v
+    }
+
+    pub fn set_jobs(&mut self, jobs: Arc<Jobs>, cx: &mut Context<Self>) {
+        let rx = jobs.subscribe();
+        self.job = RunJob::from_json(&jobs.run_state(0));
+        self.jobs = Some(jobs);
+        let weak = cx.entity().downgrade();
+        cx.spawn(async move |_, cx| {
+            follow_jobs(rx, weak, cx, |this: &mut ScenariosView, ev, cx| {
+                if matches!(ev, JobEvent::Ai) {
+                    return;
+                }
+                this.refresh_job();
+                if matches!(ev, JobEvent::RunEnded(_)) {
+                    // 끝나면 최근 결과를 새로 읽어요.
+                    this.reload(cx);
+                }
+                cx.notify();
+            })
+            .await
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn refresh_job(&mut self) {
+        if let Some(jobs) = &self.jobs {
+            let before = self.job.lines.len();
+            self.job = RunJob::from_json(&jobs.run_state(0));
+            if self.job.lines.len() != before {
+                self.log_scroll.scroll_to_bottom();
+            }
+        }
+    }
+
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        let ws = self.ws.clone();
+        let task = cx.background_executor().spawn(async move {
+            qakit_core::ui_data::ui_scenarios(&ws)
+                .iter()
+                .map(|s| s.to_json())
+                .collect::<Vec<_>>()
+        });
+        cx.spawn(async move |this, cx| {
+            let list = task.await;
+            let _ = this.update(cx, |this, cx| {
+                let rows = model::parse_scenarios(&list);
+                // 없어진 시나리오는 고른 것에서 빼요.
+                this.sel.retain(|n| rows.iter().any(|r| &r.name == n));
+                this.rows = Some(Ok(rows));
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn chosen(&self) -> Vec<String> {
+        match &self.rows {
+            Some(Ok(rows)) => rows
+                .iter()
+                .filter(|r| self.sel.contains(&r.name))
+                .map(|r| r.name.clone())
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// 고른 것을 실행 (`one`이면 그것만, 옵션 기본: 사전 확인 끔 · 멈춤 기본값).
+    fn run(&mut self, one: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(jobs) = self.jobs.clone() else {
+            return notify(window, cx, "기기를 준비한 뒤에 실행할 수 있습니다");
+        };
+        let s = app_model(cx).read(cx).settings.clone();
+        let (names, stop, precheck) = match &one {
+            Some(n) => (vec![n.clone()], String::new(), false),
+            None => (self.chosen(), s.run_stop.clone(), s.run_precheck),
+        };
+        let req = RunRequest {
+            scenarios: names.into_iter().map(Json::str).collect(),
+            tags: Vec::new(),
+            options: Json::from_pairs([
+                ("reuse", Json::Bool(s.run_reuse)),
+                (
+                    "stop",
+                    if stop.is_empty() {
+                        Json::Null
+                    } else {
+                        Json::str(stop)
+                    },
+                ),
+                ("precheck", Json::Bool(precheck)),
+            ]),
+        };
+        self.starting = one.is_none();
+        cx.notify();
+        let go_live = s.run_go_live;
+        let task = cx
+            .background_executor()
+            .spawn(async move { jobs.start_run(&req, None) });
+        cx.spawn_in(window, async move |this, cx| {
+            let r = task.await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.starting = false;
+                this.refresh_job();
+                match r {
+                    Ok(_) if go_live => cx.emit(Nav::Live),
+                    Ok(_) => {}
+                    Err(e) => notify(window, cx, &format!("실행하지 못함: {e}")),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn stop(&mut self, cx: &mut Context<Self>) {
+        if let Some(jobs) = self.jobs.clone() {
+            cx.background_executor()
+                .spawn(async move { jobs.stop_run() })
+                .detach();
+        }
+    }
+
+    fn toggle(&mut self, name: &str) {
+        if !self.sel.remove(name) {
+            self.sel.insert(name.to_string());
+        }
+    }
+
+    fn options_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let s = app_model(cx).read(cx).settings.clone();
+        let set = |f: fn(&mut crate::state::Settings, bool)| {
+            move |v: &bool, _: &mut Window, cx: &mut gpui::App| {
+                let v = *v;
+                app_model(cx).update(cx, |m, cx| {
+                    f(&mut m.settings, v);
+                    m.settings.save();
+                    cx.notify();
+                });
+            }
+        };
+        h_flex()
+            .flex_wrap()
+            .gap_x_5()
+            .gap_y_2()
+            .px_4()
+            .py_2p5()
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .text_sm()
+            .child(
+                Checkbox::new("reuse")
+                    .checked(s.run_reuse)
+                    .label("앱 재사용 (--reuse-app)")
+                    .on_click(set(|s, v| s.run_reuse = v)),
+            )
+            .child(
+                h_flex()
+                    .gap_1()
+                    .child(div().mr_1().child("실패하면"))
+                    .children(STOPS.iter().map(|(key, label)| {
+                        let key: &'static str = key;
+                        Button::new(SharedString::from(format!("stop-{key}")))
+                            .xsmall()
+                            .label(*label)
+                            .when(s.run_stop == key, |b| b.primary())
+                            .when(s.run_stop != key, |b| b.ghost())
+                            .on_click(move |_, _, cx| {
+                                app_model(cx).update(cx, |m, cx| {
+                                    m.settings.run_stop = key.to_string();
+                                    m.settings.save();
+                                    cx.notify();
+                                })
+                            })
+                    })),
+            )
+            .child(
+                Checkbox::new("precheck")
+                    .checked(s.run_precheck)
+                    .label("사전 확인")
+                    .on_click(set(|s, v| s.run_precheck = v)),
+            )
+            .child(
+                Checkbox::new("golive")
+                    .checked(s.run_go_live)
+                    .label("실행하면 라이브 세션으로")
+                    .on_click(set(|s, v| s.run_go_live = v)),
+            )
+    }
+
+    fn job_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let job = &self.job;
+        let args = job.args.clone()?;
+        let elapsed = job.elapsed();
+        let status = if job.running {
+            div()
+                .text_color(cx.theme().muted_foreground)
+                .child(format!("· 실행 중 {elapsed}s"))
+        } else {
+            let code = job.code.unwrap_or(-1);
+            div()
+                .text_color(if code == 0 {
+                    cx.theme().success
+                } else {
+                    cx.theme().danger
+                })
+                .child(format!("· 끝 ({}, {elapsed}s)", model::exit_text(code)))
+        };
+        Some(
+            card(cx)
+                .mb_4()
+                .child(card_head(
+                    h_flex().gap_2().child("실행").child(status),
+                    vec![super::mono(args, cx)
+                        .text_color(cx.theme().muted_foreground)
+                        .into_any_element()],
+                    cx,
+                ))
+                .child(
+                    div()
+                        .id("run-log")
+                        .max_h(px(288.))
+                        .overflow_y_scroll()
+                        .track_scroll(&self.log_scroll)
+                        .p_4()
+                        .font_family(cx.theme().mono_font_family.clone())
+                        .text_xs()
+                        .line_height(px(19.))
+                        .child(SharedString::from(job.lines.join("\n"))),
+                )
+                .into_any_element(),
+        )
+    }
+
+    fn row(&self, s: &ScenarioRow, cx: &mut Context<Self>) -> AnyElement {
+        let muted = cx.theme().muted_foreground;
+        let selected = self.sel.contains(&s.name);
+        let running = self.job.running;
+        let name = s.name.clone();
+        let (toggle_name, run_name, edit_name) = (name.clone(), name.clone(), name.clone());
+        let hover = cx.theme().muted.opacity(0.4);
+        let recent = if s.recent.is_empty() {
+            div()
+                .text_xs()
+                .text_color(muted)
+                .child("기록 없음")
+                .into_any_element()
+        } else {
+            h_flex()
+                .gap(px(3.))
+                .children(s.tones().into_iter().map(|t| {
+                    let c = match t {
+                        Tone::Pass => cx.theme().success,
+                        Tone::Fail => cx.theme().danger,
+                        Tone::Env => muted.opacity(0.5),
+                    };
+                    div().w_2().h_3().rounded(px(2.)).bg(c)
+                }))
+                .into_any_element()
+        };
+        let last = s.last.clone().map(|l| {
+            let at = model::when(&l.at);
+            h_flex()
+                .gap_2()
+                .child(status_badge(&l.result, cx))
+                .child(match l.dir {
+                    Some(dir) => div()
+                        .id(SharedString::from(format!("last-{name}")))
+                        .cursor_pointer()
+                        .font_family(cx.theme().mono_font_family.clone())
+                        .text_xs()
+                        .text_color(muted)
+                        .hover(|s| s.text_color(gpui::blue()))
+                        .child(at)
+                        .on_click(cx.listener(move |_, _, _, cx| cx.emit(Nav::Run(dir.clone()))))
+                        .into_any_element(),
+                    None => super::mono(at, cx).text_color(muted).into_any_element(),
+                })
+        });
+        h_flex()
+            .id(SharedString::from(format!("row-{name}")))
+            .group("scenario-row")
+            .gap_4()
+            .px_4()
+            .py_2p5()
+            .cursor_pointer()
+            .when(selected, |r| r.bg(cx.theme().muted.opacity(0.7)))
+            .when(!selected, |r| r.hover(move |st| st.bg(hover)))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.toggle(&toggle_name);
+                cx.notify();
+            }))
+            .child(Checkbox::new(SharedString::from(format!("sel-{name}"))).checked(selected))
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .truncate()
+                                    .text_sm()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .child(if s.title.is_empty() {
+                                        s.name.clone()
+                                    } else {
+                                        s.title.clone()
+                                    }),
+                            )
+                            .when(s.flaky, |h| h.child(badge("불안정", BadgeTone::Warn, cx))),
+                    )
+                    .child(
+                        h_flex()
+                            .mt_0p5()
+                            .gap_2()
+                            .min_w_0()
+                            .text_xs()
+                            .text_color(muted)
+                            .child(super::mono(s.name.clone(), cx).flex_shrink_0())
+                            .children(s.tags.iter().map(|t| {
+                                super::mono(t.clone(), cx)
+                                    .flex_shrink_0()
+                                    .px_1p5()
+                                    .rounded_sm()
+                                    .bg(cx.theme().muted)
+                                    .text_color(cx.theme().foreground)
+                            }))
+                            .when(!s.description.is_empty(), |h| {
+                                h.child(div().truncate().child(format!("· {}", s.description)))
+                            }),
+                    ),
+            )
+            .child(div().w(px(150.)).flex_shrink_0().child(recent))
+            .child(div().w(px(190.)).flex_shrink_0().children(last))
+            .child(
+                h_flex()
+                    .w(px(64.))
+                    .flex_shrink_0()
+                    .justify_end()
+                    .gap_0p5()
+                    .opacity(0.6)
+                    .group_hover("scenario-row", |s| s.opacity(1.))
+                    .child(
+                        Button::new(SharedString::from(format!("run-{name}")))
+                            .ghost()
+                            .xsmall()
+                            .icon(IconName::Play)
+                            .tooltip("이것만 실행")
+                            .disabled(running)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                cx.stop_propagation();
+                                this.run(Some(run_name.clone()), window, cx)
+                            })),
+                    )
+                    .child(
+                        Button::new(SharedString::from(format!("edit-{name}")))
+                            .ghost()
+                            .xsmall()
+                            .icon(super::lucide("pencil"))
+                            .tooltip("편집")
+                            .on_click(cx.listener(move |_, _, _, cx| {
+                                cx.stop_propagation();
+                                cx.emit(Nav::Edit {
+                                    kind: "scenario",
+                                    name: edit_name.clone(),
+                                })
+                            })),
+                    ),
+            )
+            .into_any_element()
+    }
+}
+
+fn notify(window: &mut Window, cx: &mut gpui::App, text: &str) {
+    use gpui_component::WindowExt;
+    window.push_notification(text.to_string(), cx);
+}
+
+impl Render for ScenariosView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let query = self.query.read(cx).value().to_string();
+        let chosen = self.chosen().len();
+        let running = self.job.running;
+        let actions: Vec<AnyElement> = if running {
+            vec![Button::new("stop")
+                .danger()
+                .icon(IconName::Square)
+                .label("멈춤")
+                .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
+                .into_any_element()]
+        } else {
+            vec![
+                Button::new("ai-create")
+                    .icon(IconName::Bot)
+                    .label("AI로 만들기")
+                    .tooltip("흐름을 말로 적으면 AI가 앱을 눌러 보며 시나리오를 만든다")
+                    .on_click(cx.listener(|_, _, _, cx| {
+                        cx.emit(Nav::Ai(Some(model::Handoff {
+                            mode: "scenario",
+                            text: String::new(),
+                            save: false,
+                        })))
+                    }))
+                    .into_any_element(),
+                Button::new("run-chosen")
+                    .primary()
+                    .icon(IconName::Play)
+                    .label(format!("선택한 {chosen}개 실행"))
+                    .loading(self.starting)
+                    .disabled(chosen == 0)
+                    .on_click(cx.listener(|this, _, window, cx| this.run(None, window, cx)))
+                    .into_any_element(),
+            ]
+        };
+        let header = page_header(
+            "시나리오",
+            "골라서 실행합니다. 최근 10번 결과는 왼쪽이 오래된 것 (회색: 환경 실패). 통과·실패가 섞이면 불안정.",
+            actions,
+            cx,
+        );
+
+        let (tags, visible_names): (Vec<String>, Vec<String>) = match &self.rows {
+            Some(Ok(rows)) => (
+                model::all_tags(rows),
+                model::visible(rows, &query)
+                    .iter()
+                    .map(|r| r.name.clone())
+                    .collect(),
+            ),
+            _ => (Vec::new(), Vec::new()),
+        };
+        let toolbar = card(cx)
+            .mb_4()
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .px_4()
+                    .py_3()
+                    .child(
+                        div().w(px(240.)).child(
+                            Input::new(&self.query)
+                                .small()
+                                .prefix(Icon::new(IconName::Search).small()),
+                        ),
+                    )
+                    .child(
+                        Button::new("sel-visible")
+                            .small()
+                            .ghost()
+                            .icon(super::lucide("square-check"))
+                            .label("보이는 것 모두")
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.sel.extend(visible_names.iter().cloned());
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("sel-clear")
+                            .small()
+                            .ghost()
+                            .icon(super::lucide("square-x"))
+                            .label("해제")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.sel.clear();
+                                cx.notify();
+                            })),
+                    )
+                    .when(!tags.is_empty(), |h| {
+                        h.child(
+                            h_flex()
+                                .ml_2()
+                                .gap_1()
+                                .text_xs()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(super::lucide("tag").small())
+                                .child("태그로 선택")
+                                .children(tags.into_iter().map(|t| {
+                                    let tag = t.clone();
+                                    Button::new(SharedString::from(format!("tag-{t}")))
+                                        .xsmall()
+                                        .label(t)
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            if let Some(Ok(rows)) = &this.rows {
+                                                let names: Vec<String> = rows
+                                                    .iter()
+                                                    .filter(|r| r.tags.contains(&tag))
+                                                    .map(|r| r.name.clone())
+                                                    .collect();
+                                                this.sel.extend(names);
+                                            }
+                                            cx.notify();
+                                        }))
+                                })),
+                        )
+                    }),
+            )
+            .child(self.options_bar(cx));
+
+        let body: AnyElement = match &self.rows {
+            None => card(cx).child(empty("불러오는 중…", cx)).into_any_element(),
+            Some(Err(e)) => card(cx)
+                .child(empty(format!("불러오지 못함: {e}"), cx))
+                .into_any_element(),
+            Some(Ok(rows)) => {
+                let vis = model::visible(rows, &query);
+                if vis.is_empty() {
+                    card(cx)
+                        .child(empty(
+                            if rows.is_empty() {
+                                "시나리오가 없습니다 (scenarios/*.qa.yml)"
+                            } else {
+                                "맞는 시나리오가 없습니다"
+                            },
+                            cx,
+                        ))
+                        .into_any_element()
+                } else {
+                    let groups = model::groups(&vis);
+                    v_flex()
+                        .gap_3()
+                        .children(groups.into_iter().map(|(g, items)| {
+                            let folded = self.fold.contains(&g);
+                            let all_sel = items.iter().all(|x| self.sel.contains(&x.name));
+                            let sum = model::group_summary(&items);
+                            let names: Vec<String> = items.iter().map(|x| x.name.clone()).collect();
+                            let fold_key = g.clone();
+                            card(cx)
+                                .child(
+                                    h_flex()
+                                        .gap_3()
+                                        .px_4()
+                                        .py_2p5()
+                                        .child(
+                                            Checkbox::new(SharedString::from(format!("group-{g}")))
+                                                .checked(all_sel)
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    for n in &names {
+                                                        if all_sel {
+                                                            this.sel.remove(n);
+                                                        } else {
+                                                            this.sel.insert(n.clone());
+                                                        }
+                                                    }
+                                                    cx.notify();
+                                                })),
+                                        )
+                                        .child(
+                                            h_flex()
+                                                .id(SharedString::from(format!("fold-{g}")))
+                                                .flex_1()
+                                                .gap_2()
+                                                .cursor_pointer()
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    if !this.fold.remove(&fold_key) {
+                                                        this.fold.insert(fold_key.clone());
+                                                    }
+                                                    cx.notify();
+                                                }))
+                                                .child(
+                                                    Icon::new(if folded {
+                                                        IconName::ChevronRight
+                                                    } else {
+                                                        IconName::ChevronDown
+                                                    })
+                                                    .small()
+                                                    .text_color(cx.theme().muted_foreground),
+                                                )
+                                                .child(
+                                                    super::mono(g.clone(), cx)
+                                                        .text_sm()
+                                                        .font_weight(FontWeight::SEMIBOLD),
+                                                )
+                                                .child(
+                                                    div()
+                                                        .text_xs()
+                                                        .text_color(cx.theme().muted_foreground)
+                                                        .child(format!("{}개", items.len())),
+                                                )
+                                                .when(sum.failed > 0, |h| {
+                                                    h.child(badge(
+                                                        format!("실패 {}", sum.failed),
+                                                        BadgeTone::Bad,
+                                                        cx,
+                                                    ))
+                                                })
+                                                .when(sum.all_passed, |h| {
+                                                    h.child(
+                                                        div()
+                                                            .text_xs()
+                                                            .text_color(cx.theme().success)
+                                                            .child("모두 통과"),
+                                                    )
+                                                }),
+                                        ),
+                                )
+                                .when(!folded, |c| {
+                                    c.child(
+                                        v_flex()
+                                            .border_t_1()
+                                            .border_color(cx.theme().border)
+                                            .children(items.iter().enumerate().map(|(i, s)| {
+                                                div()
+                                                    .when(i > 0, |d| {
+                                                        d.border_t_1()
+                                                            .border_color(cx.theme().border)
+                                                    })
+                                                    .child(self.row(s, cx))
+                                            })),
+                                    )
+                                })
+                        }))
+                        .into_any_element()
+                }
+            }
+        };
+
+        v_flex()
+            .child(header)
+            .child(toolbar)
+            .children(self.job_card(cx))
+            .child(body)
+    }
+}

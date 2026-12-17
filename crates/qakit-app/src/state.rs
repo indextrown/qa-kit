@@ -68,6 +68,11 @@ pub struct Settings {
     pub update_auto_check: bool,
     pub update_last_checked: Option<f64>,
     pub sidebar_collapsed: bool,
+    /// 시나리오 실행 옵션 (웹은 localStorage에 뒀어요): 앱 재사용 · 실패하면(`""` · `never` · `first`) · 사전 확인 · 실행하면 라이브 세션으로
+    pub run_reuse: bool,
+    pub run_stop: String,
+    pub run_precheck: bool,
+    pub run_go_live: bool,
 }
 
 impl Default for Settings {
@@ -81,6 +86,10 @@ impl Default for Settings {
             update_auto_check: true,
             update_last_checked: None,
             sidebar_collapsed: false,
+            run_reuse: true,
+            run_stop: String::new(),
+            run_precheck: true,
+            run_go_live: true,
         }
     }
 }
@@ -133,6 +142,13 @@ impl Settings {
             update_auto_check: b("updateAutoCheck", d.update_auto_check),
             update_last_checked: v.get("updateLastChecked").and_then(Value::as_f64),
             sidebar_collapsed: b("sidebarCollapsed", d.sidebar_collapsed),
+            run_reuse: b("runReuse", d.run_reuse),
+            run_stop: match v.get("runStop").and_then(Value::as_str) {
+                Some(s @ ("never" | "first")) => s.to_string(),
+                _ => String::new(),
+            },
+            run_precheck: b("runPrecheck", d.run_precheck),
+            run_go_live: b("runGoLive", d.run_go_live),
         }
     }
 
@@ -146,6 +162,10 @@ impl Settings {
             "updateAutoCheck": self.update_auto_check,
             "updateLastChecked": self.update_last_checked,
             "sidebarCollapsed": self.sidebar_collapsed,
+            "runReuse": self.run_reuse,
+            "runStop": self.run_stop,
+            "runPrecheck": self.run_precheck,
+            "runGoLive": self.run_go_live,
         })
     }
 
@@ -333,6 +353,10 @@ mod tests {
             update_auto_check: false,
             update_last_checked: Some(12.5),
             sidebar_collapsed: true,
+            run_reuse: false,
+            run_stop: "first".into(),
+            run_precheck: false,
+            run_go_live: false,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
         assert_eq!(Settings::from_json(&json!({})), Settings::default());

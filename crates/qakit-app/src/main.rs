@@ -5,6 +5,7 @@
 
 mod kit;
 mod launcher;
+mod screens;
 mod settings_view;
 mod shell;
 mod spike;
@@ -78,7 +79,7 @@ fn main() {
 
     // 앱이 켜지기 전 · 켜진 뒤의 열기 요청(Finder · `open -a` · `qakit ui`)을 함께 받아요.
     let (url_tx, url_rx) = mpsc::channel::<Vec<String>>();
-    let app = application().with_assets(gpui_kit_assets::Assets);
+    let app = application().with_assets(AppAssets);
     app.on_open_urls(move |urls| {
         let _ = url_tx.send(urls);
     });
@@ -93,6 +94,7 @@ fn main() {
         cx.set_global(Model(app_model));
         cx.set_quit_mode(QuitMode::Explicit);
         bind_keys(cx);
+        screens::editor::bind_keys(cx);
         register_actions(cx);
         apply_zoom(cx);
         apply_look(cx);
@@ -154,6 +156,39 @@ fn open_urls(urls: Vec<String>, cx: &mut App) -> bool {
         }
     }
     opened
+}
+
+// 기본 아이콘(`Assets`)에 없는 Lucide 아이콘 중 화면이 쓰는 것만 더 담아요 (`screens::lucide`).
+gpui_kit_assets::icon_assets!(
+    ExtraIcons,
+    [
+        Tag,
+        Save,
+        Pencil,
+        Camera,
+        FileCode,
+        Layers,
+        SquareCheck,
+        SquareX
+    ]
+);
+
+/// 기본 아이콘 + 더 담은 아이콘.
+struct AppAssets;
+
+impl gpui::AssetSource for AppAssets {
+    fn load(&self, path: &str) -> gpui::Result<Option<std::borrow::Cow<'static, [u8]>>> {
+        match ExtraIcons.load(path)? {
+            Some(bytes) => Ok(Some(bytes)),
+            None => gpui_kit_assets::Assets.load(path),
+        }
+    }
+
+    fn list(&self, path: &str) -> gpui::Result<Vec<SharedString>> {
+        let mut all = gpui_kit_assets::Assets.list(path)?;
+        all.extend(ExtraIcons.list(path)?);
+        Ok(all)
+    }
 }
 
 fn bind_keys(cx: &mut App) {
