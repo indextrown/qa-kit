@@ -18,9 +18,9 @@
 | CI에서 태그로 골라 보고서까지 | `qakit run --tag smoke --junit report.xml` (종료 코드 1 앱 실패 · 2 환경 문제) · GitHub Actions 예시: [CI에서 돌리기](scenarios.md#ci에서-돌리기-github-actions) |
 | 값을 바꿔 실행 (매개변수) | `qakit run <시나리오> --var item=라떼` |
 | 마지막 실패 다시 보기 | `qakit summarize` |
-| 무엇이 아직 테스트되지 않았나 | `qakit coverage [--unused]` (앱 ID 중 시나리오가 쓰는 것, 화면별) · UI **커버리지**에서 빈 화면을 AI QA로 |
+| 무엇이 아직 테스트되지 않았나 | `qakit coverage [--unused]` (앱 ID 중 시나리오가 쓰는 것, 화면별) · 앱 **커버리지**에서 빈 화면을 AI로 |
 | 시뮬레이터 화면 띄우기 (로그인 등) | `qakit show` (Xcode 27은 Device Hub) |
-| 브라우저로 결과 보기·골라 실행·화면 조작 | `qakit ui` (실행 기록·실패 상세·시나리오 선택 실행·시뮬레이터 화면을 눌러 조작, [사용법](web-ui.md)) |
+| 창으로 결과 보기·골라 실행·화면 조작 | `qakit ui` (맥 앱을 이 작업공간 창으로: 시나리오 선택 실행·손으로 · AI로 기록·결과·실패 상세, [사용법](app.md)) |
 | 성능 측정 (시나리오 후 30분) | `qakit run <시나리오> --bench 30m` |
 | Release 빌드로 | `qakit run <시나리오> --build release` |
 | 기본 시뮬레이터로 (슬림 끄기) | `qakit run <시나리오> --no-slim` (iOS 시뮬레이터는 SimSlim을 적용한 슬림 시뮬레이터가 기본, 아래 전역 옵션) |
@@ -64,7 +64,7 @@
 | `qakit run <시나리오> --serve \| --no-serve` | 상주 실행기로 / xcodebuild로 실행 (기본: 상주 실행기가 떠 있으면 그쪽으로) |
 | `qakit serve [--stop\|--status]` | 상주 실행기 띄우기·멈추기·상태 (실기기는 `--device`, USB·Wi-Fi) ([설명](scenarios.md#빠르게-돌리고-눌러-보기-qakit-serve--qakit-do)) |
 | `qakit do '<단계>'` · `qakit do dump\|launch\|reset` | 시나리오 단계 하나를 바로 실행 (1~2초) · 화면 구조 · 앱 다시 실행 · 변수 비우기 |
-| `qakit ui [--port N] [--no-open] [--device …]` | 브라우저 UI: 실행 기록, 시나리오 골라 실행, 라이브 세션(화면 보며 조작·시나리오 만들기), 편집 ([사용법](web-ui.md)) |
+| `qakit ui [--device …] [--build …] [--no-slim]` | 맥 앱(QA Kit)을 이 작업공간 창으로 열어요. 전역 옵션도 넘겨요. 예전 웹 화면의 `--port` · `--no-open`은 받기만 하고 쓰지 않아요 ([사용법](app.md)) |
 | `qakit check` | 시나리오 형식·ID 정적 검사 |
 | `qakit summarize` | 마지막 실패 요약 다시 보기 |
 | `qakit history [-n 20]` | 실행 기록 |

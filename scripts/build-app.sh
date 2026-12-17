@@ -8,7 +8,7 @@
 # 다르면(scripts/build-cli.sh --check) 먼저 다시 빌드해요.
 # 도구 폴더에는 git이 다루는 파일 중 실행에 필요한 것만 넣어요(테스트 · 문서 · 빌드 결과 제외). 앱 안 도구 폴더는 읽기 전용으로
 # 쓰이고 빌드 결과는 ~/Library/Application Support/qakit에 쌓여요(D1).
-# 개발 중에는 앱을 다시 만들지 않고 저장소를 바로 쓰게 할 수 있어요: QAKIT_KIT=$PWD "dist/QA Kit.app/Contents/MacOS/QAKit"
+# 개발 중에는 앱을 만들지 않고 `cargo run -p qakit-app -- <작업공간>`으로 띄워요 (저장소를 도구 폴더로 써요).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -47,7 +47,7 @@ git ls-files -z -co --exclude-standard -- bin ScenarioRunner AndroidRunner AutoI
 # 서명은 안쪽부터(D-17): 번들 안 qakit을 hardened runtime으로 먼저 서명하고 앱을 서명해요. 앱 서명은 안쪽 실행 파일을
 # 다시 서명하지 않아서(--deep 없이), 공증이 보는 안쪽 qakit의 runtime 플래그가 그대로 남아요.
 # QAKIT_SIGN_ID(예: "Developer ID Application: 이름 (팀ID)")가 있으면 그것으로 + 시각 도장(공증 조건),
-# 없으면 ad-hoc (받은 사람이 처음 열 때 한 번 허용해야 해요 — docs/web-ui.md "맥 앱", 11단계에서 문서 정리)
+# 없으면 ad-hoc (받은 사람이 처음 열 때 한 번 허용해야 해요 — docs/app.md "처음 열 때 허용")
 if [ -n "${QAKIT_SIGN_ID:-}" ]; then
   codesign --force --options runtime --timestamp --sign "$QAKIT_SIGN_ID" "$KIT/bin/qakit"
   codesign --force --options runtime --timestamp --sign "$QAKIT_SIGN_ID" "$APP"

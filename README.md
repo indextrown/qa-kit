@@ -3,7 +3,7 @@
 <p align="center"><img src="docs/images/qakit-flow-dark.png" alt="qa-kit 흐름: AI가 처음 한 번 qakit do로 화면을 탐색하고, 통과한 단계를 .qa.yml 시나리오로 옮기고, qakit check·run으로 검사해요(실패하면 요약을 보고 고쳐요). 그다음부터는 qakit run 한 줄로 반복 실행하고 CI 보고서를 만들어요. 밑에서는 qakit이 앱 레포 빌드, 상주 실행기, 시뮬레이터·기기, AutoID를 관리해요" width="100%"></p>
 
 모바일 앱 QA 시나리오를 만들고 돌리는 CLI `qakit`이에요.
-iOS 시뮬레이터·실기기와 안드로이드 에뮬레이터에서 돌고, 브라우저 UI(`qakit ui`)와 맥 앱도 있어요.
+iOS 시뮬레이터·실기기와 안드로이드 에뮬레이터에서 돌고, 창으로 쓰는 맥 앱(`qakit ui`)도 있어요.
 
 - **앱 코드를 고치지 않아요.** iOS는 프로퍼티 이름으로 ID가 자동으로 붙어요 (`LoginView.loginButton`).
 - **시나리오는 YAML 파일(`.qa.yml`)이에요.** 컴파일 없이 바로 돌아요.
@@ -18,7 +18,7 @@ iOS 시뮬레이터·실기기와 안드로이드 에뮬레이터에서 돌고, 
 - [시나리오 예시](#시나리오-예시)
 - [자주 쓰는 명령](#자주-쓰는-명령)
 - [가벼운 시뮬레이터 (슬림이 기본)](#가벼운-시뮬레이터-슬림이-기본)
-- [웹 UI와 맥 앱](#웹-ui와-맥-앱)
+- [맥 앱](#맥-앱)
 - [AI와 함께 쓰기](#ai와-함께-쓰기)
 - [더 보기](#더-보기)
 
@@ -29,7 +29,6 @@ iOS 시뮬레이터·실기기와 안드로이드 에뮬레이터에서 돌고, 
 | 필요한 것 | 확인 |
 |---|---|
 | macOS + Xcode 16 이상 | `xcodebuild -version` |
-| Python 3 (macOS 기본) | `python3 --version` |
 | XcodeGen | `brew install xcodegen` |
 | 안드로이드만 쓸 때 | `qakit android setup`이 JDK·SDK·에뮬레이터를 설치해요 |
 
@@ -44,7 +43,7 @@ git clone -b main https://github.com/indextrown/qa-kit.git ~/qa-kit
 | 버전 확인 | `qakit --version` |
 | 제거 | `qakit install-skill --uninstall` |
 
-> **맥 앱(미리 보기)**: 터미널 없이 창으로 쓰고 싶다면 [릴리스](https://github.com/indextrown/qa-kit/releases/latest)의 `QA-Kit-<버전>.dmg`를 열어 Applications로 끌어 놓으세요. 공증 전이라 [처음 열 때 한 번 허용](docs/web-ui.md#맥-앱-미리-보기)해야 해요. Xcode·XcodeGen은 똑같이 필요해요.
+> **맥 앱(미리 보기)**: 터미널 없이 창으로 쓰고 싶다면 [릴리스](https://github.com/indextrown/qa-kit/releases/latest)의 `QA-Kit-<버전>.dmg`를 열어 Applications로 끌어 놓으세요. 공증 전이라 [처음 열 때 한 번 허용](docs/app.md#처음-열-때-허용)해야 해요. Xcode·XcodeGen은 똑같이 필요해요.
 
 설치 위치와 옛 이름(`ios-qa-kit`)에서 옮기는 방법은 [시작 가이드](docs/getting-started.md#1단계-설치)를 봐 주세요.
 
@@ -124,7 +123,7 @@ qakit run search --var item=라떼    # 값을 바꿔 실행
 | 실기기에서 | `qakit run <시나리오> --device` |
 | 기본 시뮬레이터에서 (슬림 끄기) | `qakit run <시나리오> --no-slim` |
 | 성능 측정 | `qakit run <시나리오> --bench 5m` |
-| 브라우저 UI | `qakit ui` |
+| 맥 앱 창으로 열기 | `qakit ui` |
 
 | 종료 코드 | 뜻 |
 |---|---|
@@ -143,7 +142,7 @@ brew install mobai-app/tap/simslim   # 처음 한 번
 qakit doctor                         # 준비됐는지 확인
 qakit run <시나리오>                 # 슬림 시뮬레이터에서 실행 (기본)
 qakit run <시나리오> --no-slim       # 기본 시뮬레이터에서 실행
-qakit ui                             # 웹 UI도 슬림 시뮬레이터로 (끄려면 qakit ui --no-slim)
+qakit ui                             # 맥 앱도 슬림 시뮬레이터로 (끄려면 qakit ui --no-slim)
 ```
 
 - 처음 실행하면 기본 시뮬레이터와 같은 기종과 iOS로 `<기본 이름> (qakit slim)`을 만들어요(1~2분). 다음부터는 이 시뮬레이터를 다시 써요.
@@ -155,24 +154,22 @@ qakit ui                             # 웹 UI도 슬림 시뮬레이터로 (끄�
 
 옵션 설명은 [docs/commands.md](docs/commands.md)의 전역 옵션 표에 있어요.
 
-## 웹 UI와 맥 앱
+## 맥 앱
 
 ```bash
-qakit ui            # 브라우저가 열려요. 끄려면 Ctrl+C
+qakit ui            # 지금 작업공간을 QA Kit 앱 창으로 열어요
 ```
 
 | 메뉴 | 할 수 있는 것 |
 |---|---|
-| 라이브 세션 | 시뮬레이터 화면을 보며 눌러 조작하고 시나리오로 저장 |
-| AI | 말로 시키면 AI가 앱을 조작하고 답함 (대화 · 맡기기 · 시나리오로) |
-| 시나리오 | 골라서(태그로 한꺼번에) 실행, 실시간 로그 |
+| 시나리오 | 골라서(태그로 한꺼번에) 실행. **새 시나리오**에서 손으로 기록 · AI로 기록 · 코드로 쓰기 |
+| 결과 | 시나리오 실행(통과·실패, 원인·스크린샷·영상)과 AI 세션(보고서·문제)을 한 화면에서 |
 | 커버리지 | 화면별로 시나리오가 쓰는 ID 비율 |
-| 편집 | 시나리오 YAML 편집 (고칠 때마다 검사) |
-| 실행 기록 | 통과·실패, 원인·스크린샷·실패 영상 |
 
-- 웹 UI는 `127.0.0.1`에만 열려요.
-- 맥 앱(미리 보기)을 켜면 작업공간을 고르고 같은 웹 UI를 창으로 열어요. 서버는 앱이 켜고 꺼요.
-- 자세한 내용은 [docs/web-ui.md](docs/web-ui.md)에 있어요.
+- 새 시나리오를 만든 방법은 태그(`손` · `ai` · `코드`)로 남아서 목록에서 걸러 보고 `qakit run --tag ai`처럼 써요.
+- 손으로 기록은 시뮬레이터 화면을 실시간으로 보며 눌러서 단계를 남기고, 재생이 통과해야 저장해요.
+- 앱은 CLI와 같은 도구 폴더를 써서 앱에서 한 일과 터미널에서 한 일이 서로 그대로 보여요.
+- 자세한 내용은 [docs/app.md](docs/app.md)에 있어요.
 
 ## AI와 함께 쓰기
 
@@ -191,7 +188,7 @@ qakit ui            # 브라우저가 열려요. 끄려면 Ctrl+C
 | [시작 가이드](docs/getting-started.md) | 준비물, 1~8단계, 처음 쓸 때 알아 둘 것, 저장과 복구 |
 | [왜 qa-kit인가](docs/why.md) | 구조 그림, XCUITest만 쓸 때와 비교, 컴파일이 필요 없는 이유 |
 | [시나리오·상주 실행기·CI](docs/scenarios.md) | `.qa.yml`, `qakit serve`·`qakit do`, GitHub Actions |
-| [웹 UI](docs/web-ui.md) | 라이브 세션, 툴바, QA 브랜치 최신화, 맥 앱 |
+| [맥 앱](docs/app.md) | 설치, 시나리오 · 새 시나리오(손으로 · AI로 · 코드로), 결과, QA 브랜치 최신화, 설정 |
 | [AI로 QA하기](docs/ai.md) | MCP 도구, AI QA, AI로 시나리오 만들기 |
 | [실기기](docs/device.md) | `--device`, 서명, 성능 측정(`--bench`) |
 | [안드로이드](docs/android.md) | 설정, 명령, 한계 |

@@ -36,7 +36,7 @@
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| 라이브 세션 아래에 "실시간 화면을 열지 못했습니다" / "실시간 화면 멈춤 (…)" 후 스크린샷으로 바뀜 | 화면 읽는 도구(`Tools/simscreen`)가 빌드되지 않거나, Xcode가 바뀌어 비공개 부품(CoreSimulator)이 달라짐, 또는 시뮬레이터가 꺼짐 | 시뮬레이터를 켜고 툴바의 "스크린샷"을 눌러 "실시간"으로 다시 (실패 뒤 30초는 다시 시도하지 않음). 직접 확인: `xcrun swiftc -O Tools/simscreen/simscreen.swift -o /tmp/simscreen && /tmp/simscreen <udid> --once /tmp/s.jpg`. 계속 안 되면 스크린샷 방식으로 쓰고 도구 버그로 보고 |
+| 맥 앱 기기 화면 아래에 "실시간 화면을 열지 못했습니다" / "실시간 화면 멈춤 (…)" 후 스크린샷으로 바뀜 | 화면 읽는 도구(`Tools/simscreen`)가 빌드되지 않거나, Xcode가 바뀌어 비공개 부품(CoreSimulator)이 달라짐, 또는 시뮬레이터가 꺼짐 | 시뮬레이터를 켜고 도구 막대의 실시간 · 스크린샷 단추로 "실시간"으로 다시 (실패 뒤 30초는 다시 시도하지 않음). 직접 확인: `xcrun swiftc -O Tools/simscreen/simscreen.swift -o /tmp/simscreen && /tmp/simscreen <udid> --once /tmp/s.jpg`. 계속 안 되면 스크린샷 방식으로 쓰고 도구 버그로 보고 |
 
 ## 상주 실행기 (`qakit serve` · `qakit do`)
 

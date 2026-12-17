@@ -1,6 +1,6 @@
 # 비공개 API: 시뮬레이터 화면을 읽고, 손가락처럼 누르기
 
-qakit은 시뮬레이터 화면을 실시간 영상으로 보여 주고(라이브 세션·AI 탭), 좌표로 손가락처럼 누르기(AI QA 직접 터치) 위해 Apple이 공개하지 않은 부품을 씁니다.
+qakit은 시뮬레이터 화면을 실시간 영상으로 보여 주고(맥 앱의 손으로 기록·AI로 기록), 좌표로 손가락처럼 누르기(AI QA 직접 터치) 위해 Apple이 공개하지 않은 부품을 씁니다.
 이 문서는 **무엇을, 왜, 어떻게** 부르는지와, Xcode가 바뀌어 깨졌을 때 **직접 조사하는 법**을 정리합니다.
 
 [← README](../README.md) · 실시간 화면의 흐름만 짧게 보려면 [live-screen.md](live-screen.md) · 이 내용을 **어떻게 알아냈는지**(역어셈블·로그·XPC): [reverse-engineering.md](reverse-engineering.md)
@@ -11,7 +11,7 @@ qakit은 시뮬레이터 화면을 실시간 영상으로 보여 주고(라이�
 
 | 기능 | 도구 | 비공개 부품 | 핵심 호출 | 안 되면 |
 |---|---|---|---|---|
-| 실시간 화면 (라이브 세션·AI 탭) | `Tools/simscreen` | CoreSimulator | 화면 포트의 IOSurface + **프레임 콜백** | seed 폴링 → 스크린샷 방식 |
+| 실시간 화면 (손으로 기록·AI로 기록) | `Tools/simscreen` | CoreSimulator | 화면 포트의 IOSurface + **프레임 콜백** | seed 폴링 → 스크린샷 방식 |
 | AI 문제 보고 영상 | `simscreen --encode` | (화면 읽기는 위와 같음) 인코딩은 공개 AVFoundation | `AVAssetWriter` H.264 | 영상 없이 보고 |
 | 녹화 버튼·실패 영상 | `simctl io recordVideo` | 공개 명령 (안쪽은 CoreSimulator `SimScreenCaptureService`) | — | — |
 | 직접 터치 (좌표 탭·끌기·길게 누르기) — 상주 실행기가 있을 때 | 실행기 `/touch` (`QASynth`) | XCTest 비공개 클래스 | `XCSynthesizedEventRecord` + `XCPointerEventPath` → `_XCT_synthesizeEvent:completion:` | simtouch |
@@ -133,9 +133,9 @@ iPhone 17 시뮬레이터의 포트 (Xcode 27, `swift scripts/sim-probe.swift <u
         │               → VideoToolbox 하드웨어 JPEG (한 장 약 7ms, 약 200KB)
 ④ 보내기               stdout: [4바이트 길이][JPEG] 반복
         │
-⑤ qakit ui 서버(Python) 최신 한 장을 보관 → /api/stream (MJPEG: multipart/x-mixed-replace)
+⑤ qakit-core Live      최신 한 장을 보관 (보는 화면 여럿이 나눠 봄)
         │
-⑥ 브라우저 <img>        받는 대로 그림 = 영상
+⑥ 맥 앱 (gpui)          백그라운드 스레드가 풀어 마지막 한 장만 → 창이 그림 = 영상
 ```
 
 ### ① 화면 메모리 잡기
@@ -155,7 +155,7 @@ iPhone 17 시뮬레이터의 포트 (Xcode 27, `swift scripts/sim-probe.swift <u
 
 - Simulator 앱도 같은 콜백을 씁니다: SimulatorKit의 `SimDeviceScreen.register(types:queue:handler:)`가 안에서 이 호출을 합니다 ([3. SimulatorKit](#3-simulatorkit-안을-보면)). qakit은 SimulatorKit 없이 CoreSimulator에 직접 등록합니다.
 - 콜백은 화면 메모리가 바뀐 **직후**에 옵니다 (측정: 중앙 0.4ms). 가끔 바뀌기 전에(최대 4ms) 오므로, seed가 그대로면 1ms씩 최대 8ms 더 봅니다.
-- 화면이 안 바뀌면 콜백이 오지 않습니다 (vsync처럼 계속 오지 않음). 새로 붙은 브라우저를 위해 2초마다 한 장은 그냥 보냅니다.
+- 화면이 안 바뀌면 콜백이 오지 않습니다 (vsync처럼 계속 오지 않음). 새로 붙은 화면을 위해 2초마다 한 장은 그냥 보냅니다.
 - 등록 직후 `surfacesChangedCallback`이 한 번 옵니다 (정상). 회전 등으로 메모리가 바뀌면 다시 옵니다 → 화면을 다시 잡습니다.
 - `damageRectanglesCallback`(바뀐 영역)도 있지만, 줄여서 통째로 보내는 지금 방식에는 필요 없습니다.
 
@@ -182,10 +182,10 @@ VideoToolbox·CoreGraphics는 **공개 API**입니다. 비공개는 ①②뿐입
 
 ### ④⑤⑥ 보내기
 
-- simscreen → Python 서버: stdout에 `[4바이트 big-endian 길이][JPEG]`를 이어 씁니다. 준비되면 stderr에 `ready 1206x2622 callback`(또는 `poll`).
-- 서버는 최신 한 장만 들고 있다가 보는 브라우저 모두에게 `multipart/x-mixed-replace; boundary=qakitframe`로 보냅니다. 느린 브라우저는 장면을 건너뛰고 최신 것을 받습니다.
-- WebKit(맥 앱 창·Safari)은 화면에서 빠진 `<img>`의 스트림을 끊지 않아 연결이 쌓입니다 → 웹 UI가 빠질 때 직접 끊고(`StreamImg`), 서버는 스트림을 최근 3개만 둡니다.
-- 측정: 서버를 거쳐 15초에 881장(약 59fps). CPU(10초): Python 서버 0.18초(1.8%) · simscreen 1.33초(13%).
+- simscreen → 앱: stdout에 `[4바이트 big-endian 길이][JPEG]`를 이어 씁니다. 준비되면 stderr에 `ready 1206x2622 callback`(또는 `poll`).
+- `qakit-core`의 `Live`가 최신 한 장만 들고 있고, 앱의 백그라운드 스레드가 그것을 풀어 마지막 한 장만 남깁니다. 창은 그릴 때 그 한 장을 씁니다. 느리면 장면을 건너뛰고 최신 것을 그립니다.
+- 기기 화면이 안 보이는 화면은 줄기를 받지 않고, 보는 화면이 없으면 30초 뒤 simscreen을 끕니다. simscreen은 앱의 자식이라 앱을 끄면 함께 정리됩니다.
+- 측정(예전 웹 화면, 2026-11): 중계 서버를 거쳐 15초에 881장(약 59fps). CPU(10초): 중계 서버 1.8% · simscreen 13%. 지금 앱은 중계 없이 같은 줄기를 받습니다.
 
 ### 영상 파일 두 가지
 
@@ -302,7 +302,7 @@ qakit (DirectTouch) ── POST /touch {action, x, y, …(0~1)} ──▶ 상주
 
 ## Xcode가 바뀌면: 조사하는 법
 
-simscreen·simtouch가 실패하면(라이브 세션이 스크린샷 방식으로 바뀌거나, 직접 터치가 XCUITest로 돌아감) 이 순서로 봅니다. **실험은 따로 만든 시험용 시뮬레이터에서** 합니다 (같은 이름의 기기를 쓰는 다른 작업과 섞이지 않게).
+simscreen·simtouch가 실패하면(앱의 기기 화면이 스크린샷 방식으로 바뀌거나, 직접 터치가 XCUITest로 돌아감) 이 순서로 봅니다. **실험은 따로 만든 시험용 시뮬레이터에서** 합니다 (같은 이름의 기기를 쓰는 다른 작업과 섞이지 않게).
 
 > ⚠️ **Device Hub를 끄면(⌘Q) 켜져 있던 시뮬레이터가 모두 꺼집니다** (Xcode 27, 2026-11-16 실제로 겪음 — 다른 작업이 쓰던 기기까지). 다른 기기를 보려면 끄지 말고 Device Hub 왼쪽 목록에서 고르세요. Device Hub는 이미 떠 있으면 `-CurrentDeviceUDID` 실행 인자를 무시하고, 접근성 API에 창이 잡히지 않아(창 0개) 스크립트로 고르려면 마우스 클릭 이벤트(CGEvent)를 써야 합니다. 목록에서 고르기만 해서는 다른 기기가 꺼지지 않았습니다.
 
@@ -339,7 +339,7 @@ strings -a "$SK" | grep -E "register.*Callbacks|unregister|framebufferSurface|In
 
 | 깨질 수 있는 것 | 증상 | qakit이 하는 일 |
 |---|---|---|
-| CoreSimulator 클래스·메서드 이름 | simscreen이 시작하자마자 끝남 (0이 아닌 코드, stderr `simscreen: …`) | 라이브 세션이 **스크린샷 방식**(`simctl io screenshot`)으로 바뀌고 화면 아래에 이유. 30초 뒤 다시 시도 |
+| CoreSimulator 클래스·메서드 이름 | simscreen이 시작하자마자 끝남 (0이 아닌 코드, stderr `simscreen: …`) | 앱의 기기 화면이 **스크린샷 방식**(`simctl io screenshot`)으로 바뀌고 화면 아래에 이유. 30초 뒤 다시 시도 |
 | 프레임 콜백 (없음·형식 바뀜·끊김) | 콜백 없이 화면만 바뀜 | 세 번 쌓이면 **seed 폴링**으로 (`SIMSCREEN_POLL=1`로 처음부터) |
 | 하드웨어 JPEG | 결과가 JPEG가 아님 | CoreGraphics + ImageIO로 (`SIMSCREEN_NO_HW=1`) |
 | SimulatorKit 위치·HID 함수·메시지 구조 | simtouch 시작 실패 | AI 직접 터치가 **XCUITest 탭**으로 |
@@ -357,7 +357,9 @@ strings -a "$SK" | grep -E "register.*Callbacks|unregister|framebufferSurface|In
 | `Tools/simscreen/simscreen.swift` | 실시간 화면 (①~④), `--once`(한 장), `--encode`(mp4) |
 | `Tools/simtouch/simtouch.swift` | 직접 터치 (stdin 한 줄 명령: `tap`·`press`·`swipe`·`down`·`move`·`up`) |
 | `scripts/sim-probe.swift` | 포트·프로토콜·블록 형식 출력, 프레임 콜백 세기 |
-| `lib/qakit/86_ui_server.py` | `/api/stream`(MJPEG), `/api/stream-status`, 녹화 |
-| `lib/qakit/85_mcp_ai.py` | `FrameRing`(문제 보고 영상), 직접 터치 도구 |
-| `lib/qakit/20_build.py` | `ensure_swift_tool`(도구 빌드), `TouchHelper`(simtouch 상주) |
+| `crates/qakit-core/src/live.rs` | `Live`(simscreen JPEG 줄기) · `H264`(안드로이드), 보는 쪽이 없으면 끄기 |
+| `crates/qakit-app/src/live/` | 앱의 기기 화면 줄기 (풀기 · 마지막 한 장 · 스크린샷으로 바꾸기 · VideoToolbox H.264) |
+| `crates/qakit-core/src/record.rs` | 녹화 (`simctl io recordVideo`) |
+| `crates/qakit-core/src/mcp.rs` | `FrameRing`(문제 보고 영상), 직접 터치 도구 |
+| `crates/qakit-core/src/build.rs` | `ensure_swift_tool`(도구 빌드), `TouchHelper`(simtouch 상주) |
 | `AutoID/` | 자동 ID dylib |

@@ -88,7 +88,7 @@ else
       if [ -n "${QAKIT_SIGN_ID:-}" ] && [ -n "${QAKIT_NOTARY_PROFILE:-}" ]; then
         echo "맥 앱(미리 보기): 아래 \`QA-Kit-$NEW.dmg\`를 열어 QA Kit을 Applications로 끌어 놓으세요."
       else
-        echo "맥 앱(미리 보기): 아래 \`QA-Kit-$NEW.dmg\`를 열어 QA Kit을 Applications로 끌어 놓으세요. 공증 전이라 처음 열 때 한 번 허용해야 합니다 — [방법](https://github.com/$(gh repo view --json nameWithOwner -q .nameWithOwner)/blob/main/docs/web-ui.md#맥-앱-미리-보기)"
+        echo "맥 앱(미리 보기): 아래 \`QA-Kit-$NEW.dmg\`를 열어 QA Kit을 Applications로 끌어 놓으세요. 공증 전이라 처음 열 때 한 번 허용해야 합니다 — [방법](https://github.com/$(gh repo view --json nameWithOwner -q .nameWithOwner)/blob/main/docs/app.md#처음-열-때-허용)"
       fi
     fi
   } >"$BODY"

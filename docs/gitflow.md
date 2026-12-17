@@ -52,7 +52,7 @@ mkdir ~/gitflow-practice && cd ~/gitflow-practice
 git init -b main && echo "# practice" > README.md && git add . && git commit -m "첫 커밋"
 git flow init --preset=classic --defaults
 git flow feature start hello
-echo 'print("hello")' > hello.py && git add . && git commit -m "hello 추가"
+echo 'hello' > hello.txt && git add . && git commit -m "hello 추가"
 git flow feature finish --no-ff          # develop에 병합, feature/hello 삭제
 git log --oneline --graph --all          # 결과 확인
 rm -rf ~/gitflow-practice                # 끝나면 지운다
@@ -114,7 +114,7 @@ Created branch 'feature/stepper-id' from 'develop'
 ### ③ 작업하고 커밋
 
 ```sh
-git add AutoID/AutoID.swift Tools/gen-ids/gen_ids.py
+git add AutoID/AutoID.swift crates/qakit-core/src/tools/gen_ids.rs bin/qakit
 git commit -m "feat(autoid): UIStepper 증감 버튼에 ID를 붙인다"
 ```
 
@@ -188,18 +188,18 @@ git push --force-with-lease                     # 이미 올린 브랜치라 그
 
 ## 머지 전 확인
 
-CI가 없으므로 합치기 전에 직접 돌린다. 바꾼 부분에 해당하는 줄만 돌려도 되지만, 배포(release) 전에는 전부 돌린다.
+PR마다 CI(형식 · clippy · 테스트 · `bin/qakit` 최신 여부 · 앱 번들)가 돌지만 시뮬레이터가 필요한 확인은 하지 않으므로 합치기 전에 직접 돌린다. 바꾼 부분에 해당하는 줄만 돌려도 되지만, 배포(release) 전에는 전부 돌린다.
 
 | 바꾼 것 | 확인 명령 | 통과 기준 |
 |---|---|---|
-| 항상 | `python3 -m py_compile bin/qakit lib/qakit/*.py Tools/gen-ids/gen_ids.py` · `python3 -m unittest discover -s tests` | 출력 없음 · 모두 OK (PR마다 GitHub Actions CI도 같은 것 + `ui/dist` 확인) |
+| 항상 | `cargo fmt --all --check` · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo test --workspace` | 출력 없음 · 경고 0 · 모두 ok (PR마다 GitHub Actions CI도 같은 것) |
 | 항상 | `grep -rniE "<시범 앱 이름들>" --exclude-dir=.build --exclude-dir=docs .` | 앱 전용 이름 0건 (도구 레포는 범용만) |
 | `AutoID/` | `scripts/build-autoid.sh` | dylib 경로 출력 |
-| `AutoID/`, `Tools/gen-ids/` | 작업공간에서 `qakit dump-ui` → `qakit gen-ids --verify` | `불일치 0` |
+| `AutoID/`, `crates/qakit-core/src/tools/` | 작업공간에서 `qakit dump-ui` → `qakit gen-ids --verify` | `불일치 0` |
 | `Sources/QAKit/`, `templates/` | 작업공간에서 `qakit test` | 기존 테스트 전부 통과 |
-| `bin/qakit` | 작업공간에서 `qakit doctor` + 바꾼 명령 직접 실행 | ✅ |
+| `crates/qakit-core/`, `crates/qakit-cli/` | `scripts/build-cli.sh`로 `bin/qakit`을 다시 만들어 함께 커밋 → 작업공간에서 `qakit doctor` + 바꾼 명령 직접 실행 | ✅, `scripts/build-cli.sh --check` 통과 |
 | `skills/` | 새 AI 세션에서 스킬만 보고 간단한 시나리오 1개 작성 | 수정 3회 이내 통과 |
-| `web/` (UI) | `cd web && npm run build` (타입 검사 포함) 후 `ui/dist`를 함께 커밋, `qakit ui`로 화면 확인 | 빌드 통과, `ui/dist`가 소스와 같은 커밋 |
+| `crates/qakit-app/` (맥 앱) | `cargo run -p qakit-app -- <작업공간>`으로 바꾼 화면 확인, 배포 전에는 `scripts/build-dmg.sh` · `scripts/check-bundle.sh` | 화면 정상, 번들 확인 통과 |
 
 작업공간은 이 저장소 밖(`~/work/qa-workspaces/<앱>`)에 있고 **git으로 관리하지 않는다** (자주 바뀌고 쉽게 지우고 다시 만들 수 있다: `qakit init <앱>`). 확인용으로 마음대로 써도 된다.
 
@@ -289,7 +289,7 @@ git flow overview                                  # 설정 확인
 
 ### 릴리스 · 핫픽스
 
-> **한 번에**: `scripts/release.sh patch|minor|major|X.Y.Z [--dry-run] [--notes 파일]` — develop·깨끗함·원격과 같음 확인 → 컴파일·테스트·UI 빌드(`ui/dist` 최신·모두 커밋)·금지어 → 지난 태그 이후 병합된 PR 제목으로 노트 → `git flow release` → 태그·push → GitHub 릴리스. 먼저 `--dry-run`으로 점검과 노트를 본다. 금지어(시범 앱 이름 등)는 저장소에 적지 않고 `QAKIT_FORBIDDEN` 환경 변수나 `~/.config/qakit/forbidden-words`에 둔다. 아래는 그 안에서 하는 일.
+> **한 번에**: `scripts/release.sh patch|minor|major|X.Y.Z [--dry-run] [--notes 파일]` — develop·깨끗함·원격과 같음 확인 → 테스트(`cargo test`) · `bin/qakit` 최신(universal) · 파이썬 · 웹 파일 0개 · 금지어 → 지난 태그 이후 병합된 PR 제목으로 노트 → `git flow release` → 태그·push → GitHub 릴리스. 먼저 `--dry-run`으로 점검과 노트를 본다. 금지어(시범 앱 이름 등)는 저장소에 적지 않고 `QAKIT_FORBIDDEN` 환경 변수나 `~/.config/qakit/forbidden-words`에 둔다. 아래는 그 안에서 하는 일.
 
 | 명령 | 하는 일 |
 |---|---|

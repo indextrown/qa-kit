@@ -1,6 +1,6 @@
 # qakit Rust 이식: 이어 하기
 
-10단계(전환과 삭제)까지 한 자리예요. 이 파일은 이어서 작업하려고 둔 메모예요. PR을 머지하기 전에 지워요. (`step5/` · `step6/`의 생성 스크립트는 파이썬이라 10단계에서 지웠어요.)
+11단계(문서와 통합 확인)까지 한 자리예요. 이 파일은 이어서 작업하려고 둔 메모예요. PR을 머지하기 전에 지워요. (`step5/` · `step6/`의 생성 스크립트는 파이썬이라 10단계에서 지웠어요.)
 
 - 브랜치: `feature/rust-port` (PR 하나로 develop에 올려요)
 - 테크 스펙: `~/second-brain/work/personal/projects/ios-qa-kit/01_brief/01_rust-port/tech-spec.md` (4단계까지 반영됨)
@@ -19,8 +19,8 @@
 | 7 | gpui 앱 셸 | 완료 (`8a06715` 외). 설정 세 탭 눈 확인 · 실제 `.app` 확인만 남음 (아래) |
 | 8 | 시나리오 · 편집기 · 결과 · 커버리지 화면 | 완료 (`6dda8f0`). 실행 · 멈춤 · 저장 충돌을 손으로 눌러 보는 확인만 남음 (아래) |
 | 9 | 실시간 · AI 화면 | 완료 (`548496f` · 사이드바 `bf4ff09`). 누르는 동작 눈 확인만 남음 (아래) |
-| 10 | 전환과 삭제 | 완료 (이 커밋). CI는 push 뒤 처음 돌아요 (아래) |
-| 11 | 문서와 통합 확인 | 시작 전 |
+| 10 | 전환과 삭제 | 완료 (`30101fc`). CI는 push 뒤 처음 돌아요 (아래) |
+| 11 | 문서와 통합 확인 (+ 앱 구조: 시나리오 중심) | 완료 (이 커밋). 시범 앱 `qakit run` · 다른 맥 clone · DMG 앱 눈 확인 · release dry-run은 남음 (아래) |
 
 ## 5단계 완료 조건 (스펙 원문)
 
@@ -339,6 +339,45 @@
 - `scripts/build-cli.sh --check` 0, `scripts/build-dmg.sh` 0, `scripts/check-bundle.sh` 0 (DMG 26MB)
 - **아직**: CI는 push 뒤 처음 돌아요(`rustup toolchain install`이 rust-toolchain.toml을 읽는지, macos-latest에서 gpui Metal 셰이더 빌드가 되는지 봐야 해요).
 
+## 11단계 (문서와 통합 확인, R28 · R29) + 앱 구조 다시 짜기
+
+### 앱 구조: 시나리오 중심 (사용자 결정, 9단계 뒤 사이드바를 다시 바꿈)
+
+사용자: "재현이랑 AI를 구분할 필요가 없고, 시나리오 안에서 태그 같은 걸로 손으로 · AI로 · 코드로 기록할 수 있게". 9단계 뒤 "재현 / AI" 두 축을 접었어요.
+
+| 전 (9단계 뒤) | 후 |
+|---|---|
+| 재현: 시나리오 · 손으로 기록 · 재현 결과 / AI: AI 시나리오 · AI 기록 / 분석: 커버리지 | QA: **시나리오 · 결과** / 분석: 커버리지 |
+
+- 시나리오 머리의 **새 시나리오** 메뉴: 손으로 기록(`Nav::Live`) · AI로 기록(`Nav::Ai`, 시나리오로 모드) · 코드로 쓰기(`Nav::NewScenario` → 편집기 `start_new`). 들어간 동안 사이드바는 시나리오가 밝고, 위 경로는 "시나리오 › 손으로 기록"처럼 보여요.
+- 만든 방법 = 태그 (`screens/model.rs`: `TAG_HAND`=`손` · `TAG_AI`=`ai` · `TAG_CODE`=`코드`). 저장 패널이 태그 칸에 미리 넣고(손으로 기록 · AI 세션 → 시나리오), AI 시나리오로 시작 body에 `tags: ["ai"]`, 새 파일 틀은 `tags: [코드]`. 목록 제목 옆 배지와 "만든 방법" 필터(표시 없음 포함). 보통 태그라 지워도 되고 `qakit run --tag ai`로도 써요.
+- AI로 기록 화면: 모드 순서를 시나리오로 · 대화 · 맡기기로, 처음 모드는 시나리오로.
+- **결과** 한 화면(`screens/results.rs`): 위에서 "시나리오 실행 · AI 세션"을 고르고 아래는 `RunsView` · `AiLogView`를 그대로(`embedded`면 머리를 그리지 않음). 실행 상세 · AI 세션 상세의 뒤로는 결과예요. 실패 배지는 결과 옆.
+- 사이드바 표시: 시나리오 옆에 도는 중(실행 · AI) · 녹화 중.
+- 함께 고친 것(사용자 스크린샷): 손으로 기록 · AI로 기록에서 창이 좁으면 오른쪽 칸이 폰 아래로 내려가던 것 — `flex_wrap`을 빼고 폰 칸은 줄지 않게, 오른쪽 칸은 `flex_1` + 최소 · 최대 폭.
+- 눈 확인 (창별 스크린샷): 시나리오(새 시나리오 · 만든 방법 필터 · 손으로 / AI로 배지), 결과(종류 고르기 · 실패 배지), AI로 기록(시나리오 › AI로 기록 경로, 시나리오로 모드 먼저, 폰 옆 대화 칸). **아직**: 새 시나리오 메뉴를 눌러 펼치는 것은 마우스를 쓰지 않아 못 봤어요.
+
+- 해 보다 찾은 것 (파이썬 때부터 같음, 이식 범위 밖): `qakit check`가 단계 이름과 조건 모양을 보지 않아요. `launch: fresh`(없는 단계) · `foo: bar` · `expect: { id: X, visible: true }`(틀린 모양)이 모두 "✅ ID 확인 완료"이고, 실행해야 "알 수 없는 단계" · "기대 조건 실패"로 드러나요. 파이썬 `check_ids`도 ID만 봤어요. 뒤에 고칠 거리예요.
+
+### 문서 (R29)
+
+- `docs/web-ui.md` → `docs/app.md` (맥 앱 기준으로 새로 씀). README · commands · getting-started · development · gitflow · ai · android · live-screen · private-apis · reverse-engineering, `skills/qa-kit/references/cli.md` · `troubleshooting.md`에서 파이썬 · 웹 화면 · 브라우저 · 라이브 세션을 Rust · gpui 앱 기준으로. 남긴 것은 "예전 웹 화면" 측정 기록과 `--port` · `--no-open`을 받기만 한다는 안내예요.
+- 문서를 쓰다 찾은 것: `QAKIT_KIT`은 Rust 앱이 읽지 않아요(실행 파일 위쪽의 `VERSION`으로 도구 폴더를 찾음) → 문서 · `build-app.sh` 주석에서 뺐어요. 맥 앱 맡기기의 "직접 터치" 끄는 체크가 없어요(웹에는 있었음, 늘 직접 터치) → 문서에 그대로 적었어요.
+- `scripts/release.sh`의 노트 링크와 `build-app.sh` 주석을 `docs/app.md`로.
+- `docs/PLAN.md`: 단계 표에 "13. Rust 이식" 줄, 새 절 "Rust 이식 (2026-12) — 앞 결정을 바꾼 것"(언어 · 시작 캐시 · WKWebView · D1 Python · 웹 메뉴 → 시나리오 중심, D-40 · D-41 · D-42, R28 측정, 크기). 앞 결정 본문은 고치지 않았어요 (D-18).
+
+### 검사 결과 (이 맥)
+
+- R28 (`bin/qakit`, arm64, 20번 중앙값): `--version` 0.016초 · `--help` 0.003초 — 파이썬 0.05~0.09초 · 0.04~0.05초보다 짧아요
+- 크기: `bin/qakit` 9.2MB (x86_64 4.9MB · arm64 4.3MB), `QA Kit.app` 55MB (실행 파일 47MB, kit 9.3MB), DMG 27MB
+- 새 clone(이 맥의 저장소에서 `git clone --branch feature/rust-port`): `bin/qakit --version` arm64 0 · `arch -x86_64` 0, 소스 해시 `fef7525284e94cba` = `scripts/source-hash.sh`
+- `cargo fmt --all --check` 0, `cargo clippy --workspace --all-targets -- -D warnings` 0, `cargo test --workspace` 0 (테스트 바이너리 14개, 88개 통과 · 0 실패 · 1 무시 — 앱 32개에 `screens_made_by_tags` · 바뀐 `ai_start_bodies` 포함)
+- **아직**
+  - 시범 앱 `qakit run`: 이 맥에 시범 앱이 없어요(4단계와 같음). 대신 사용자 승인으로 xcodegen 2.49.1을 설치하고, 작은 UIKit 앱(로그인 → 홈, XcodeGen 프로젝트)을 임시 폴더에 만들어 `qakit init --in-project` → `doctor` → `build-app` 0 → `check` 0 → `run login-01 --no-slim` **0** (iPhone 16 Pro Max · iOS 26.0, 7.3초). 시범 앱에서는 아직이에요.
+  - 다른 맥에서 clone: 이 맥에서 새로 clone한 것만 봤어요.
+  - DMG로 설치한 앱에서 화면 8개 열기: 마우스를 쓰지 않아 디버그 앱으로 화면별 시작(`QAKIT_APP_PAGE`)만 봤어요.
+  - `scripts/release.sh patch --dry-run`: develop에서만 돌아서 PR 머지 뒤에.
+
 ## 남은 일 (순서대로)
 
 1. 테크 스펙 최신화 (second-brain — 이 맥에 없어서 못 했어요)
@@ -359,7 +398,7 @@
 5. 8단계 눈 확인을 마저 해요 (위 "아직" — 실행 · 멈춤 · ⌘S 충돌). 테크 스펙에 8단계 근거 · 결정을 더해요.
 6. 9단계 눈 확인을 마저 해요 (위 "아직" — 누르는 동작 · 녹화 · 저장 흐름 · AI 대화 · 안드로이드). 테크 스펙에 9단계 근거 · 결정을 더해요.
 7. push 뒤 CI 두 작업(rust · mac-app)이 도는지 봐요.
-8. 11단계로 가요: README · docs · skills/qa-kit · PLAN.md(새 결정 D-40~42, D-18), `--version` 시간, 크기 기록.
+8. 11단계에서 남은 확인: 시범 앱 `qakit run`(대신 만든 앱에서는 0), 다른 맥 clone `--version`, DMG 앱 화면 8개, 머지 뒤 `release.sh patch --dry-run`.
 
 ## 주의
 
