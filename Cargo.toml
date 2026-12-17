@@ -1,0 +1,11 @@
+[workspace]
+members = ["crates/qakit-app"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+
+[workspace.dependencies]
+gpui = "=0.3.0"
+gpui_platform = "=0.3.0"
+gpui-component = "=1.0.0"

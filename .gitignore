@@ -6,3 +6,4 @@ ScenarioRunner/*.xcodeproj/
 .swiftpm/
 .claude/worktrees/
 /dist/
+/target/
