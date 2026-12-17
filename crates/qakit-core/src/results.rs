@@ -1253,8 +1253,12 @@ pub fn update_worktree(
 }
 
 /// test · run 전에: QA 워크트리가 뒤처졌으면 가져와요 (`follow_worktree`, qakit.yml `worktree.update`).
+/// QA 워크트리가 아닌 작업공간(`init --in-project` 등)은 조용히 넘어가요 — 직접 부르는 `qakit worktree-update`만 알려요.
 pub fn follow_worktree(ws: &Workspace) -> Result<()> {
-    if ws.worktree_update == "off" {
+    if ws.worktree_update == "off" || app_override() {
+        return Ok(());
+    }
+    if !ws.app_dir().is_some_and(|d| build::is_qa_worktree(&d)) {
         return Ok(());
     }
     update_worktree(ws, None, ws.worktree_update == "warn", false)?;

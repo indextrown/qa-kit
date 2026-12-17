@@ -1,6 +1,6 @@
 {
   "code": 0,
-  "stdout": "⚠️  앱 재사용(launch: reuse)은 시나리오에 start: (시작 화면 조건)가 있어야 합니다 → 이번에는 앱을 다시 켭니다\n시나리오 실행: 로그인 (login.qa.yml)\n시나리오 실행기 빌드 중 (도구가 바뀌었을 때 한 번)...\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' …\n  [qakit-note] 비밀번호 ••• 입력\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' ✅ (3.210 seconds).\n  Executed 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n\n✅ 통과 — 결과: <TMP>/work/ios-run/QA/results/<DAY>/<HMS>_run_login/result.xcresult\n",
+  "stdout": "앱 재사용: 시작 화면 조건(start:)이 없고 첫 단계로도 정할 수 없어 앱을 다시 켭니다\n시나리오 실행: 로그인 (login.qa.yml)\n시나리오 실행기 빌드 중 (도구가 바뀌었을 때 한 번)...\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' …\n  [qakit-note] 비밀번호 ••• 입력\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' ✅ (3.210 seconds).\n  Executed 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n\n✅ 통과 — 결과: <TMP>/work/ios-run/QA/results/<DAY>/<HMS>_run_login/result.xcresult\n",
   "stderr": "",
   "calls": [
     [

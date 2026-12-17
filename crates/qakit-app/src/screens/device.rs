@@ -194,8 +194,6 @@ struct Move {
 pub struct Robot {
     pub offset: i64,
     started: bool,
-    /// 마지막으로 간 자리 — 커서가 숨은 뒤에도 다음 탭은 여기서 미끄러져 가요.
-    last: Option<(f32, f32)>,
     queue: Vec<(Json, Instant)>,
     robot: Option<Move>,
     ripples: Vec<Mark>,
@@ -273,8 +271,9 @@ impl Robot {
     }
 
     fn go(&mut self, p: (f32, f32), kind: &str, secs: f32) {
-        let from = self.here().or(self.last).unwrap_or(p);
-        self.last = Some(p);
+        // 숨은 뒤(6초 넘게 쉼)의 첫 탭은 그 자리에 바로 나타나요. 지난 실행의 마지막 자리(예: 왼쪽 위 뒤로 단추)에서
+        // 미끄러져 오면 실행을 누르자마자 커서가 엉뚱한 곳에서 튀어나오는 것처럼 보였어요.
+        let from = self.here().unwrap_or(p);
         // 멀수록 조금 더 길게 (0.12 ~ 0.3초) — 가까운 탭은 바로 닿아요
         let dist = ((p.0 - from.0).powi(2) + (p.1 - from.1).powi(2)).sqrt();
         let secs = secs.min(0.12 + dist * 0.4).clamp(0.08, 0.3);
@@ -482,6 +481,21 @@ mod tests {
             r#"{{"t": {t}, "kind": "{kind}", "x": 100, "y": 200, "w": 50, "h": 20, "sw": 400, "sh": 800}}"#
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn robot_appears_in_place_after_hiding() {
+        let mut r = Robot::default();
+        r.go((0.1, 0.1), "tap", 0.3);
+        // 6초 넘게 쉬어 숨음
+        r.robot.as_mut().unwrap().at = Instant::now() - Duration::from_secs(7);
+        r.tick();
+        assert!(r.robot.is_none());
+        r.go((0.5, 0.8), "tap", 0.3);
+        assert_eq!(r.robot.as_ref().unwrap().from, (0.5, 0.8));
+        // 보이는 동안에는 지금 자리에서 미끄러져 가요
+        r.go((0.2, 0.2), "tap", 0.3);
+        assert_ne!(r.robot.as_ref().unwrap().from, (0.2, 0.2));
     }
 
     #[test]

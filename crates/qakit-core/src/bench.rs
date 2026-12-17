@@ -1815,6 +1815,43 @@ impl Bench {
     }
 }
 
+/// `launch: reuse`인데 `start:`가 없을 때 첫 단계로 시작 화면 조건을 정해요 (`guess_start`).
+/// `wait: X` → `{exists: X}`, `tap` · `type`의 `into` · `long-press` → `{visible: X}`, `expect: 조건` → 그 조건.
+/// 묶음(`use:`를 펼친 group)은 안의 첫 단계를 봐요. `if` · `repeat` 같은 다른 단계로 시작하면 못 정해요.
+fn guess_start(steps: &Json) -> Option<Json> {
+    for step in steps.as_list()? {
+        let pairs = step.as_dict()?;
+        if pairs.iter().all(|(k, _)| k == "note") {
+            continue;
+        }
+        if step.get("group").is_some() {
+            return step.get("steps").and_then(guess_start);
+        }
+        let cond = |key: &str, target: &Json| Some(Json::from_pairs([(key, target.clone())]));
+        if let Some(t) = step.get("wait") {
+            let t = if t.is_dict() {
+                t.get("for").unwrap_or(t)
+            } else {
+                t
+            };
+            return cond("exists", t);
+        }
+        for key in ["tap", "long-press"] {
+            if let Some(t) = step.get(key) {
+                return cond("visible", t);
+            }
+        }
+        if let Some(t) = step.get("type").and_then(|v| v.get("into")) {
+            return cond("visible", t);
+        }
+        if let Some(c) = step.get("expect").filter(|c| c.is_dict()) {
+            return Some(c.clone());
+        }
+        return None;
+    }
+    None
+}
+
 /// 시나리오 하나 실행 (`_cmd_run`): ID 검사 · 변수 · 동기화 · (성능 측정) · 상주 실행기 또는 xcodebuild.
 pub fn run_one(ws: &mut Workspace, args: &RunArgs, name: &str) -> Result<()> {
     results::prefetch_worktree(ws);
@@ -1857,7 +1894,17 @@ pub fn run_one(ws: &mut Workspace, args: &RunArgs, name: &str) -> Result<()> {
         scenario.set("launch", Json::str("reuse"));
     }
     if scenario.get_str("launch") == Some("reuse") && !scenario.get_truthy("start") {
-        warn("앱 재사용(launch: reuse)은 시나리오에 start: (시작 화면 조건)가 있어야 합니다 → 이번에는 앱을 다시 켭니다");
+        // start:가 없으면 첫 단계가 다루는 요소로 시작 화면을 확인해요 (앱 실행 몇 초 절약). 못 정하면 다시 켜요.
+        match scenario.get("steps").and_then(guess_start) {
+            Some(start) => {
+                info(&format!(
+                    "앱 재사용: 시작 화면은 첫 단계로 확인 ({})",
+                    start.dumps(None)
+                ));
+                scenario.set("start", start);
+            }
+            None => info("앱 재사용: 시작 화면 조건(start:)이 없고 첫 단계로도 정할 수 없어 앱을 다시 켭니다"),
+        }
     }
     let file_name = path.file_name().unwrap().to_string_lossy().into_owned();
     let stem = file_name.replace(".qa.yml", "");
@@ -2087,6 +2134,34 @@ pub fn run_one(ws: &mut Workspace, args: &RunArgs, name: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn guess_start_from_first_step() {
+        let guess = |text: &str| guess_start(&Json::loads(text).unwrap()).map(|j| j.dumps(None));
+        assert_eq!(
+            guess(r#"[{"note":"x"},{"wait":"A"}]"#).as_deref(),
+            Some(r#"{"exists": "A"}"#)
+        );
+        assert_eq!(
+            guess(r#"[{"wait":{"for":"A","timeout":3}}]"#).as_deref(),
+            Some(r#"{"exists": "A"}"#)
+        );
+        assert_eq!(
+            guess(r#"[{"tap":"B","expect":{"visible":"C"}}]"#).as_deref(),
+            Some(r#"{"visible": "B"}"#)
+        );
+        assert_eq!(
+            guess(r#"[{"type":{"into":"E","text":"t"}}]"#).as_deref(),
+            Some(r#"{"visible": "E"}"#)
+        );
+        assert_eq!(
+            guess(r#"[{"group":"home","steps":[{"tap":"T"}]}]"#).as_deref(),
+            Some(r#"{"visible": "T"}"#)
+        );
+        // 다시 켜는 단계 · 조건 단계로 시작하면 정하지 않아요
+        assert_eq!(guess(r#"[{"relaunch":true},{"wait":"A"}]"#), None);
+        assert_eq!(guess(r#"[{"if":{"exists":"X"},"then":[]}]"#), None);
+    }
 
     #[test]
     fn durations_like_python() {

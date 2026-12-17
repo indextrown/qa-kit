@@ -1,6 +1,6 @@
 {
   "code": 0,
-  "stdout": "⚠️  앱 폴더가 QA 워크트리가 아닙니다. → qakit init <앱> --worktree 로 만든 작업공간에서 실행하세요\n⚠️  앱이 마지막 빌드 이후 바뀌었습니다 (빌드 기록 없음). 최신 상태로 테스트하려면 qakit sync\n시나리오 실행: 로그인 (login.qa.yml)\n시나리오 실행기 빌드 중 (도구가 바뀌었을 때 한 번)...\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' …\n  [qakit-note] 비밀번호 ••• 입력\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' ✅ (3.210 seconds).\n  Executed 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n\n✅ 통과 — 결과: <TMP>/work/ios-run/QA/results/<DAY>/<HMS>_run_login/result.xcresult\n",
+  "stdout": "⚠️  앱이 마지막 빌드 이후 바뀌었습니다 (빌드 기록 없음). 최신 상태로 테스트하려면 qakit sync\n시나리오 실행: 로그인 (login.qa.yml)\n시나리오 실행기 빌드 중 (도구가 바뀌었을 때 한 번)...\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' …\n  [qakit-note] 비밀번호 ••• 입력\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' ✅ (3.210 seconds).\n  Executed 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n\n✅ 통과 — 결과: <TMP>/work/ios-run/QA/results/<DAY>/<HMS>_run_login/result.xcresult\n",
   "stderr": "",
   "calls": [
     [
