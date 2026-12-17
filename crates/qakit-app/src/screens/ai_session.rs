@@ -367,8 +367,8 @@ impl Render for AiSessionView {
             .ghost()
             .small()
             .icon(IconName::ArrowLeft)
-            .label("AI")
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(Nav::Ai(None))));
+            .label("AI 기록")
+            .on_click(cx.listener(|_, _, _, cx| cx.emit(Nav::AiLog)));
         let Some(d) = self.d.clone() else {
             return v_flex()
                 .gap_4()

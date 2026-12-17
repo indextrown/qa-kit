@@ -1,4 +1,5 @@
-//! 실행 기록 (R17, 웹 `Runs.tsx`): 시나리오 실행과 AI QA 세션을 함께, 전체 · 실패 · 통과 필터와 이름 검색.
+//! 재현 결과 (R17, 웹 `Runs.tsx`): AI 없이 돌린 시나리오 실행, 전체 · 실패 · 통과 필터와 이름 검색.
+//! AI 세션은 `ai_log`(AI 기록)에 따로 모아요.
 
 use gpui::{
     div, prelude::*, px, AnyElement, Context, Entity, EventEmitter, FontWeight, SharedString,
@@ -9,12 +10,12 @@ use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::{h_flex, v_flex, ActiveTheme, Icon, IconName, Sizable};
 use qakit_core::base::Workspace;
 
-use super::model::{self, AiRow, Row, RunFilter, RunRow};
+use super::model::{self, RunFilter, RunRow};
 use super::{badge, card, empty, mono, page_header, status_badge, BadgeTone, Nav};
 
 pub struct RunsView {
     ws: Workspace,
-    data: Option<(Vec<RunRow>, Vec<AiRow>)>,
+    data: Option<Vec<RunRow>>,
     filter: RunFilter,
     query: Entity<InputState>,
 }
@@ -46,15 +47,10 @@ impl RunsView {
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         let ws = self.ws.clone();
         let task = cx.background_executor().spawn(async move {
-            let runs: Vec<RunRow> = qakit_core::ui_data::ui_runs(&ws, 300)
+            qakit_core::ui_data::ui_runs(&ws, 300)
                 .as_list()
-                .map(|l| l.iter().filter_map(RunRow::from_json).collect())
-                .unwrap_or_default();
-            let ai: Vec<AiRow> = qakit_core::ai::ai_sessions(&ws)
-                .iter()
-                .filter_map(AiRow::from_json)
-                .collect();
-            (runs, ai)
+                .map(|l| l.iter().filter_map(RunRow::from_json).collect::<Vec<_>>())
+                .unwrap_or_default()
         });
         cx.spawn(async move |this, cx| {
             let data = task.await;
@@ -130,77 +126,14 @@ impl RunsView {
             ))
             .into_any_element()
     }
-
-    fn ai_row(&self, i: usize, s: &AiRow, cx: &mut Context<Self>) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
-        let dir = s.dir.clone();
-        h_flex()
-            .id(("ai", i))
-            .border_b_1()
-            .border_color(cx.theme().border)
-            .cursor_pointer()
-            .hover(|st| st.bg(gpui::black().opacity(0.04)))
-            .on_click(cx.listener(move |_, _, _, cx| cx.emit(Nav::AiSession(dir.clone()))))
-            .child(Self::cell(
-                0,
-                badge(
-                    s.verdict(),
-                    if s.issues > 0 {
-                        BadgeTone::Bad
-                    } else {
-                        BadgeTone::Muted
-                    },
-                    cx,
-                ),
-            ))
-            .child(Self::cell(
-                1,
-                h_flex()
-                    .gap_1p5()
-                    .min_w_0()
-                    .child(Icon::new(IconName::Bot).small().text_color(muted))
-                    .child(
-                        div()
-                            .truncate()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(
-                                s.goal
-                                    .clone()
-                                    .unwrap_or_else(|| "(터미널에서 연결한 AI)".into()),
-                            ),
-                    ),
-            ))
-            .child(Self::cell(
-                2,
-                div().text_sm().text_color(muted).child("AI QA"),
-            ))
-            .child(Self::cell(
-                3,
-                mono(
-                    s.started.as_deref().map(model::when).unwrap_or_default(),
-                    cx,
-                )
-                .text_color(muted),
-            ))
-            .child(Self::cell(4, mono(model::secs(s.seconds), cx).text_right()))
-            .child(Self::cell(
-                5,
-                div()
-                    .text_xs()
-                    .text_color(muted)
-                    .child(s.client.clone().unwrap_or_else(|| "AI".into())),
-            ))
-            .into_any_element()
-    }
 }
 
 impl Render for RunsView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let query = self.query.read(cx).value().to_string();
         let header = page_header(
-            "실행 기록",
-            "results/ 폴더와 실행 기록(history.jsonl). 행을 누르면 원인·스크린샷·단계별 시간을 봅니다.",
+            "재현 결과",
+            "AI 없이 돌린 시나리오 실행 (results/ · history.jsonl). 행을 누르면 원인·스크린샷·단계별 시간을 봅니다.",
             vec![Button::new("refresh")
                 .icon(IconName::RefreshCw)
                 .label("새로고침")
@@ -208,13 +141,13 @@ impl Render for RunsView {
                 .into_any_element()],
             cx,
         );
-        let Some((runs, ai)) = self.data.clone() else {
+        let Some(runs) = self.data.clone() else {
             return v_flex()
                 .child(header)
                 .child(card(cx).child(empty("불러오는 중…", cx)));
         };
-        let labels = model::filter_labels(&runs, &ai);
-        let rows = model::merge_rows(&runs, &ai, self.filter, &query);
+        let labels = model::filter_labels(&runs);
+        let rows = model::filter_runs(&runs, self.filter, &query);
         let muted = cx.theme().muted_foreground;
         let head = h_flex()
             .border_b_1()
@@ -233,10 +166,7 @@ impl Render for RunsView {
         } else {
             v_flex()
                 .child(head)
-                .children(rows.iter().enumerate().map(|(i, r)| match r {
-                    Row::Run(r) => self.run_row(i, r, cx),
-                    Row::Ai(s) => self.ai_row(i, s, cx),
-                }))
+                .children(rows.iter().enumerate().map(|(i, r)| self.run_row(i, r, cx)))
                 .into_any_element()
         };
         v_flex()

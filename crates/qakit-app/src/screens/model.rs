@@ -228,57 +228,10 @@ impl RunRow {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct AiRow {
-    pub dir: String,
-    pub goal: Option<String>,
-    pub client: Option<String>,
-    pub started: Option<String>,
-    pub seconds: Option<f64>,
-    pub issues: i64,
-    pub report: bool,
-}
-
-impl AiRow {
-    pub fn from_json(v: &Json) -> Option<AiRow> {
-        Some(AiRow {
-            dir: v.get_str("dir")?.to_string(),
-            goal: opt_text(v, "goal"),
-            client: opt_text(v, "client"),
-            started: opt_text(v, "started"),
-            seconds: num(v.get("seconds")),
-            issues: num(v.get("issues")).unwrap_or(0.0) as i64,
-            report: v.get("report").is_some_and(Json::truthy),
-        })
-    }
-
-    /// 결과 칸 글: 문제 N · 문제 없음 · 보고서 없음.
-    pub fn verdict(&self) -> String {
-        if self.issues > 0 {
-            format!("문제 {}", self.issues)
-        } else if self.report {
-            "문제 없음".into()
-        } else {
-            "보고서 없음".into()
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Row<'a> {
-    Run(&'a RunRow),
-    Ai(&'a AiRow),
-}
-
-/// 실행과 AI 세션을 시작 시각 최신순으로 합쳐요. AI QA는 문제를 보고했으면 '실패' 쪽, 아니면 '통과' 쪽에 보여요.
-pub fn merge_rows<'a>(
-    runs: &'a [RunRow],
-    ai: &'a [AiRow],
-    filter: RunFilter,
-    query: &str,
-) -> Vec<Row<'a>> {
+/// 재현 결과: 필터 · 이름 검색, 시작 시각 최신순. (AI 세션은 `ai_log`가 따로 보여요.)
+pub fn filter_runs<'a>(runs: &'a [RunRow], filter: RunFilter, query: &str) -> Vec<&'a RunRow> {
     let q = query.to_lowercase();
-    let mut rows: Vec<(String, Row<'a>)> = runs
+    let mut rows: Vec<&RunRow> = runs
         .iter()
         .filter(|r| match filter {
             RunFilter::All => true,
@@ -286,32 +239,17 @@ pub fn merge_rows<'a>(
             RunFilter::Passed => r.result == "Passed",
         })
         .filter(|r| q.is_empty() || r.name.to_lowercase().contains(&q))
-        .map(|r| (r.start.clone(), Row::Run(r)))
         .collect();
-    rows.extend(
-        ai.iter()
-            .filter(|s| match filter {
-                RunFilter::All => true,
-                RunFilter::Failed => s.issues > 0,
-                RunFilter::Passed => s.issues <= 0,
-            })
-            .filter(|s| {
-                q.is_empty()
-                    || s.goal.as_deref().unwrap_or("").to_lowercase().contains(&q)
-                    || "ai".contains(q.as_str())
-            })
-            .map(|s| (s.started.clone().unwrap_or_default(), Row::Ai(s))),
-    );
-    // 같은 시각이면 들어온 순서를 지켜요 (자바스크립트 sort도 안정 정렬).
-    rows.sort_by(|a, b| b.0.cmp(&a.0));
-    rows.into_iter().map(|(_, r)| r).collect()
+    // 같은 시각이면 들어온 순서를 지켜요 (안정 정렬).
+    rows.sort_by(|a, b| b.start.cmp(&a.start));
+    rows
 }
 
 /// 필터 단추 글: `전체 N` · `실패 N` · `통과`.
-pub fn filter_labels(runs: &[RunRow], ai: &[AiRow]) -> [(RunFilter, String); 3] {
+pub fn filter_labels(runs: &[RunRow]) -> [(RunFilter, String); 3] {
     let failed = runs.iter().filter(|r| r.result == "Failed").count();
     [
-        (RunFilter::All, format!("전체 {}", runs.len() + ai.len())),
+        (RunFilter::All, format!("전체 {}", runs.len())),
         (RunFilter::Failed, format!("실패 {failed}")),
         (RunFilter::Passed, "통과".into()),
     ]
@@ -638,51 +576,35 @@ mod tests {
     }
 
     #[test]
-    fn run_filter_merges_ai_sessions() {
+    fn run_filter_and_search() {
         let runs: Vec<RunRow> = j(r#"[
             {"dir":"d1","kind":"run","name":"login","device":null,"start":"2026-12-17T09:00:00","result":"Passed","seconds":3.25,"via":"상주","app":{"branch":"main","commit":"abc"},"kit":"0.68.0","screenshot":false},
-            {"dir":"d2","kind":"run","name":"alert-01","device":"iPhone","start":"2026-12-17T11:00:00","result":"Failed","seconds":null,"via":null,"app":null,"kit":null,"screenshot":true}
+            {"dir":"d2","kind":"run","name":"alert-01","device":"iPhone","start":"2026-12-17T11:00:00","result":"Failed","seconds":null,"via":null,"app":null,"kit":null,"screenshot":true},
+            {"dir":"d3","kind":"run","name":"login-02","device":null,"start":"2026-12-17T10:00:00","result":"Passed","seconds":1,"via":null,"app":null,"kit":null,"screenshot":false}
         ]"#)
         .as_list()
         .unwrap()
         .iter()
         .filter_map(RunRow::from_json)
         .collect();
-        let ai: Vec<AiRow> = j(r#"[
-            {"dir":"ai/s1","goal":"설정 화면 QA","client":"claude","started":"2026-12-17T10:00:00","seconds":60,"issues":2,"report":true},
-            {"dir":"ai/s2","goal":null,"client":null,"started":"2026-12-17T08:00:00","seconds":null,"issues":0,"report":false}
-        ]"#)
-        .as_list()
-        .unwrap()
-        .iter()
-        .filter_map(AiRow::from_json)
-        .collect();
         assert_eq!(runs[0].branch.as_deref(), Some("main"));
         assert_eq!(runs[1].seconds, None);
         let dirs = |f, q: &str| {
-            merge_rows(&runs, &ai, f, q)
+            filter_runs(&runs, f, q)
                 .into_iter()
-                .map(|r| match r {
-                    Row::Run(r) => r.dir.clone(),
-                    Row::Ai(a) => a.dir.clone(),
-                })
+                .map(|r| r.dir.clone())
                 .collect::<Vec<_>>()
         };
         // 시작 시각 최신순
-        assert_eq!(dirs(RunFilter::All, ""), ["d2", "ai/s1", "d1", "ai/s2"]);
-        // 문제를 보고한 AI는 실패 쪽, 아니면 통과 쪽
-        assert_eq!(dirs(RunFilter::Failed, ""), ["d2", "ai/s1"]);
-        assert_eq!(dirs(RunFilter::Passed, ""), ["d1", "ai/s2"]);
-        // 이름 검색 · AI 목표 · "ai"
-        assert_eq!(dirs(RunFilter::All, "LOGIN"), ["d1"]);
-        assert_eq!(dirs(RunFilter::All, "설정"), ["ai/s1"]);
-        assert_eq!(dirs(RunFilter::All, "ai"), ["ai/s1", "ai/s2"]);
-        let labels = filter_labels(&runs, &ai);
-        assert_eq!(labels[0].1, "전체 4");
+        assert_eq!(dirs(RunFilter::All, ""), ["d2", "d3", "d1"]);
+        assert_eq!(dirs(RunFilter::Failed, ""), ["d2"]);
+        assert_eq!(dirs(RunFilter::Passed, ""), ["d3", "d1"]);
+        // 이름 검색 (대소문자 무시)
+        assert_eq!(dirs(RunFilter::All, "LOGIN"), ["d3", "d1"]);
+        let labels = filter_labels(&runs);
+        assert_eq!(labels[0].1, "전체 3");
         assert_eq!(labels[1].1, "실패 1");
         assert_eq!(labels[2].1, "통과");
-        assert_eq!(ai[0].verdict(), "문제 2");
-        assert_eq!(ai[1].verdict(), "보고서 없음");
         assert_eq!(when("2026-12-17T09:05:30"), "12-17 09:05");
         assert_eq!(when(""), "");
         assert_eq!(secs(Some(3.25)), "3.2s");

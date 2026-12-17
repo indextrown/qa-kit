@@ -200,7 +200,7 @@ impl Render for RunDetailView {
             .text_color(muted)
             .cursor_pointer()
             .child(Icon::new(IconName::ArrowLeft).small())
-            .child("실행 기록")
+            .child("재현 결과")
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Nav::Runs)));
         let meta = self.meta.clone();
         let title = h_flex()

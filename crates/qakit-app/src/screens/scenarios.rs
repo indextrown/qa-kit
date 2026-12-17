@@ -298,7 +298,7 @@ impl ScenariosView {
             .child(
                 Checkbox::new("golive")
                     .checked(s.run_go_live)
-                    .label("실행하면 라이브 세션으로")
+                    .label("실행하면 기기 화면으로")
                     .on_click(set(|s, v| s.run_go_live = v)),
             )
     }
@@ -508,6 +508,18 @@ impl Render for ScenariosView {
                 .into_any_element()]
         } else {
             vec![
+                Button::new("record-by-hand")
+                    .icon(super::lucide("hand"))
+                    .label("손으로 기록")
+                    .tooltip("기기 화면을 눌러 단계를 기록하고 시나리오로 저장한다 (AI 없이)")
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(Nav::Live)))
+                    .into_any_element(),
+                Button::new("open-files")
+                    .icon(super::lucide("file-code"))
+                    .label("파일 편집")
+                    .tooltip("시나리오 · 공통 단계 YAML을 직접 고치거나 새로 만든다")
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(Nav::Files)))
+                    .into_any_element(),
                 Button::new("ai-create")
                     .icon(IconName::Bot)
                     .label("AI로 만들기")

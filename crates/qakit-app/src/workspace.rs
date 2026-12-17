@@ -1,5 +1,6 @@
 //! 작업공간 창 (R14 · R24 · R32): 사이드바(QA · 시나리오 · 결과), 머리 줄(위치 · 실행 중 · 테마), 작업공간 바꾸기,
-//! QA 브랜치 최신화, 닫기 확인. 시나리오 · 커버리지 · 편집 · 실행 기록 본문은 `screens`(8단계), 라이브 · AI(9단계).
+//! QA 브랜치 최신화, 닫기 확인. 사이드바는 핵심 두 흐름(AI 없이 재현 · AI로 시나리오)과 기기 카드예요.
+//! 시나리오 · 커버리지 · 편집 · 재현 결과 본문은 `screens`(8단계), 손으로 기록 · AI(9단계).
 //! 실시간 화면 줄기 · 녹화는 창이 하나씩 가지고, 닫으면 모두 끝내요(R24, D-24).
 //!
 //! 웹 화면의 `Layout.tsx` · `WorkspaceSwitch.tsx` · `WorktreePanel.tsx`와 Swift `WorkspaceWindow`가 하던 일이에요.
@@ -17,7 +18,7 @@ use gpui::{
 };
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::{Input, InputState};
-use gpui_component::menu::DropdownMenu;
+use gpui_component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_component::sidebar::{
     Sidebar, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuItem,
 };
@@ -26,8 +27,10 @@ use qakit_core::base::{Overrides, Workspace};
 use qakit_core::jobs::Jobs;
 use qakit_core::py::Json;
 
+use crate::device_card::{self, DevState, RealDevice};
 use crate::live::feed::DeviceFeed;
 use crate::screens::ai::AiView;
+use crate::screens::ai_log::AiLogView;
 use crate::screens::ai_session::AiSessionView;
 use crate::screens::coverage::CoverageView;
 use crate::screens::editor::EditorView;
@@ -42,55 +45,74 @@ use crate::{shell, OpenFolder, OpenRecent};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
-    Live,
-    Ai,
+    /// 시나리오 목록 · 실행 (AI 없이 재현)
     Scenarios,
-    Coverage,
-    Edit,
+    /// 손으로 눌러 단계를 기록 → 시나리오로 (웹의 "라이브 세션")
+    Live,
+    /// 재현 결과 (시나리오 실행 기록)
     Runs,
+    /// AI 시나리오 (대화 · 맡기기 · 시나리오로)
+    Ai,
+    /// AI 기록 (지난 AI 세션)
+    AiLog,
+    Coverage,
+    /// 편집기 (메뉴에는 없고 시나리오에서 들어가요)
+    Edit,
 }
 
 impl Page {
     fn label(self) -> &'static str {
         match self {
-            Page::Live => "라이브 세션",
-            Page::Ai => "AI",
             Page::Scenarios => "시나리오",
+            Page::Live => "손으로 기록",
+            Page::Runs => "재현 결과",
+            Page::Ai => "AI 시나리오",
+            Page::AiLog => "AI 기록",
             Page::Coverage => "커버리지",
             Page::Edit => "편집",
-            Page::Runs => "실행 기록",
         }
     }
 
-    fn icon(self) -> IconName {
+    fn icon(self) -> gpui_component::Icon {
         match self {
-            Page::Live => IconName::Frame,
-            Page::Ai => IconName::Bot,
-            Page::Scenarios => IconName::GalleryVerticalEnd,
-            Page::Coverage => IconName::ChartPie,
-            Page::Edit => IconName::FileText,
-            Page::Runs => IconName::Inbox,
+            Page::Scenarios => crate::screens::lucide("list-checks"),
+            Page::Live => crate::screens::lucide("hand"),
+            Page::Runs => crate::screens::lucide("clock"),
+            Page::Ai => IconName::Bot.into(),
+            Page::AiLog => crate::screens::lucide("clipboard-list"),
+            Page::Coverage => IconName::ChartPie.into(),
+            Page::Edit => crate::screens::lucide("file-code"),
+        }
+    }
+
+    /// 사이드바에서 밝게 보일 항목 (메뉴에 없는 화면은 들어온 곳).
+    fn menu_item(self) -> Page {
+        match self {
+            Page::Edit => Page::Scenarios,
+            p => p,
         }
     }
 }
 
+/// 사이드바: 핵심 두 흐름(AI 없이 재현 · AI로 시나리오)을 위에, 보조는 아래.
 const GROUPS: [(&str, &[Page]); 3] = [
-    ("QA", &[Page::Live, Page::Ai]),
-    ("시나리오", &[Page::Scenarios, Page::Coverage, Page::Edit]),
-    ("결과", &[Page::Runs]),
+    ("재현 (AI 없이)", &[Page::Scenarios, Page::Live, Page::Runs]),
+    ("AI", &[Page::Ai, Page::AiLog]),
+    ("분석", &[Page::Coverage]),
 ];
 
 /// 화면들 (작업공간을 읽은 뒤 만들어요).
 struct Screens {
     live: Entity<LiveView>,
     ai: Entity<AiView>,
-    /// AI 화면에서 연 지난 세션
+    ai_log: Entity<AiLogView>,
+    /// AI 기록에서 연 지난 세션
     ai_session: Option<Entity<AiSessionView>>,
     scenarios: Entity<ScenariosView>,
     coverage: Entity<CoverageView>,
     editor: Entity<EditorView>,
     runs: Entity<RunsView>,
-    /// 실행 기록에서 연 결과 상세
+    /// 재현 결과에서 연 결과 상세
     detail: Option<Entity<RunDetailView>>,
 }
 
@@ -118,6 +140,16 @@ pub struct WorkspaceView {
     /// 기기 화면 · 녹화 (시뮬레이터 · 에뮬레이터일 때)
     device: Option<Device>,
     watch: Option<Entity<JobWatch>>,
+    /// 작업이 고른 시뮬레이터 udid · 에뮬레이터 serial
+    udid: Option<String>,
+    /// 사이드바 기기 카드
+    dev_state: Option<DevState>,
+    real_devices: Vec<RealDevice>,
+    booting: bool,
+    /// 재현 결과 배지: 마지막 실행이 실패한 시나리오 수
+    failing: usize,
+    /// 다시 열 때마다 올려요 (옛 주기 일을 멈추려고).
+    load_gen: u64,
 }
 
 impl WorkspaceView {
@@ -147,13 +179,19 @@ impl WorkspaceView {
             info: Json::Null,
             jobs: None,
             device_note: None,
-            page: Page::Live,
+            page: Page::Scenarios,
             busy: None,
             worktree,
             close_confirmed: false,
             screens: None,
             device: None,
             watch: None,
+            udid: None,
+            dev_state: None,
+            real_devices: Vec::new(),
+            booting: false,
+            failing: 0,
+            load_gen: 0,
         };
         view.start_load(window, cx);
         view
@@ -169,6 +207,7 @@ impl WorkspaceView {
     /// 작업공간 읽기는 슬림 시뮬레이터를 만들 수도 있어 백그라운드에서 해요.
     fn start_load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.load = Load::Loading;
+        self.load_gen += 1;
         let (path, o) = (self.path.clone(), self.overrides.clone());
         let task = cx.background_executor().spawn(async move {
             let ws =
@@ -240,6 +279,7 @@ impl WorkspaceView {
                         None
                     }
                 };
+                this.udid = udid.clone();
                 let jobs = Jobs::new(&ws, udid.clone(), crate::kit::qakit());
                 let watch = cx.new(|cx| JobWatch::new(jobs.clone(), cx));
                 let device = udid.as_deref().map(|u| Device {
@@ -279,13 +319,25 @@ impl WorkspaceView {
                 });
                 cx.notify();
             });
-            // 도는 것을 1초마다 봐요 (메뉴 막대 · 종료 확인).
+            // 도는 것을 1초마다 봐요 (메뉴 막대 · 종료 확인). 기기 상태는 5초, 실패 수 · 실기기 목록은 30초마다.
+            let gen = this.update(cx, |this, _| this.load_gen).unwrap_or(0);
+            let mut tick: u64 = 0;
             loop {
-                cx.background_executor().timer(Duration::from_secs(1)).await;
-                let alive = this.update(cx, |this, cx| this.refresh_busy(cx));
-                if alive.is_err() {
+                let alive = this.update(cx, |this, cx| {
+                    if this.load_gen != gen {
+                        return false;
+                    }
+                    this.refresh_busy(cx);
+                    if tick.is_multiple_of(5) {
+                        this.refresh_device(tick.is_multiple_of(30), cx);
+                    }
+                    true
+                });
+                if !matches!(alive, Ok(true)) {
                     break;
                 }
+                tick += 1;
+                cx.background_executor().timer(Duration::from_secs(1)).await;
             }
         })
         .detach();
@@ -294,6 +346,11 @@ impl WorkspaceView {
     fn make_screens(&mut self, ws: &Workspace, window: &mut Window, cx: &mut Context<Self>) {
         let live = cx.new(|cx| LiveView::new(ws.clone(), window, cx));
         let ai = cx.new(|cx| AiView::new(ws.clone(), window, cx));
+        let ai_log = cx.new(|cx| AiLogView::new(ws.clone(), window, cx));
+        cx.subscribe_in(&ai_log, window, |this, _, nav, window, cx| {
+            this.go(nav.clone(), window, cx)
+        })
+        .detach();
         cx.subscribe_in(&live, window, |this, _, nav, window, cx| {
             this.go(nav.clone(), window, cx)
         })
@@ -325,6 +382,7 @@ impl WorkspaceView {
         self.screens = Some(Screens {
             live,
             ai,
+            ai_log,
             ai_session: None,
             scenarios,
             coverage,
@@ -358,6 +416,7 @@ impl WorkspaceView {
                 None => dir.to_string(),
             }),
             (Some("ai"), ..) => Nav::Ai(None),
+            (Some("ai-log"), ..) => Nav::AiLog,
             (Some("live"), ..) => Nav::Live,
             (Some("ai-session"), Some(dir), rest) => Nav::AiSession(match rest {
                 Some(r) => format!("{dir}:{r}"),
@@ -377,7 +436,10 @@ impl WorkspaceView {
                     s.detail = None;
                     s.runs.update(cx, |v, cx| v.reload(cx));
                 }
-                Page::Ai => s.ai_session = None,
+                Page::AiLog => {
+                    s.ai_session = None;
+                    s.ai_log.update(cx, |v, cx| v.reload(cx));
+                }
                 _ => {}
             }
         }
@@ -390,7 +452,7 @@ impl WorkspaceView {
     fn sync_visible(&mut self, cx: &mut Context<Self>) {
         let Some(s) = &self.screens else { return };
         let live = self.page == Page::Live;
-        let ai = self.page == Page::Ai && s.ai_session.is_none();
+        let ai = self.page == Page::Ai;
         // 먼저 끄고 켜요 (같은 줄기를 같이 써요).
         if !live {
             s.live.update(cx, |v, cx| v.set_visible(false, cx));
@@ -427,11 +489,13 @@ impl WorkspaceView {
                 if let Some(s) = self.screens.as_mut() {
                     s.ai_session = Some(view);
                 }
-                self.page = Page::Ai;
+                self.page = Page::AiLog;
                 self.sync_visible(cx);
                 cx.notify();
             }
             Nav::Scenarios => self.select(Page::Scenarios, cx),
+            Nav::AiLog => self.select(Page::AiLog, cx),
+            Nav::Files => self.select(Page::Edit, cx),
             Nav::Edit { kind, name } => {
                 if let Some(s) = &self.screens {
                     s.editor.update(cx, |v, cx| v.open(kind, name, window, cx));
@@ -456,6 +520,108 @@ impl WorkspaceView {
                 cx.notify();
             }
         }
+    }
+
+    /// 기기 카드 상태 (· 가끔 실패 수 · 실기기 목록).
+    fn refresh_device(&mut self, slow: bool, cx: &mut Context<Self>) {
+        let Some(ws) = self.ws.clone() else { return };
+        let udid = self.udid.clone();
+        let ios = ws.platform != "android";
+        let task = cx.background_executor().spawn(async move {
+            let state = device_card::device_state(&ws, udid.as_deref());
+            let slow = slow.then(|| {
+                let real = if ios {
+                    device_card::real_devices()
+                } else {
+                    Vec::new()
+                };
+                (device_card::failing_scenarios(&ws), real)
+            });
+            (state, slow)
+        });
+        cx.spawn(async move |this, cx| {
+            let (state, slow) = task.await;
+            let _ = this.update(cx, |this, cx| {
+                let mut changed = this.dev_state.as_ref() != Some(&state);
+                this.dev_state = Some(state);
+                if let Some((failing, real)) = slow {
+                    changed |= this.failing != failing || this.real_devices != real;
+                    this.failing = failing;
+                    this.real_devices = real;
+                }
+                if changed {
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// 꺼진 시뮬레이터 · 에뮬레이터를 켜고 작업공간을 다시 읽어요 (화면 줄기 · 작업이 새 기기를 받게).
+    fn boot_device(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(ws) = self.ws.clone() else { return };
+        self.booting = true;
+        cx.notify();
+        let task = cx
+            .background_executor()
+            .spawn(async move { device_card::boot(&ws) });
+        cx.spawn_in(window, async move |this, cx| {
+            let r = task.await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.booting = false;
+                match r {
+                    Ok(_) => this.reopen(window, cx),
+                    Err(e) => {
+                        this.device_note = Some(format!("기기를 켜지 못했습니다: {e}"));
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// 시뮬레이터(`None`) ↔ 실기기(udid). 도는 작업이 있으면 먼저 물어요.
+    fn switch_device(&mut self, to: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        if self.overrides.device == to {
+            return;
+        }
+        let Some(busy) = self.busy.clone() else {
+            self.overrides.device = to;
+            self.reopen(window, cx);
+            return;
+        };
+        let answer = window.prompt(
+            PromptLevel::Warning,
+            "도는 작업을 멈추고 기기를 바꿀까요?",
+            Some(&busy),
+            &["바꾸기", "취소"],
+            cx,
+        );
+        cx.spawn_in(window, async move |this, cx| {
+            if answer.await == Ok(0) {
+                let _ = this.update_in(cx, |this, window, cx| {
+                    this.overrides.device = to;
+                    this.reopen(window, cx);
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// 작업 · 화면 줄기를 끝내고 작업공간을 처음부터 다시 읽어요.
+    fn reopen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let page = self.page;
+        self.shutdown(cx);
+        self.screens = None;
+        self.watch = None;
+        self.udid = None;
+        self.dev_state = None;
+        self.busy = None;
+        self.device_note = None;
+        self.start_load(window, cx);
+        // 보던 화면에 머물러요 (세션 상세 · 결과 상세는 목록으로).
+        self.page = page;
     }
 
     fn refresh_busy(&mut self, cx: &mut Context<Self>) {
@@ -565,21 +731,51 @@ impl WorkspaceView {
                     .menu("다른 폴더 열기…", Box::new(OpenFolder))
             });
 
+        let header = v_flex()
+            .w_full()
+            .gap_2()
+            .child(header)
+            .when(!collapsed, |v| v.child(self.render_device_card(cx)));
+
+        // 메뉴 옆 표시: 도는 중(시나리오 실행 · AI) · 녹화 중 · 최근 실패
+        let busy = self.busy.clone().unwrap_or_default();
+        let failing = self.failing;
         let mut sidebar = Sidebar::new("workspace-sidebar")
             .collapsed(collapsed)
             .header(header);
         for (label, pages) in GROUPS {
             let mut menu = SidebarMenu::new();
             for &page in pages {
-                let running = page == Page::Scenarios
-                    && self.busy.as_deref().is_some_and(|b| b.contains("시나리오"));
+                let spinning = match page {
+                    Page::Scenarios => busy.contains("시나리오 실행 중"),
+                    Page::Ai => busy.contains("AI 작업 중"),
+                    _ => false,
+                };
+                let recording = page == Page::Live && busy.contains("녹화 중");
+                let fails = (page == Page::Runs && failing > 0).then_some(failing);
                 menu = menu.child(
                     SidebarMenuItem::new(page.label())
                         .icon(page.icon())
-                        .active(self.page == page)
-                        .when(running, |item| {
+                        .active(self.page.menu_item() == page)
+                        .when(spinning, |item| {
                             item.suffix(|_, _| {
                                 gpui_component::Icon::new(IconName::LoaderCircle).small()
+                            })
+                        })
+                        .when(recording, |item| {
+                            item.suffix(|_, cx: &mut App| {
+                                div().size_2().rounded_full().bg(cx.theme().danger)
+                            })
+                        })
+                        .when_some(fails, |item, n| {
+                            item.suffix(move |_, cx: &mut App| {
+                                div()
+                                    .px_1p5()
+                                    .rounded_md()
+                                    .bg(cx.theme().danger.opacity(0.12))
+                                    .text_color(cx.theme().danger)
+                                    .text_xs()
+                                    .child(format!("실패 {n}"))
                             })
                         })
                         .on_click(cx.listener(move |this, _, _, cx| this.select(page, cx))),
@@ -590,17 +786,137 @@ impl WorkspaceView {
         sidebar.footer(SidebarFooter::new().child(self.render_footer(collapsed, cx)))
     }
 
-    fn render_footer(&self, collapsed: bool, cx: &mut Context<Self>) -> impl IntoElement {
-        let muted = cx.theme().muted_foreground;
-        let device = match self.info.get("device").and_then(Json::as_str) {
+    /// 기기 카드: 이름 · 상태 · 켜기 · 바꾸기 (재현 · AI 모두 기기가 있어야 해서 위에 둬요).
+    fn render_device_card(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let t = cx.theme().clone();
+        let android = self.info.get_str("platform") == Some("android");
+        let name = match self.info.get("device").and_then(Json::as_str) {
             Some(d) => format!("실기기 {d}"),
             None => self
                 .info
                 .get("simulator")
                 .and_then(Json::as_str)
-                .unwrap_or("…")
+                .unwrap_or("기기 확인 중…")
                 .to_string(),
         };
+        let (label, on, can_boot) = match &self.dev_state {
+            Some(st) => (st.label.clone(), st.on, st.can_boot),
+            None => ("확인 중…".to_string(), false, false),
+        };
+        let dot = if on {
+            t.success
+        } else if can_boot {
+            t.muted_foreground
+        } else {
+            t.warning
+        };
+        let weak = cx.entity().downgrade();
+        let current = self.overrides.device.clone();
+        let sim_name = self
+            .ws
+            .as_ref()
+            .map(|w| w.simulator.clone())
+            .unwrap_or_default();
+        let real = self.real_devices.clone();
+        let switch = (!android).then(|| {
+            Button::new("device-switch")
+                .ghost()
+                .xsmall()
+                .icon(IconName::ChevronsUpDown)
+                .tooltip("기기 바꾸기")
+                .dropdown_menu(move |menu, _, _| {
+                    let mut menu = menu.label("기기").scrollable(true);
+                    let w = weak.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(format!("시뮬레이터 · {sim_name}"))
+                            .checked(current.is_none())
+                            .on_click(move |_, window, cx| {
+                                let _ =
+                                    w.update(cx, |this, cx| this.switch_device(None, window, cx));
+                            }),
+                    );
+                    if real.is_empty() {
+                        menu = menu.item(
+                            PopupMenuItem::new("연결된 실기기 없음 (케이블 · 같은 네트워크)")
+                                .disabled(true),
+                        );
+                    }
+                    for d in &real {
+                        let w = weak.clone();
+                        let udid = d.udid.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(format!("실기기 · {} ({})", d.name, d.status))
+                                .checked(current.as_deref() == Some(d.udid.as_str()))
+                                .on_click(move |_, window, cx| {
+                                    let to = Some(udid.clone());
+                                    let _ =
+                                        w.update(cx, |this, cx| this.switch_device(to, window, cx));
+                                }),
+                        );
+                    }
+                    menu
+                })
+        });
+        v_flex()
+            .w_full()
+            .gap_1()
+            .p_2()
+            .rounded_lg()
+            .border_1()
+            .border_color(t.sidebar_border)
+            .bg(t.background)
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        crate::screens::lucide("monitor-smartphone")
+                            .small()
+                            .text_color(t.muted_foreground),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .truncate()
+                                    .child(name),
+                            )
+                            .child(
+                                h_flex()
+                                    .gap_1p5()
+                                    .text_xs()
+                                    .text_color(t.muted_foreground)
+                                    .child(div().size_1p5().rounded_full().bg(dot))
+                                    .child(label),
+                            ),
+                    )
+                    .children(switch),
+            )
+            .when(can_boot, |v| {
+                v.child(
+                    Button::new("device-boot")
+                        .small()
+                        .w_full()
+                        .icon(IconName::Play)
+                        .label(if android {
+                            "에뮬레이터 켜기"
+                        } else {
+                            "시뮬레이터 켜기"
+                        })
+                        .loading(self.booting)
+                        .on_click(cx.listener(|this, _, window, cx| this.boot_device(window, cx))),
+                )
+            })
+            .when_some(self.device_note.clone(), |v, note| {
+                v.child(div().text_xs().text_color(t.warning).child(note))
+            })
+    }
+
+    fn render_footer(&self, collapsed: bool, cx: &mut Context<Self>) -> impl IntoElement {
+        let muted = cx.theme().muted_foreground;
         let wt = self.worktree.read(cx);
         let branch: Option<(String, Option<String>)> = if wt.is_worktree() {
             Some((wt.short_label(), wt.behind_label()))
@@ -613,48 +929,66 @@ impl WorkspaceView {
         };
         let is_wt = wt.is_worktree();
         let panel = self.worktree.clone();
+        let open_update = move |window: &mut Window, cx: &mut App| {
+            let panel = panel.clone();
+            panel.update(cx, |p, cx| p.refresh(true, cx));
+            window.open_dialog(cx, move |d, _, _| {
+                d.title("QA 브랜치 최신화").w(px(480.)).child(panel.clone())
+            });
+        };
+        let settings = Button::new("open-settings")
+            .ghost()
+            .xsmall()
+            .icon(IconName::Settings)
+            .tooltip("설정 (⌘,)")
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::OpenSettings), cx));
+        if collapsed {
+            return v_flex().w_full().items_center().child(settings);
+        }
         v_flex()
             .w_full()
-            .items_start()
             .gap_1()
             .text_xs()
             .text_color(muted)
-            .when(!collapsed, |f| {
-                f.child(div().truncate().child(device))
-                    .when_some(self.device_note.clone(), |f, note| {
-                        f.child(div().text_color(cx.theme().warning).child(note))
-                    })
-                    .when_some(branch, |f, (label, behind)| {
-                        f.child(
-                            // 버튼은 글자를 가운데에 두어서, 내용 폭만 쓰고 왼쪽에 붙여요.
-                            Button::new("worktree")
+            .child(
+                h_flex()
+                    .w_full()
+                    .gap_1()
+                    .child(gpui_component::Icon::new(IconName::Github).xsmall())
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .font_family(cx.theme().mono_font_family.clone())
+                            .child(match &branch {
+                                Some((label, Some(b))) => format!("{label}  {b}"),
+                                Some((label, None)) => label.clone(),
+                                None => "브랜치 정보 없음".into(),
+                            }),
+                    )
+                    .when(is_wt, |h| {
+                        let open = open_update.clone();
+                        h.child(
+                            Button::new("worktree-update")
                                 .ghost()
                                 .xsmall()
-                                .ml(px(-6.))
-                                .icon(IconName::Github)
-                                .label(match behind {
-                                    Some(b) => format!("{label}  {b}"),
-                                    None => label,
-                                })
-                                .tooltip(if is_wt {
-                                    "QA 브랜치 최신화"
-                                } else {
-                                    "앱 브랜치"
-                                })
-                                .on_click(move |_, window, cx| {
-                                    if !is_wt {
-                                        return;
-                                    }
-                                    let panel = panel.clone();
-                                    panel.update(cx, |p, cx| p.refresh(true, cx));
-                                    window.open_dialog(cx, move |d, _, _| {
-                                        d.title("QA 브랜치 최신화").w(px(480.)).child(panel.clone())
-                                    });
-                                }),
+                                .icon(IconName::RefreshCw)
+                                .tooltip("QA 브랜치 최신화")
+                                .on_click(move |_, window, cx| open(window, cx)),
                         )
-                    })
-                    .child(div().child(format!("qakit {}", crate::kit::version())))
-            })
+                    }),
+            )
+            .child(
+                h_flex()
+                    .w_full()
+                    .child(
+                        div()
+                            .flex_1()
+                            .child(format!("qakit {}", crate::kit::version())),
+                    )
+                    .child(settings),
+            )
     }
 
     fn render_header(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -775,9 +1109,10 @@ impl WorkspaceView {
                 None => s.runs.clone().into_any_element(),
             },
             Page::Live => s.live.clone().into_any_element(),
-            Page::Ai => match &s.ai_session {
+            Page::Ai => s.ai.clone().into_any_element(),
+            Page::AiLog => match &s.ai_session {
                 Some(d) => d.clone().into_any_element(),
-                None => s.ai.clone().into_any_element(),
+                None => s.ai_log.clone().into_any_element(),
             },
         })
     }

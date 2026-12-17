@@ -27,7 +27,7 @@ use super::device::{self, amber, sky, tool_bar, tool_btn, tool_sep, Robot};
 use super::live::{dump_screen, Device};
 use super::model::Handoff;
 use super::panels::JobWatch;
-use super::{badge, card, card_head, empty, follow_jobs, lucide, page_header, BadgeTone, Nav};
+use super::{card, card_head, follow_jobs, lucide, page_header, Nav};
 use crate::live::frame::Shown;
 use crate::live::select::has_id;
 use crate::state::model as app_model;
@@ -1088,6 +1088,8 @@ impl Render for AiChat {
 
 pub struct AiView {
     ws: Workspace,
+    /// 폰이 들어갈 높이 (창 높이에서 머리 · 여백을 뺀 것)
+    max_h: Pixels,
     dev: Option<Device>,
     watch: Option<Entity<JobWatch>>,
     pub chat: Entity<AiChat>,
@@ -1106,8 +1108,6 @@ pub struct AiView {
     hover: Option<usize>,
     ai_was_running: bool,
     bounds: Rc<Cell<Bounds<Pixels>>>,
-    past: Option<Vec<Json>>,
-    last_past: Option<Instant>,
     note: Option<(String, Instant)>,
     pub device_note: Option<String>,
 }
@@ -1132,6 +1132,7 @@ impl AiView {
         .detach();
         AiView {
             ws,
+            max_h: px(10000.),
             dev: None,
             watch: None,
             chat,
@@ -1150,8 +1151,6 @@ impl AiView {
             hover: None,
             ai_was_running: false,
             bounds: Rc::new(Cell::new(Bounds::default())),
-            past: None,
-            last_past: None,
             note: None,
             device_note: Some("기기를 준비하는 중…".into()),
         }
@@ -1198,11 +1197,8 @@ impl AiView {
         }
         self.visible = visible;
         self.configure();
-        if visible {
-            self.last_past = None;
-            if self.layer && !self.ai_running(cx) {
-                self.read_els(cx);
-            }
+        if visible && self.layer && !self.ai_running(cx) {
+            self.read_els(cx);
         }
     }
 
@@ -1230,24 +1226,6 @@ impl AiView {
             return;
         }
         let mut dirty = false;
-        if self
-            .last_past
-            .is_none_or(|t| t.elapsed() > Duration::from_secs(15))
-        {
-            self.last_past = Some(Instant::now());
-            let ws = self.ws.clone();
-            let task = cx
-                .background_executor()
-                .spawn(async move { qakit_core::ai::ai_sessions(&ws) });
-            cx.spawn(async move |this, cx| {
-                let list = task.await;
-                let _ = this.update(cx, |this, cx| {
-                    this.past = Some(list);
-                    cx.notify();
-                });
-            })
-            .detach();
-        }
         if let Some((_, at)) = &self.note {
             if at.elapsed() > Duration::from_secs(5) {
                 self.note = None;
@@ -1383,9 +1361,12 @@ impl AiView {
         let t = cx.theme().clone();
         let ai_running = self.ai_running(cx);
         let dump_screen = self.els.as_ref().and_then(|d| d.screen);
-        let size = device::screen_size(
-            self.shown.as_ref().map(|s| (s.width, s.height)),
-            dump_screen,
+        let size = device::fit_height(
+            device::screen_size(
+                self.shown.as_ref().map(|s| (s.width, s.height)),
+                dump_screen,
+            ),
+            self.max_h,
         );
         let (w, h, _) = size;
         let mut layers = Vec::new();
@@ -1524,7 +1505,7 @@ impl AiView {
                     tool_btn(
                         "ai-golive",
                         lucide("monitor-smartphone"),
-                        "라이브 세션에서 직접 조작",
+                        "손으로 기록에서 직접 조작",
                         false,
                         false,
                     )
@@ -1552,119 +1533,15 @@ impl AiView {
             )
             .into_any_element()
     }
-
-    fn render_past(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let t = cx.theme().clone();
-        let body = match &self.past {
-            None => empty("불러오는 중…", cx).into_any_element(),
-            Some(l) if l.is_empty() => empty(
-                "아직 없습니다 (터미널의 Claude Code·Codex가 qakit mcp로 한 것도 여기에 쌓입니다)",
-                cx,
-            )
-            .into_any_element(),
-            Some(l) => v_flex()
-                .id("ai-past")
-                .max_h(px(320.))
-                .overflow_y_scroll()
-                .children(l.iter().enumerate().map(|(i, s)| {
-                    let dir = s.get_str("dir").unwrap_or_default().to_string();
-                    let mode = s.get_str("mode").unwrap_or_default().to_string();
-                    let saved = s
-                        .get("saved")
-                        .and_then(Json::as_list)
-                        .map(|l| l.len())
-                        .unwrap_or(0);
-                    let issues = f64_of(s.get("issues")).unwrap_or(0.) as i64;
-                    h_flex()
-                        .id(("ai-past-row", i))
-                        .gap_3()
-                        .px_4()
-                        .py_2p5()
-                        .border_b_1()
-                        .border_color(t.border)
-                        .cursor_pointer()
-                        .hover(|d| d.bg(t.muted.opacity(0.5)))
-                        .on_click(
-                            cx.listener(move |_, _, _, cx| cx.emit(Nav::AiSession(dir.clone()))),
-                        )
-                        .child(
-                            div()
-                                .w(px(96.))
-                                .flex_shrink_0()
-                                .font_family(t.mono_font_family.clone())
-                                .text_xs()
-                                .text_color(t.muted_foreground)
-                                .child(ai_when(s.get_str("started"))),
-                        )
-                        .child(
-                            v_flex()
-                                .flex_1()
-                                .min_w_0()
-                                .child(
-                                    h_flex()
-                                        .gap_1p5()
-                                        .min_w_0()
-                                        .child(
-                                            div().truncate().text_sm().child(
-                                                s.get_str("goal")
-                                                    .unwrap_or("(터미널에서 연결)")
-                                                    .to_string(),
-                                            ),
-                                        )
-                                        .when(mode == "scenario", |h| {
-                                            h.child(badge("시나리오", BadgeTone::Muted, cx))
-                                        })
-                                        .when(mode == "chat", |h| {
-                                            h.child(badge("대화", BadgeTone::Muted, cx))
-                                        }),
-                                )
-                                .child(div().text_xs().text_color(t.muted_foreground).child(
-                                    format!(
-                                            "{} · 도구 {}번{}{}",
-                                            s.get_str("client").unwrap_or("AI"),
-                                            s.get("calls").map(Json::py_str).unwrap_or_default(),
-                                            f64_of(s.get("seconds"))
-                                                .map(|x| format!(" · {}", ai_secs(Some(x))))
-                                                .unwrap_or_default(),
-                                            if saved > 0 {
-                                                format!(" · 시나리오 {saved}개 저장")
-                                            } else {
-                                                String::new()
-                                            }
-                                        ),
-                                )),
-                        )
-                        .child(if issues > 0 {
-                            badge(format!("문제 {issues}"), BadgeTone::Bad, cx).into_any_element()
-                        } else if s.get("report").is_some_and(Json::truthy) {
-                            badge("보고서", BadgeTone::Muted, cx).into_any_element()
-                        } else {
-                            div().into_any_element()
-                        })
-                }))
-                .into_any_element(),
-        };
-        card(cx)
-            .child(card_head(
-                "지난 대화·작업",
-                vec![div()
-                    .text_xs()
-                    .text_color(t.muted_foreground)
-                    .child("results/ai/")
-                    .into_any_element()],
-                cx,
-            ))
-            .child(body)
-            .into_any_element()
-    }
 }
 
 impl Render for AiView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.max_h = window.viewport_size().height - px(260.);
         v_flex()
             .child(page_header(
-                "AI",
-                "말로 시키면 AI(Claude Code)가 qakit 도구로 앱을 직접 조작합니다. 짧은 건 대화로, 오래 걸리는 QA는 맡기기로, 확인한 흐름은 시나리오로 남깁니다. 사용량은 그 AI 계정에서 씁니다.",
+                "AI 시나리오",
+                "말로 시키면 AI(Claude Code)가 qakit 도구로 앱을 직접 조작합니다. 짧은 건 대화로, 오래 걸리는 QA는 맡기기로, 확인한 흐름은 시나리오로 남깁니다. 지난 기록은 AI 기록에 있습니다. 사용량은 그 AI 계정에서 씁니다.",
                 vec![],
                 cx,
             ))
@@ -1679,8 +1556,7 @@ impl Render for AiView {
                             .min_w(px(420.))
                             .gap_4()
                             .child(self.render_device(cx))
-                            .child(self.activity.clone())
-                            .child(self.render_past(cx)),
+                            .child(self.activity.clone()),
                     )
                     .child(div().w(px(460.)).flex_shrink_0().child(self.chat.clone())),
             )

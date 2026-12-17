@@ -3,6 +3,7 @@
 //! Swift `AppDelegate`가 하던 일이에요. 화면 본문(라이브 · 시나리오 · 결과)은 8 · 9단계에서 채워요.
 //! `--synthetic` · `--spike <UDID>`는 1단계 실험(실시간 화면 60fps)을 그대로 띄워요.
 
+mod device_card;
 mod kit;
 mod launcher;
 mod live;

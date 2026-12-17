@@ -1,4 +1,4 @@
-//! 라이브 세션 화면 (R18 · R19 · R31, 웹 `Live.tsx`).
+//! 손으로 기록 화면 (웹의 "라이브 세션", R18 · R19 · R31, 웹 `Live.tsx`).
 //!
 //! 기기 화면(실시간 · 스크린샷)을 그리고, 화면 구조 요소 상자를 눌러 단계를 실행 · 기록해요.
 //! 직접 터치(탭 · 길게 누르기 · 끌기), 사진 · 녹화, 실행기 커서, 시나리오 실행, 초안 → 재생 확인 → 게시.
@@ -71,6 +71,8 @@ impl Device {
 
 pub struct LiveView {
     ws: Workspace,
+    /// 폰이 들어갈 높이 (창 높이에서 머리 · 여백을 뺀 것)
+    max_h: Pixels,
     android: bool,
     dev: Option<Device>,
     watch: Option<Entity<JobWatch>>,
@@ -166,6 +168,7 @@ impl LiveView {
         })
         .detach();
         LiveView {
+            max_h: px(10000.),
             android: ws.platform == "android",
             ws,
             dev: None,
@@ -1020,7 +1023,7 @@ impl LiveView {
     fn render_screen(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let dump_screen = self.els.as_ref().and_then(|d| d.screen);
         let frame = self.shown.as_ref().map(|s| (s.width, s.height));
-        let size = device::screen_size(frame, dump_screen);
+        let size = device::fit_height(device::screen_size(frame, dump_screen), self.max_h);
         let (w, h, _) = size;
         let mut layers: Vec<AnyElement> = Vec::new();
         let ai_active = self.ai_active(cx);
@@ -1669,7 +1672,8 @@ fn tilde(p: &std::path::Path) -> String {
 }
 
 impl Render for LiveView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.max_h = window.viewport_size().height - px(260.);
         let t = cx.theme().clone();
         let lock = self.lock_text(cx);
         let steps_n = self.steps.read(cx).steps.len();
@@ -1686,8 +1690,8 @@ impl Render for LiveView {
         };
         v_flex()
             .child(page_header(
-                "라이브 세션",
-                "화면을 눌러 요소를 고르고 실행합니다 (ID 우선, 없으면 라벨). 통과한 단계는 기록돼 시나리오로 저장할 수 있습니다. 기록 모드(도구 막대)를 켜면 누르는 대로 바로 탭·기록됩니다.",
+                "손으로 기록",
+                "AI 없이 기기 화면을 눌러 시나리오를 만듭니다. 요소를 고르고 실행하면(ID 우선, 없으면 라벨) 통과한 단계가 기록되고, 저장 탭에서 초안 → 재생 확인 → 게시합니다. 기록 모드(도구 막대)를 켜면 누르는 대로 바로 탭·기록됩니다.",
                 vec![],
                 cx,
             ))

@@ -29,6 +29,18 @@ pub fn screen_size(frame: Option<(u32, u32)>, dump: Option<(i64, i64)>) -> (Pixe
     (px(width), px(width * h / w), landscape)
 }
 
+/// 창이 낮으면 폰이 창 안에 들어오게 줄여요 (너무 작아지지는 않게 360px까지).
+pub fn fit_height(
+    (w, h, landscape): (Pixels, Pixels, bool),
+    max_h: Pixels,
+) -> (Pixels, Pixels, bool) {
+    let max_h = max_h.max(px(360.));
+    if h <= max_h {
+        return (w, h, landscape);
+    }
+    (w * (f32::from(max_h) / f32::from(h)), max_h, landscape)
+}
+
 /// 폰 테두리 안에 프레임과 겹쳐 그릴 것들.
 pub fn phone(
     image: Option<Arc<RenderImage>>,
@@ -56,9 +68,11 @@ pub fn phone(
                 .overflow_hidden()
                 .bg(gpui::black())
                 .child(match image {
+                    // gpui의 overflow_hidden은 네모로만 잘라서, 둥근 모서리는 그림에 따로 줘요.
                     Some(image) => img(ImageSource::from(image))
                         .w(w)
                         .h(h)
+                        .rounded(inner)
                         .object_fit(ObjectFit::Fill)
                         .into_any_element(),
                     None => div()

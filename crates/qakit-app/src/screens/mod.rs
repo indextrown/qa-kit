@@ -5,6 +5,7 @@
 
 pub mod ai;
 pub mod ai_activity;
+pub mod ai_log;
 pub mod ai_session;
 pub mod coverage;
 pub mod device;
@@ -34,7 +35,11 @@ pub enum Nav {
     Ai(Option<Handoff>),
     /// AI QA 세션 상세 (9단계 화면)
     AiSession(String),
+    /// AI 기록 (지난 AI 세션 목록)
+    AiLog,
     Scenarios,
+    /// 편집기 (파일을 고르지 않고)
+    Files,
     Edit {
         kind: &'static str,
         name: String,
