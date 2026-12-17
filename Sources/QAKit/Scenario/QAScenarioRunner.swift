@@ -851,7 +851,7 @@ public final class QAScenarioRunner {
         if QAConfig.isDevice {
             // AutoID가 앱 설정 값을 JSON으로 담아 두는 숨은 요소 (0.5초마다 갱신)
             let element = app.descendants(matching: .any).matching(identifier: "QAKit.prefs").firstMatch
-            guard element.waitForExistence(timeout: 3), let json = element.value as? String,
+            guard element.exists || element.waitForExistence(timeout: 3), let json = element.value as? String,
                   let dict = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return nil }
             return dict[key]
         }
