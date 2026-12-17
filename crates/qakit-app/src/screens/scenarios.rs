@@ -265,65 +265,53 @@ impl ScenariosView {
         }
     }
 
-    fn options_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    /// 실행 옵션: 줄 하나를 차지하던 체크 · 단추를 메뉴 하나로 (이름은 하는 일로).
+    fn run_options(&self, cx: &mut Context<Self>) -> AnyElement {
         let s = app_model(cx).read(cx).settings.clone();
-        let set = |f: fn(&mut crate::state::Settings, bool)| {
-            move |v: &bool, _: &mut Window, cx: &mut gpui::App| {
-                let v = *v;
-                app_model(cx).update(cx, |m, cx| {
-                    f(&mut m.settings, v);
-                    m.settings.save();
-                    cx.notify();
-                });
-            }
-        };
-        h_flex()
-            .flex_wrap()
-            .gap_x_5()
-            .gap_y_2()
-            .px_4()
-            .py_2p5()
-            .border_t_1()
-            .border_color(cx.theme().border)
-            .text_sm()
-            .child(
-                Checkbox::new("reuse")
-                    .checked(s.run_reuse)
-                    .label("앱 재사용 (--reuse-app)")
-                    .on_click(set(|s, v| s.run_reuse = v)),
-            )
-            .child(
-                h_flex()
-                    .gap_1()
-                    .child(div().mr_1().child("실패하면"))
-                    .children(STOPS.iter().map(|(key, label)| {
-                        let key: &'static str = key;
-                        Button::new(SharedString::from(format!("stop-{key}")))
-                            .xsmall()
-                            .label(*label)
-                            .when(s.run_stop == key, |b| b.primary())
-                            .when(s.run_stop != key, |b| b.ghost())
-                            .on_click(move |_, _, cx| {
-                                app_model(cx).update(cx, |m, cx| {
-                                    m.settings.run_stop = key.to_string();
-                                    m.settings.save();
-                                    cx.notify();
-                                })
-                            })
-                    })),
-            )
-            .child(
-                Checkbox::new("precheck")
-                    .checked(s.run_precheck)
-                    .label("사전 확인")
-                    .on_click(set(|s, v| s.run_precheck = v)),
-            )
-            .child(
-                Checkbox::new("golive")
-                    .checked(s.run_go_live)
-                    .label("실행하면 기기 화면으로")
-                    .on_click(set(|s, v| s.run_go_live = v)),
-            )
+        fn edit(cx: &mut gpui::App, f: impl FnOnce(&mut crate::state::Settings)) {
+            app_model(cx).update(cx, |m, cx| {
+                f(&mut m.settings);
+                m.settings.save();
+                cx.notify();
+            });
+        }
+        Button::new("run-options")
+            .outline()
+            .icon(IconName::Settings)
+            .label("실행 옵션")
+            .dropdown_menu(move |menu, _, _| {
+                let (reuse, pre, go) = (s.run_reuse, s.run_precheck, s.run_go_live);
+                let mut m = menu
+                    .min_w(px(300.))
+                    .label("앱")
+                    .item(
+                        PopupMenuItem::new("켜 둔 앱을 이어서 쓰기 (--reuse-app, 빠름)")
+                            .checked(reuse)
+                            .on_click(move |_, _, cx| edit(cx, |s| s.run_reuse = !reuse)),
+                    )
+                    .item(
+                        PopupMenuItem::new("실행 전에 사전 확인 (기기 · 빌드 상태)")
+                            .checked(pre)
+                            .on_click(move |_, _, cx| edit(cx, |s| s.run_precheck = !pre)),
+                    )
+                    .item(
+                        PopupMenuItem::new("실행하면 기기 화면으로 가서 보기")
+                            .checked(go)
+                            .on_click(move |_, _, cx| edit(cx, |s| s.run_go_live = !go)),
+                    )
+                    .separator()
+                    .label("여러 개 돌릴 때 실패하면");
+                for (key, label) in STOPS.iter() {
+                    let key: &'static str = key;
+                    m = m.item(
+                        PopupMenuItem::new(*label)
+                            .checked(s.run_stop == key)
+                            .on_click(move |_, _, cx| edit(cx, |s| s.run_stop = key.to_string())),
+                    );
+                }
+                m
+            })
+            .into_any_element()
     }
 
     fn job_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -695,36 +683,19 @@ impl Render for ScenariosView {
         let query = self.query.read(cx).value().to_string();
         let chosen = self.chosen().len();
         let running = self.job.running;
-        let actions: Vec<AnyElement> = if running {
-            vec![Button::new("stop")
-                .danger()
-                .icon(IconName::Square)
-                .label("멈춤")
-                .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
-                .into_any_element()]
-        } else {
+        let header = page_header(
+            "시나리오",
+            "줄 끝의 ▷로 하나만 돌리거나, 체크해서 여러 개를 한 번에 돌려요. 막대는 최근 10번 결과(왼쪽이 오래된 것, 회색은 환경 실패)예요.",
             vec![
-                self.new_menu(cx),
                 Button::new("open-files")
+                    .ghost()
                     .icon(super::lucide("file-code"))
                     .label("파일 편집")
                     .tooltip("시나리오 · 공통 단계 YAML을 직접 고친다")
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(Nav::Files)))
                     .into_any_element(),
-                Button::new("run-chosen")
-                    .primary()
-                    .icon(IconName::Play)
-                    .label(format!("선택한 {chosen}개 실행"))
-                    .loading(self.starting)
-                    .disabled(chosen == 0)
-                    .on_click(cx.listener(|this, _, window, cx| this.run(None, window, cx)))
-                    .into_any_element(),
-            ]
-        };
-        let header = page_header(
-            "시나리오",
-            "골라서 실행합니다. 새 시나리오는 손으로 기록 · AI로 기록 · 코드로 쓰기 중 하나로 만들고, 만든 방법은 태그로 남습니다. 최근 10번 결과는 왼쪽이 오래된 것 (회색: 환경 실패). 통과·실패가 섞이면 불안정.",
-            actions,
+                self.new_menu(cx),
+            ],
             cx,
         );
 
@@ -742,96 +713,140 @@ impl Render for ScenariosView {
             ),
             _ => (Vec::new(), Vec::new()),
         };
-        let toolbar = card(cx)
-            .mb_4()
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .px_4()
-                    .py_3()
-                    .child(
-                        div().w(px(240.)).child(
-                            Input::new(&self.query)
-                                .small()
-                                .prefix(Icon::new(IconName::Search).small()),
-                        ),
-                    )
-                    .child(
-                        Button::new("sel-visible")
+        let all_visible_sel =
+            !visible_names.is_empty() && visible_names.iter().all(|n| self.sel.contains(n));
+        let made_now = made_labels
+            .iter()
+            .find(|(f, _)| *f == self.made)
+            .map(|(_, l)| l.clone())
+            .unwrap_or_else(|| "전체".into());
+        let run_btn = if running {
+            Button::new("stop")
+                .danger()
+                .icon(IconName::Square)
+                .label("멈춤")
+                .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
+                .into_any_element()
+        } else {
+            Button::new("run-chosen")
+                .primary()
+                .icon(IconName::Play)
+                .label(if chosen == 0 {
+                    "체크한 것 실행".to_string()
+                } else {
+                    format!("{chosen}개 실행")
+                })
+                .tooltip("체크한 시나리오를 차례로 돌려요 (하나만이면 줄 끝 ▷)")
+                .loading(self.starting)
+                .disabled(chosen == 0)
+                .on_click(cx.listener(|this, _, window, cx| this.run(None, window, cx)))
+                .into_any_element()
+        };
+        let me = cx.entity().downgrade();
+        let toolbar = card(cx).mb_4().child(
+            h_flex()
+                .gap_3()
+                .px_4()
+                .py_2p5()
+                .child(
+                    Checkbox::new("sel-all")
+                        .checked(all_visible_sel)
+                        .tooltip("보이는 것 모두 고르기 / 풀기")
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            if all_visible_sel {
+                                for n in &visible_names {
+                                    this.sel.remove(n);
+                                }
+                            } else {
+                                this.sel.extend(visible_names.iter().cloned());
+                            }
+                            cx.notify();
+                        })),
+                )
+                .child(
+                    div().w(px(260.)).child(
+                        Input::new(&self.query)
+                            .small()
+                            .prefix(Icon::new(IconName::Search).small()),
+                    ),
+                )
+                .when(!made_labels.is_empty(), |h| {
+                    let me = me.clone();
+                    let cur = self.made;
+                    h.child(
+                        Button::new("made-filter")
                             .small()
                             .ghost()
-                            .icon(super::lucide("square-check"))
-                            .label("보이는 것 모두")
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.sel.extend(visible_names.iter().cloned());
-                                cx.notify();
-                            })),
+                            .label(format!("만든 방법: {made_now}"))
+                            .dropdown_menu(move |menu, _, _| {
+                                let mut m = menu;
+                                for (f, label) in made_labels.clone() {
+                                    let me = me.clone();
+                                    m = m.item(
+                                        PopupMenuItem::new(label).checked(cur == f).on_click(
+                                            move |_, _, cx| {
+                                                let _ = me.update(cx, |this, cx| {
+                                                    this.made = f;
+                                                    cx.notify();
+                                                });
+                                            },
+                                        ),
+                                    );
+                                }
+                                m
+                            }),
                     )
-                    .child(
+                })
+                .when(!tags.is_empty(), |h| {
+                    let me = me.clone();
+                    h.child(
+                        Button::new("tag-pick")
+                            .small()
+                            .ghost()
+                            .icon(super::lucide("tag"))
+                            .label("태그로 고르기")
+                            .tooltip("그 태그가 붙은 시나리오를 모두 체크해요")
+                            .dropdown_menu(move |menu, _, _| {
+                                let mut m = menu;
+                                for t in tags.clone() {
+                                    let me = me.clone();
+                                    m = m.item(PopupMenuItem::new(t.clone()).on_click(
+                                        move |_, _, cx| {
+                                            let tag = t.clone();
+                                            let _ = me.update(cx, |this, cx| {
+                                                if let Some(Ok(rows)) = &this.rows {
+                                                    let names: Vec<String> = rows
+                                                        .iter()
+                                                        .filter(|r| r.tags.contains(&tag))
+                                                        .map(|r| r.name.clone())
+                                                        .collect();
+                                                    this.sel.extend(names);
+                                                }
+                                                cx.notify();
+                                            });
+                                        },
+                                    ));
+                                }
+                                m
+                            }),
+                    )
+                })
+                .child(div().flex_1())
+                .when(chosen > 0 && !running, |h| {
+                    h.child(
                         Button::new("sel-clear")
                             .small()
                             .ghost()
-                            .icon(super::lucide("square-x"))
-                            .label("해제")
+                            .label(format!("{chosen}개 고름 · 풀기"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.sel.clear();
                                 cx.notify();
                             })),
                     )
-                    .when(!tags.is_empty(), |h| {
-                        h.child(
-                            h_flex()
-                                .ml_2()
-                                .gap_1()
-                                .text_xs()
-                                .text_color(cx.theme().muted_foreground)
-                                .child(super::lucide("tag").small())
-                                .child("태그로 선택")
-                                .children(tags.into_iter().map(|t| {
-                                    let tag = t.clone();
-                                    Button::new(SharedString::from(format!("tag-{t}")))
-                                        .xsmall()
-                                        .label(t)
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            if let Some(Ok(rows)) = &this.rows {
-                                                let names: Vec<String> = rows
-                                                    .iter()
-                                                    .filter(|r| r.tags.contains(&tag))
-                                                    .map(|r| r.name.clone())
-                                                    .collect();
-                                                this.sel.extend(names);
-                                            }
-                                            cx.notify();
-                                        }))
-                                })),
-                        )
-                    }),
-            )
-            .when(!made_labels.is_empty(), |c| {
-                c.child(
-                    h_flex()
-                        .flex_wrap()
-                        .gap_1()
-                        .px_4()
-                        .pb_3()
-                        .text_xs()
-                        .text_color(cx.theme().muted_foreground)
-                        .child(div().mr_1().child("만든 방법"))
-                        .children(made_labels.into_iter().map(|(f, label)| {
-                            Button::new(SharedString::from(format!("made-{f:?}")))
-                                .xsmall()
-                                .label(label)
-                                .when(self.made == f, |b| b.primary())
-                                .when(self.made != f, |b| b.ghost())
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.made = f;
-                                    cx.notify();
-                                }))
-                        })),
-                )
-            })
-            .child(self.options_bar(cx));
+                })
+                .child(self.run_options(cx))
+                .child(run_btn),
+        );
 
         let body: AnyElement = match &self.rows {
             None => card(cx).child(empty("불러오는 중…", cx)).into_any_element(),
