@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 기기 'nothing'를 찾지 못했습니다.\n   → 이름을 정확히 쓰거나 --device select로 고르세요. 기기 목록:\n   Kim's iPhone\n   Kim's iPhone Mini\n   Test iPad\n   Old Phone\n   Dev Off\n",
+  "stdout": ""
+}

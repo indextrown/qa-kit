@@ -1,0 +1,66 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages",
+      "-U",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "--uid=10123"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "crash"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "system"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n \"serial\": \"emulator-5554\",\n \"package\": \"com.example.droid\",\n \"lines\": 12,\n \"crashes\": [\n  [\n   \"12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\",\n   \"12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\",\n   \"12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\"\n  ]\n ],\n \"anrs\": [\n  [\n   \"12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\",\n   \"12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\",\n   \"12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\"\n  ]\n ],\n \"errors\": [\n  {\n   \"count\": 2,\n   \"line\": \"12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\"\n  },\n  {\n   \"count\": 1,\n   \"line\": \"12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\"\n  },\n  {\n   \"count\": 1,\n   \"line\": \"12-17 10:00:01.000  1234  1234 E Auth: access_token=•••&x=1\"\n  }\n ],\n \"http\": {\n  \"requests\": 2,\n  \"failed\": [\n   \"12-17 10:00:00.400  500  https://api.example.com/v1/items?id=1 (123ms)\",\n   \"12-17 10:00:00.500  실패  POST https://api.example.com/v1/login — java.net.UnknownHostException: api.example.com\"\n  ],\n  \"logged\": true\n }\n}\n"
+}

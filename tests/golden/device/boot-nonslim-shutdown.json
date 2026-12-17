@@ -1,0 +1,28 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "boot",
+      "AAAAAAAA-0000-0000-0000-000000000001"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "bootstatus",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "-b"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "시뮬레이터 부팅 중: iPhone 17\n{\n \"udid\": \"AAAAAAAA-0000-0000-0000-000000000001\",\n \"simulator\": \"iPhone 17\",\n \"slim\": false,\n \"state_name\": \"installed\",\n \"state_files\": []\n}\n"
+}

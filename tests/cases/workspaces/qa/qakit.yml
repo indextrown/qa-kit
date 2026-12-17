@@ -1,0 +1,4 @@
+name: qa
+app:
+  bundleId: com.example.qa
+simulator: iPhone 17

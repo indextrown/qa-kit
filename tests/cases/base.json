@@ -1326,6 +1326,18 @@
     "--sl",
     "doctor"
    ]
+  },
+  {
+   "name": "parse-underscore-text",
+   "kind": "parse",
+   "args": [
+    "android",
+    "setup",
+    "--image",
+    "system-images;android-35;google_apis;x",
+    "--device-profile",
+    "pixel_tablet"
+   ]
   }
  ]
 }

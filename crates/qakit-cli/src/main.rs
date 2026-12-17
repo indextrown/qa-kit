@@ -5,6 +5,7 @@
 
 mod args;
 mod fallback;
+mod golden;
 mod spec;
 
 use std::ffi::OsString;
@@ -32,6 +33,9 @@ fn main() {
     if dump == "workspace" {
         std::process::exit(dump_workspace(args.first().map(String::as_str)));
     }
+    if dump == "call" {
+        exit(golden::call(&args));
+    }
 
     let tree = spec::qakit();
     match args::parse(&tree, &args) {
@@ -44,8 +48,16 @@ fn main() {
                 println!("{}", Value::Object(namespace));
                 exit(0);
             }
-            // 2단계에는 옮긴 명령이 없어요. 명령을 옮길 때마다 여기서 Rust 함수로 보내요.
-            fallback::exec(&raw);
+            set_overrides(&namespace);
+            match run_command(&namespace) {
+                Some(Ok(code)) => exit(code),
+                Some(Err(fail)) => {
+                    fail.report();
+                    exit(fail.exit_code());
+                }
+                // 아직 옮기지 않은 명령이에요.
+                None => fallback::exec(&raw),
+            }
         }
         Err(reject) => {
             if dump == "parse" {
@@ -57,6 +69,97 @@ fn main() {
             let _: Reject = reject;
             fallback::exec(&raw);
         }
+    }
+}
+
+type Namespace = serde_json::Map<String, Value>;
+
+fn ns_str(ns: &Namespace, key: &str) -> Option<String> {
+    ns.get(key).and_then(Value::as_str).map(String::from)
+}
+
+fn ns_bool(ns: &Namespace, key: &str) -> bool {
+    ns.get(key).and_then(Value::as_bool).unwrap_or(false)
+}
+
+fn ns_int(ns: &Namespace, key: &str) -> Option<i64> {
+    ns.get(key).and_then(Value::as_i64)
+}
+
+/// 명령 앞뒤 어디에 써도 되는 전역 옵션 (파이썬 `main`의 `BUILD_MODE` · `DEVICE_ARG` · `SLIM_ARG` …).
+fn set_overrides(ns: &Namespace) {
+    base::set_overrides(base::Overrides {
+        secrets: ns_str(ns, "secrets"),
+        app: ns_str(ns, "app"),
+        build: match ns_str(ns, "build").as_deref() {
+            Some("release") => Some(BuildMode::Release),
+            Some("debug") => Some(BuildMode::Debug),
+            _ => None,
+        },
+        device: ns_str(ns, "device"),
+        slim: ns.get("slim").and_then(Value::as_bool),
+    });
+}
+
+/// 옮긴 명령이면 Rust로 돌려 종료 코드를, 아니면 `None`을 돌려줘요.
+fn run_command(ns: &Namespace) -> Option<base::Result<i32>> {
+    use qakit_core::android;
+    let func = ns_str(ns, "func")?;
+    let done = |r: base::Result<()>| Some(r.map(|_| 0));
+    match func.as_str() {
+        "cmd_android_setup" => done(android::cmd_android_setup(&android::SetupArgs {
+            avd: ns_str(ns, "avd"),
+            image: ns_str(ns, "image"),
+            device_profile: ns_str(ns, "device_profile").unwrap_or_else(|| "pixel_7".into()),
+        })),
+        "cmd_android_doctor" => done(android::cmd_android_doctor(
+            ns_int(ns, "timeout").or(Some(android::DOCTOR_TIMEOUT)),
+        )),
+        "cmd_android_boot" => done(android::cmd_android_boot(&android::BootArgs {
+            avd: ns_str(ns, "avd"),
+            headless: ns_bool(ns, "headless"),
+            orientation: ns_str(ns, "orientation"),
+        })),
+        "cmd_android_rotate" => done(android::cmd_android_rotate(
+            ns_str(ns, "avd").as_deref(),
+            &ns_str(ns, "orientation").unwrap_or_default(),
+        )),
+        "cmd_android_screen" => done(android::cmd_android_screen(
+            ns_str(ns, "avd").as_deref(),
+            ns_bool(ns, "json"),
+        )),
+        "cmd_android_dump" => done(android::cmd_android_dump(&android::DumpArgs {
+            avd: ns_str(ns, "avd"),
+            package: ns_str(ns, "package"),
+            settle: ns.get("settle").and_then(Value::as_f64).unwrap_or(0.0),
+            out: ns_str(ns, "out"),
+            print: ns_bool(ns, "print"),
+            json: ns_bool(ns, "json"),
+        })),
+        "cmd_android_logs" => {
+            // 파이썬 정규식을 Rust로 옮기지 못하면(뒤돌아보기 등) 파이썬이 그대로 처리해요(D-31).
+            let grep = match ns_str(ns, "grep").filter(|g| !g.is_empty()) {
+                Some(pattern) => Some(qakit_core::py::re(&pattern, "i").ok()?),
+                None => None,
+            };
+            done(android::cmd_android_logs(&android::LogsArgs {
+                workspace: ns_str(ns, "workspace"),
+                avd: ns_str(ns, "avd"),
+                package: ns_str(ns, "package"),
+                since: ns_str(ns, "since"),
+                lines: ns_int(ns, "lines").unwrap_or(300),
+                follow: ns_bool(ns, "follow"),
+                level: ns_str(ns, "level"),
+                grep,
+                crash: ns_bool(ns, "crash"),
+                net: ns_bool(ns, "net"),
+                json: ns_bool(ns, "json"),
+            }))
+        }
+        "cmd_android_frames" => Some(Ok(android::cmd_android_frames(
+            ns_int(ns, "port").unwrap_or(0),
+        ))),
+        _ => None,
     }
 }
 

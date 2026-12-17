@@ -1,0 +1,9 @@
+# 앱을 연다
+# 처음 화면까지 기다린다
+start: { exists: SplashView.logo }
+vars:
+  wait: 3
+  user: guest
+steps:
+  - launch: fresh
+  - wait: SplashView.logo

@@ -1,0 +1,14 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "true\n"
+}

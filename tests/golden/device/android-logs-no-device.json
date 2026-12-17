@@ -1,0 +1,12 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 연결된 안드로이드 기기가 없습니다.\n   → qakit android boot\n",
+  "stdout": ""
+}

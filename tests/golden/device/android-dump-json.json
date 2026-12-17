@@ -1,0 +1,65 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "activity",
+      "activities"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "wm",
+      "density"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "uiautomator",
+      "dump",
+      "--compressed",
+      "/data/local/tmp/qakit-dump.xml"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "exec-out",
+      "cat",
+      "/data/local/tmp/qakit-dump.xml"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "window",
+      "displays"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "activity",
+      "top"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\"serial\": \"emulator-5554\", \"package\": \"com.example.droid\", \"activity\": \"MainActivity\", \"activityFull\": \"com.example.droid.ui.MainActivity\", \"fragments\": [\"HomeFragment\", \"NestedFragment\"], \"interactive\": 10, \"withId\": 6, \"density\": 2.625, \"elements\": [{\"type\": \"StaticText\", \"id\": \"titleText\", \"label\": \"로그인 화면\"}, {\"type\": \"TextField\", \"id\": \"emailInput\", \"label\": null}, {\"type\": \"SecureTextField\", \"id\": \"passwordInput\", \"label\": null}, {\"type\": \"Button\", \"id\": \"loginButton\", \"label\": \"로그인\"}, {\"type\": \"Button\", \"id\": \"LoginScreen.signUp\", \"label\": \"회원가입\"}, {\"type\": \"Button\", \"id\": null, \"label\": \"닫기\"}, {\"type\": \"StaticText\", \"id\": null, \"label\": \"첫 줄\"}, {\"type\": \"StaticText\", \"id\": null, \"label\": \"둘째 줄\"}, {\"type\": \"Button\", \"id\": null, \"label\": \"Navigate up\"}, {\"type\": \"Other\", \"id\": null, \"label\": \"Navigate up\"}, {\"type\": \"Switch\", \"id\": null, \"label\": \"켜기\"}, {\"type\": \"Button\", \"id\": \"permission_allow_button\", \"label\": \"허용\"}]}\n"
+}

@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n  \"steps\": [\n    {\n      \"note\": \"시작\"\n    },\n    {\n      \"group\": \"chain-a\",\n      \"steps\": [\n        {\n          \"group\": \"open-app\",\n          \"steps\": [\n            {\n              \"launch\": \"fresh\"\n            },\n            {\n              \"wait\": \"SplashView.logo\"\n            }\n          ],\n          \"vars\": {\n            \"wait\": 3,\n            \"user\": \"guest\"\n          }\n        }\n      ],\n      \"vars\": {\n        \"user\": \"kim\",\n        \"wait\": 9\n      }\n    },\n    {\n      \"tap\": \"X.y\"\n    }\n  ],\n  \"name\": \"inherit\",\n  \"start\": {\n    \"exists\": \"SplashView.logo\"\n  }\n}\n"
+}

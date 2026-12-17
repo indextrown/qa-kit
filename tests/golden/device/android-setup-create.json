@@ -1,0 +1,33 @@
+{
+  "calls": [
+    [
+      "sdkmanager",
+      "--licenses"
+    ],
+    [
+      "sdkmanager",
+      "--install",
+      "platform-tools",
+      "emulator",
+      "img;x"
+    ],
+    [
+      "emulator",
+      "-list-avds"
+    ],
+    [
+      "avdmanager",
+      "create",
+      "avd",
+      "-n",
+      "tablet",
+      "-k",
+      "img;x",
+      "-d",
+      "pixel_tablet"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "✅ JDK: <TMP>/jdk\n✅ SDK: <TMP>/sdk\n라이선스 동의 (sdkmanager --licenses)\nSDK 패키지 설치 (처음이면 시스템 이미지 때문에 몇 분 걸립니다): platform-tools, emulator, img;x\n✅ platform-tools · emulator · 시스템 이미지 설치됨\n✅ AVD 만듦: tablet (pixel_tablet, img;x, GPU 가속)\n\n✅ 안드로이드 준비 완료. 다음: qakit android boot  →  qakit android screen\n"
+}

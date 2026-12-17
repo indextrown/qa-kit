@@ -253,6 +253,8 @@ pub struct Workspace {
     pub stock_simulator: String,
     pub build: BuildMode,
     pub state_name: String,
+    /// `--device`로 고른 실기기. 없으면 시뮬레이터예요.
+    pub device: Option<crate::device::Device>,
     pub runner_dir: PathBuf,
     pub build_dir: PathBuf,
     pub results_dir: PathBuf,
@@ -427,7 +429,18 @@ impl Workspace {
             slim_explicit: false,
             build,
             state_name,
+            device: None,
             root,
+        })
+    }
+
+    /// 앱 폴더 (`app_dir`). 안드로이드는 Gradle 루트 폴더, iOS는 프로젝트의 상위 폴더예요.
+    pub fn app_dir(&self) -> Option<PathBuf> {
+        let project = self.project.as_ref()?;
+        Some(if self.platform == "android" {
+            project.clone()
+        } else {
+            project.parent().map(Path::to_path_buf).unwrap_or_default()
         })
     }
 
@@ -548,6 +561,194 @@ pub fn locate_workspace(
         .hint("작업공간 폴더에서 실행하거나 -w <작업공간>을 지정하세요."))
 }
 
+/// 명령 앞뒤 어디에 써도 되는 전역 옵션(`--secrets` · `--app` · `--build` · `--device` · `--slim`/`--no-slim`).
+/// 파이썬은 모듈 전역(`SECRETS_OVERRIDE` …)에 두었고, 여기서는 명령이 [`set_overrides`]로 한 번 정해요.
+#[derive(Clone, Debug, Default)]
+pub struct Overrides {
+    pub secrets: Option<String>,
+    pub app: Option<String>,
+    pub build: Option<BuildMode>,
+    pub device: Option<String>,
+    /// `None`: iOS 시뮬레이터면 슬림(기본) · `Some(true)`: `--slim`(못 쓰면 멈춤) · `Some(false)`: `--no-slim`
+    pub slim: Option<bool>,
+}
+
+static OVERRIDES: std::sync::Mutex<Option<Overrides>> = std::sync::Mutex::new(None);
+
+pub fn set_overrides(overrides: Overrides) {
+    *OVERRIDES.lock().unwrap() = Some(overrides);
+}
+
+pub fn overrides() -> Overrides {
+    OVERRIDES.lock().unwrap().clone().unwrap_or_default()
+}
+
+/// 작업공간을 찾고 전역 옵션을 적용해요 (`find_workspace`).
+pub fn find_workspace(explicit: Option<&str>) -> Result<Workspace> {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    find_workspace_with(explicit, &cwd, &overrides())
+}
+
+pub fn find_workspace_with(explicit: Option<&str>, cwd: &Path, o: &Overrides) -> Result<Workspace> {
+    let mut ws = locate_workspace(explicit, cwd, o.build)?;
+    if let Some(secrets) = o.secrets.as_deref().filter(|s| !s.is_empty()) {
+        ws.secrets_path = Some(resolve(&expand_user(secrets), cwd));
+    }
+    if let Some(app) = o.app.as_deref().filter(|s| !s.is_empty()) {
+        let Some(project) = find_project(&resolve(&expand_user(app), cwd)) else {
+            return Err(Fail::new(format!(
+                "--app {app}에서 .xcodeproj/.xcworkspace를 찾지 못했습니다."
+            )));
+        };
+        let project = resolve(&project, cwd);
+        let current = ws.project.as_ref().map(|p| resolve(p, cwd));
+        if Some(&project) != current.as_ref() {
+            info(&format!("ℹ️  앱 경로 일시 지정: {}", project.display()));
+            ws.project = Some(project);
+            ws.app_override = true;
+        }
+    }
+    let device = o.device.as_deref().filter(|s| !s.is_empty());
+    if o.slim == Some(true)
+        || (o.slim.is_none()
+            && ws.platform != "android"
+            && device.is_none()
+            && which("simslim").is_some())
+    {
+        crate::device::use_slim_simulator(&mut ws, o)?;
+    }
+    if let Some(arg) = device {
+        ws.device = crate::device::choose_device(&ws, arg)?;
+        if let Some(d) = &ws.device {
+            ws.state_name.push_str(&format!("-device-{}", d.udid));
+        }
+    }
+    Ok(ws)
+}
+
+/// `.xcworkspace` · `.xcodeproj` 경로, 또는 그것이 든 폴더의 첫 프로젝트 (`find_project`).
+/// 작업공간(`.xcworkspace`)을 먼저 보고, 같은 종류가 여럿이면 디렉터리 읽기 순서의 첫 것이에요.
+pub fn find_project(path: &Path) -> Option<PathBuf> {
+    let ext = path.extension().and_then(|e| e.to_str());
+    if matches!(ext, Some("xcworkspace") | Some("xcodeproj")) {
+        return Some(path.to_path_buf());
+    }
+    if !path.is_dir() {
+        return None;
+    }
+    let names: Vec<std::ffi::OsString> = std::fs::read_dir(path)
+        .ok()?
+        .flatten()
+        .map(|e| e.file_name())
+        .collect();
+    for suffix in [".xcworkspace", ".xcodeproj"] {
+        if let Some(name) = names.iter().find(|n| n.to_string_lossy().ends_with(suffix)) {
+            return Some(path.join(name));
+        }
+    }
+    None
+}
+
+/// `xcodebuild`의 `-workspace` · `-project` 인자 (`project_flag`).
+pub fn project_flag(project: &Path) -> [String; 2] {
+    let text = project.display().to_string();
+    let flag = if text.ends_with(".xcworkspace") {
+        "-workspace"
+    } else {
+        "-project"
+    };
+    [flag.to_string(), text]
+}
+
+/// `shutil.which(name)`: PATH 폴더에서 실행할 수 있는 파일(폴더 아님)을 찾아요.
+pub fn which(name: &str) -> Option<PathBuf> {
+    let executable = |p: &Path| p.exists() && !p.is_dir() && access_x(p);
+    if name.contains('/') {
+        let p = PathBuf::from(name);
+        return executable(&p).then_some(p);
+    }
+    let path = std::env::var("PATH").unwrap_or_else(|_| "/usr/bin:/bin".into());
+    if path.is_empty() {
+        return None;
+    }
+    let mut seen = Vec::new();
+    for dir in path.split(':') {
+        if seen.contains(&dir) {
+            continue;
+        }
+        seen.push(dir);
+        let candidate = Path::new(dir).join(name);
+        if executable(&candidate) {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn access_x(path: &Path) -> bool {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(c) = CString::new(path.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: 널로 끝나는 경로를 넘기고 결과 코드만 읽어요.
+    unsafe { libc::access(c.as_ptr(), libc::X_OK) == 0 }
+}
+
+/// 지금 시각 `HH:MM:SS`(로컬 시간).
+pub fn now_hms() -> String {
+    let t = timestamp();
+    format!("{}:{}:{}", &t[9..11], &t[11..13], &t[13..15])
+}
+
+/// `tempfile.mkstemp(suffix=...)`: TMPDIR에 새 빈 파일을 만들어요.
+pub fn mkstemp(suffix: &str) -> std::io::Result<PathBuf> {
+    let dir = std::env::var_os("TMPDIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/tmp"));
+    for n in 0..1000u32 {
+        let name = format!("tmp{}{}{suffix}", std::process::id(), unique_tag(n));
+        let path = dir.join(name);
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(_) => return Ok(path),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::other("임시 파일을 만들지 못했습니다"))
+}
+
+/// `tempfile.mkdtemp()`.
+pub fn mkdtemp() -> std::io::Result<PathBuf> {
+    let dir = std::env::var_os("TMPDIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/tmp"));
+    for n in 0..1000u32 {
+        let path = dir.join(format!("tmp{}{}", std::process::id(), unique_tag(n)));
+        match std::fs::create_dir(&path) {
+            Ok(()) => return Ok(path),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::other("임시 폴더를 만들지 못했습니다"))
+}
+
+fn unique_tag(n: u32) -> String {
+    use std::sync::atomic::AtomicU32;
+    static COUNTER: AtomicU32 = AtomicU32::new(0);
+    let c = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.subsec_nanos())
+        .unwrap_or(0);
+    format!("{:x}{:x}{:x}", nanos, c, n)
+}
+
 // ─────────────────────────────── 실행 유틸 ───────────────────────────────
 
 /// 바깥 명령 결과. `stdout`은 stderr를 합친 출력이에요(capture일 때).
@@ -566,6 +767,12 @@ pub enum RunError {
     Failed(Fail),
     /// 명령을 띄우지 못했어요.
     Spawn(std::io::Error),
+}
+
+impl From<Fail> for RunError {
+    fn from(fail: Fail) -> Self {
+        RunError::Failed(fail)
+    }
 }
 
 impl From<RunError> for Fail {
@@ -676,6 +883,103 @@ pub fn run(cmd: &[&str], options: RunOptions) -> std::result::Result<RunOutput, 
         ))));
     }
     Ok(RunOutput { code, stdout })
+}
+
+/// stdout · stderr를 따로 받은 결과 (`subprocess.run(capture_output=True, text=True)`).
+#[derive(Clone, Debug, Default)]
+pub struct Captured {
+    pub code: i32,
+    pub stdout: String,
+    pub stderr: String,
+}
+
+/// stdout · stderr를 따로 받는 실행. `input`이 있으면 표준 입력으로 넣어요. `discard`면 출력을 버려요(`DEVNULL`).
+pub fn capture(
+    cmd: &[&str],
+    input: Option<&str>,
+    env: Option<&[(String, String)]>,
+    cwd: Option<&Path>,
+    timeout: Option<Duration>,
+    discard: bool,
+) -> std::result::Result<Captured, RunError> {
+    let mut command = Command::new(cmd[0]);
+    command.args(&cmd[1..]);
+    if let Some(cwd) = cwd {
+        command.current_dir(cwd);
+    }
+    if let Some(env) = env {
+        command.env_clear();
+        command.envs(env.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+    }
+    let out = if discard {
+        Stdio::null()
+    } else {
+        Stdio::piped()
+    };
+    let err = if discard {
+        Stdio::null()
+    } else {
+        Stdio::piped()
+    };
+    command.stdout(out).stderr(err).stdin(if input.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::inherit()
+    });
+    let mut child = command.spawn().map_err(RunError::Spawn)?;
+    let _guard = children::track(child.id());
+    let writer = input.map(|text| {
+        let mut stdin = child.stdin.take().unwrap();
+        let text = text.to_string();
+        std::thread::spawn(move || {
+            let _ = stdin.write_all(text.as_bytes());
+        })
+    });
+    let read = |pipe: Option<Box<dyn Read + Send>>| {
+        pipe.map(|mut p| {
+            std::thread::spawn(move || {
+                let mut bytes = Vec::new();
+                let _ = p.read_to_end(&mut bytes);
+                bytes
+            })
+        })
+    };
+    let out_reader = read(
+        child
+            .stdout
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+    );
+    let err_reader = read(
+        child
+            .stderr
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+    );
+    let started = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait().map_err(RunError::Spawn)? {
+            break status;
+        }
+        if timeout.is_some_and(|limit| started.elapsed() >= limit) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(RunError::Timeout);
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    if let Some(w) = writer {
+        let _ = w.join();
+    }
+    let text = |h: Option<std::thread::JoinHandle<Vec<u8>>>| {
+        h.map(|h| String::from_utf8_lossy(&h.join().unwrap_or_default()).into_owned())
+            .unwrap_or_default()
+    };
+    Ok(Captured {
+        code: exit_code(status),
+        stdout: text(out_reader),
+        stderr: text(err_reader),
+    })
 }
 
 /// 파이썬 `returncode`: 신호로 끝나면 음수 신호 번호예요.

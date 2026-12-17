@@ -1,0 +1,18 @@
+{
+  "calls": [
+    [
+      "sdkmanager",
+      "--licenses"
+    ],
+    [
+      "sdkmanager",
+      "--install",
+      "platform-tools",
+      "emulator",
+      "img;x"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ sdkmanager 실패\n   → Error: network down\n\n",
+  "stdout": "✅ JDK: <TMP>/jdk\n✅ SDK: <TMP>/sdk\n라이선스 동의 (sdkmanager --licenses)\nSDK 패키지 설치 (처음이면 시스템 이미지 때문에 몇 분 걸립니다): platform-tools, emulator, img;x\n"
+}

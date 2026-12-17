@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\"error\": \"공통 단계 'nope'이(가) 없습니다: steps/nope.qa.yml\"}\n"
+}

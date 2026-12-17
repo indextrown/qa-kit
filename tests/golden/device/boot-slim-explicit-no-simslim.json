@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 슬림 시뮬레이터에는 SimSlim(simslim 명령)이 필요합니다.\n   → brew install mobai-app/tap/simslim  (또는 --no-slim으로 실행)\n",
+  "stdout": ""
+}

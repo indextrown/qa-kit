@@ -1,0 +1,22 @@
+# 기본 값
+name: demo
+count: -5
+padded: 007
+pi: 3.14
+negzero: -0.0
+half: 1.50
+yes_value: yes
+no_value: no
+t: true
+f: false
+nothing: null
+tilde: ~
+empty:
+nested:
+  inner: value
+  deeper:
+    leaf: 1
+list:
+  - a
+  - 2
+  - 3.0

@@ -1,0 +1,6 @@
+# 공통 단계에서 시작 조건을 물려받는다
+steps:
+  - note: 시작
+  - use: chain-a
+    with: { user: kim, wait: 9 }
+  - tap: X.y

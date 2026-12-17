@@ -1,0 +1,43 @@
+{
+  "calls": [
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "cmd",
+      "package",
+      "resolve-activity",
+      "--brief",
+      "-a",
+      "android.intent.action.MAIN",
+      "-c",
+      "android.intent.category.LAUNCHER",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "am",
+      "force-stop",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "am",
+      "start",
+      "-W",
+      "--activity-clear-task",
+      "-n",
+      "com.example.droid/.MainActivity"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": ""
+}

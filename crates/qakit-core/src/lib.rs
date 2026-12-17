@@ -4,6 +4,11 @@
 
 pub mod android;
 pub mod base;
+pub mod device;
+pub mod hash;
 pub mod py;
+pub mod results;
 pub mod timing;
+pub mod tools;
+pub mod ui_data;
 pub mod yaml;

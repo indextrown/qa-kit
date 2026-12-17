@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ --device select는 터미널에서만 고를 수 있습니다.\n   → --device \"<이름>\"으로 지정하세요. 기기 목록:\n   Kim's iPhone  (iPhone 15 Pro, iOS 18.2, 케이블 연결됨)\n   Kim's iPhone Mini  (iPhone 13 mini, iOS 18.2, 무선 연결됨)\n   Test iPad  (iPad Air, iOS 17.6, 같은 네트워크 (실행할 때 연결))\n   Old Phone  (iPhone 11, iOS 18.2, 연결 안 됨)\n   Dev Off  (iPhone 12, iOS 18.2, 케이블 연결됨)\n",
+  "stdout": ""
+}

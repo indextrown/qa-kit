@@ -10,6 +10,11 @@ use std::process::Command;
 use qakit_core::base;
 
 pub fn exec(args: &[OsString]) -> ! {
+    // 골든 비교가 Rust로 옮긴 명령이 몰래 파이썬으로 넘어가지 않았는지 보려고 써요.
+    if std::env::var_os("QAKIT_FALLBACK_FORBID").is_some() {
+        eprintln!("qakit: 파이썬으로 넘기기 금지 (QAKIT_FALLBACK_FORBID)");
+        std::process::exit(99);
+    }
     let script = base::kit_dir().join("bin").join("qakit");
     let error = Command::new("python3").arg(&script).args(args).exec();
     base::Fail::new(format!("파이썬 qakit을 실행하지 못했습니다: {error}"))

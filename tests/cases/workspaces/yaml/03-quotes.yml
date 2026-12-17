@@ -1,0 +1,6 @@
+dq: "a\nb\t\"c\" \\ \x \u0041"
+sq: 'C:\path # not comment'
+hash: "x # y"   # 진짜 주석
+nospace: a#b
+trail: value # 주석
+single: '#'

@@ -1,0 +1,30 @@
+# 로그인 흐름을 확인한다
+# 이메일과 비밀번호로 들어간다
+# 세 번째 줄은 설명에 넣지 않는다
+name: 로그인
+reset: true
+tags: [smoke, login]
+steps:
+  - use: open-app
+  - tap: LoginViewController.loginButton
+  - type: { into: LoginViewController.emailField, text: "user@example.com" }
+  - expect: { exists: HomeView.titleLabel, timeout: 5.5 }
+  - if: { exists: PopupView.closeButton }
+    then:
+      - tap: PopupView.closeButton
+    else:
+      - note: 팝업 없음
+  - repeat:
+      times: 3
+      steps:
+        - use: scroll-down
+        - swipe: up
+  - wait: Tab.home
+  - tap: "{dynamic}.cell"
+  - tap: ShipCell
+  - tap: SDK_Button.x
+  - tap: lowercase.id
+interrupts:
+  - when: { exists: AlertView.okButton }
+    do:
+      - tap: AlertView.okButton

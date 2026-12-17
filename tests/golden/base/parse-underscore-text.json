@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "parsed": {
+    "android_command": "setup",
+    "app": null,
+    "avd": null,
+    "build": null,
+    "command": "android",
+    "device": null,
+    "device_profile": "pixel_tablet",
+    "func": "cmd_android_setup",
+    "image": "system-images;android-35;google_apis;x",
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

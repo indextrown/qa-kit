@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n \"matched\": [\n  \"LoginViewController.titleLabel\",\n  \"ShipCell\"\n ],\n \"missing\": [\n  \"HeaderView.titleLabel\",\n  \"Loader.spinner\",\n  \"LoginViewController.headerView.badge.countLabel\",\n  \"LoginViewController.map.compass\",\n  \"Panel.sdkInner\"\n ],\n \"external\": [\n  \"LoginViewController.nav.right.0\",\n  \"LoginViewController.observed.inner\",\n  \"SDKButton.label\",\n  \"ShipCell.cell\",\n  \"Tab.home\",\n  \"UnknownView.x\",\n  \"_underscore.id\"\n ]\n}\n"
+}

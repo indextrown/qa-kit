@@ -1,0 +1,22 @@
+{
+  "calls": [
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "cmd",
+      "package",
+      "resolve-activity",
+      "--brief",
+      "-a",
+      "android.intent.action.MAIN",
+      "-c",
+      "android.intent.category.LAUNCHER",
+      "com.example.droid"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ com.example.droid가 기기에 없거나 실행할 화면이 없습니다.\n   → qakit build-app\n",
+  "stdout": ""
+}

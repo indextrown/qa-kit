@@ -1,0 +1,29 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "activity",
+      "activities"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "window"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 앞에 있는 화면을 알 수 없습니다 (잠금 화면이거나 부팅 중)\n",
+  "stdout": ""
+}

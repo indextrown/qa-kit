@@ -1,0 +1,66 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages",
+      "-U",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "--uid=10123"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "crash"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "system"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "💥 앱 크래시 (1번)\n   FATAL EXCEPTION: main\n   Process: com.example.droid, PID: 1234\n   java.lang.IllegalStateException: boom\n⏳ ANR (응답 없음, 1번)\n   ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n   PID: 1234\n   Reason: Input dispatching timed out\n"
+}

@@ -7,6 +7,9 @@ description = "qakit 명령과 QA Kit 앱이 함께 쓰는 라이브러리. lib/
 
 [dependencies]
 libc.workspace = true
+regex.workspace = true
+roxmltree.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 libc.workspace = true

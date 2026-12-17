@@ -1,0 +1,58 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages",
+      "-U",
+      "com.none"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "crash"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "system"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages",
+      "-U",
+      "com.none"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "⚠️  com.none 로그가 없습니다 (설치돼 있지 않음)\n⚠️  OkHttp 로그가 없습니다 — 보통 debug 빌드만 HttpLoggingInterceptor를 켭니다 (--build release면 안 보임)\n"
+}

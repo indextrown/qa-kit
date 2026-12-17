@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "[\n \"dumps/login.txt\",\n \"dumps/로그인.txt\",\n \"dumps/a.txt\",\n \"ui-dump.txt\",\n \"dumps/x.txt\",\n \"dumps/home.txt\",\n \"ui-dump.txt\",\n null,\n null,\n null,\n null\n]\n"
+}

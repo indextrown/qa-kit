@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n \"udid\": \"AAAAAAAA-0000-0000-0000-000000000001\",\n \"holder\": [\n  \"golden\",\n  \"<TMP>/work/minimal\"\n ],\n \"busy\": [\n  \"golden\",\n  \"<TMP>/work/minimal\"\n ],\n \"after\": null\n}\n"
+}

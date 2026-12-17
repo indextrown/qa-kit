@@ -377,10 +377,13 @@ fn check_value(opt: &Opt, value: &str) -> Result<(), Reject> {
 
 /// 파이썬 `int()` · `float()`가 받는 글자를 같은 값으로 바꿔요. 무한대 · NaN은 받지 않아요(JSON에 못 써요).
 fn convert(ty: Ty, value: &str) -> Option<Value> {
-    let text = py::strip(value);
-    let clean = strip_underscores(text)?;
+    if ty == Ty::Str {
+        return Some(json!(value));
+    }
+    // 숫자 밑줄 규칙(`1_000`)은 int · float에만 써요. 글자 값의 밑줄(`pixel_tablet`)은 그대로예요.
+    let clean = strip_underscores(py::strip(value))?;
     match ty {
-        Ty::Str => Some(json!(value)),
+        Ty::Str => unreachable!(),
         Ty::Int => {
             let digits = clean.strip_prefix(['+', '-']).unwrap_or(&clean);
             if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
