@@ -3210,7 +3210,14 @@ pub fn android_collect_run_logs(
     mask: &dyn Fn(&str) -> String,
 ) -> Option<RunLogs> {
     let since = since.filter(|s| !s.is_empty())?;
-    let (app, crash, system) = android_logcat(serial, &ws.package, Some(since), None).ok()?;
+    // 파이썬은 `fail`이 문구를 쓴 뒤 SystemExit를 잡아 None을 돌려줘요. 같은 문구를 쓰고 넘어가요.
+    let (app, crash, system) = match android_logcat(serial, &ws.package, Some(since), None) {
+        Ok(logs) => logs,
+        Err(fail) => {
+            fail.report();
+            return None;
+        }
+    };
     let rep = android_log_report(&app, &crash, &system, &ws.package);
     let mapping = if ws.variant != "debug" {
         android_mapping_file(ws)
