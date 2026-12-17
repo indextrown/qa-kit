@@ -154,6 +154,8 @@ pub fn start_body(
             ("minutes", Json::int(s.ai_minutes)),
             ("turns", Json::int(80)),
             ("save", Json::Bool(s.ai_save)),
+            // 끄면 XCUITest로 눌러요 (느리지만 실행기와 같은 길, 길게 누르기 · 끌기 · 좌표 누르기 도구는 빠짐)
+            ("directTouch", Json::Bool(s.ai_direct_touch)),
             ("inChat", Json::Bool(true)),
         ]),
         ChatMode::Scenario => common(vec![
@@ -922,6 +924,20 @@ impl Render for AiChat {
                                 })
                             }),
                     )
+                    .child(
+                        Checkbox::new("ai-direct-touch")
+                            .checked(s.ai_direct_touch)
+                            .label("직접 터치 (좌표로 바로 누름, 끄면 XCUITest)")
+                            .disabled(busy)
+                            .on_click(|v: &bool, _, cx| {
+                                let v = *v;
+                                app_model(cx).update(cx, |m, cx| {
+                                    m.settings.ai_direct_touch = v;
+                                    m.settings.save();
+                                    cx.notify();
+                                })
+                            }),
+                    )
                     .into_any_element(),
             ),
             ChatMode::Scenario => {
@@ -1610,6 +1626,14 @@ mod tests {
         assert_eq!(b.get_str("model"), Some("sonnet"));
         assert!(matches!(b.get("effort"), Some(Json::Null)));
         assert!(b.get("save").is_some_and(Json::truthy));
+        // 직접 터치는 기본 켜짐, 끄면 본문에 false (core가 대화 안 맡기기에서도 따라요)
+        assert_eq!(b.get("directTouch"), Some(&Json::Bool(true)));
+        let off = crate::state::Settings {
+            ai_direct_touch: false,
+            ..s.clone()
+        };
+        let b = start_body(ChatMode::Task, "로그인 QA", &off, "", "");
+        assert_eq!(b.get("directTouch"), Some(&Json::Bool(false)));
         let b = start_body(ChatMode::Scenario, "", &s, " home-12 ", "home");
         assert_eq!(b.get_str("goal"), Some("지금까지 대화에서 확인한 흐름"));
         assert_eq!(b.get_str("name"), Some("home-12"));

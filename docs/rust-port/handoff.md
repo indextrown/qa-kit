@@ -366,10 +366,16 @@
 - 테스트 작업공간의 `steps/open-app` · `precheck`가 `launch: fresh`(실행기가 모르는 단계)를 쓰고 있었어요(이식 때 만든 것, 가짜 실행기는 아무거나 받음) → `relaunch: true`로. 골든 19개를 다시 기록하고 값으로 견줬어요: 그 글자 바뀜 · 그 파일 해시 · `check` 줄 문구 · 편집기 `problem` 말고 다른 차이 0개. 새 골든 `check-bad-steps` · `run-bad-steps`.
 - `ui_api` 케이스의 `- launch`(값 없는 단계) · `when/do` 끼어들기 · `until` 없는 `repeat`은 ID · 단계 수를 보려는 글이라 그대로 두고, 편집기 결과에 문제가 함께 나오게 했어요.
 
+### 11단계 뒤: 맡기기 직접 터치 끄기 (사용자 요청)
+
+- AI로 기록 → 맡기기 옵션에 "직접 터치" 체크(기본 켜짐, `app.json`의 `aiDirectTouch`). 끄면 시작 본문에 `directTouch: false`.
+- core: 대화 안 맡기기(`inChat`, 앱이 쓰는 길)가 `directTouch`를 보지 않고 늘 직접 터치였어요(파이썬도 같음) → `wants_direct_touch`를 두 길이 같이 써요. 대화 모드는 그대로 늘 직접 터치예요.
+- 확인: 단위 테스트(`direct_touch_defaults_on_for_qa_only`, `ai_start_bodies`, 설정 왕복), 창별 스크린샷(맡기기 옵션 줄). 실제 맡기기를 꺼서 돌려 보는 것은 Claude 사용량이 들어 하지 않았어요.
+
 ### 문서 (R29)
 
 - `docs/web-ui.md` → `docs/app.md` (맥 앱 기준으로 새로 씀). README · commands · getting-started · development · gitflow · ai · android · live-screen · private-apis · reverse-engineering, `skills/qa-kit/references/cli.md` · `troubleshooting.md`에서 파이썬 · 웹 화면 · 브라우저 · 라이브 세션을 Rust · gpui 앱 기준으로. 남긴 것은 "예전 웹 화면" 측정 기록과 `--port` · `--no-open`을 받기만 한다는 안내예요.
-- 문서를 쓰다 찾은 것: `QAKIT_KIT`은 Rust 앱이 읽지 않아요(실행 파일 위쪽의 `VERSION`으로 도구 폴더를 찾음) → 문서 · `build-app.sh` 주석에서 뺐어요. 맥 앱 맡기기의 "직접 터치" 끄는 체크가 없어요(웹에는 있었음, 늘 직접 터치) → 문서에 그대로 적었어요.
+- 문서를 쓰다 찾은 것: `QAKIT_KIT`은 Rust 앱이 읽지 않아요(실행 파일 위쪽의 `VERSION`으로 도구 폴더를 찾음) → 문서 · `build-app.sh` 주석에서 뺐어요. 맥 앱 맡기기의 "직접 터치" 끄는 체크가 없었어요(마지막 웹에도 없었음) → 11단계 뒤에 더했어요(아래).
 - `scripts/release.sh`의 노트 링크와 `build-app.sh` 주석을 `docs/app.md`로.
 - `docs/PLAN.md`: 단계 표에 "13. Rust 이식" 줄, 새 절 "Rust 이식 (2026-12) — 앞 결정을 바꾼 것"(언어 · 시작 캐시 · WKWebView · D1 Python · 웹 메뉴 → 시나리오 중심, D-40 · D-41 · D-42, R28 측정, 크기). 앞 결정 본문은 고치지 않았어요 (D-18).
 

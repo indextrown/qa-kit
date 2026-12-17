@@ -182,6 +182,12 @@ fn name_ok(name: &str, extra: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || ('가'..='힣').contains(&c) || extra.contains(c))
 }
 
+/// AI QA(맡기기)가 직접 터치를 쓰는지: `mode == "qa"`이고 본문 `directTouch`가 `false`가 아니면 (기본은 켜짐, tapflow 방식).
+/// 대화 안 맡기기도 따라요 — 파이썬은 대화 안에서는 `directTouch`를 보지 않아 끌 수 없었어요.
+fn wants_direct_touch(mode: &str, body: &Json) -> bool {
+    mode == "qa" && body.get("directTouch") != Some(&Json::Bool(false))
+}
+
 fn uuid4() -> String {
     let mut b = [0u8; 16];
     if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
@@ -1042,7 +1048,7 @@ impl Jobs {
             if mode == "scenario" && context.is_none() {
                 context = self.conversation_context(&conv, 6000);
             }
-            let direct = mode == "qa";
+            let direct = wants_direct_touch(mode, body);
             let prompt = if mode == "scenario" {
                 ai::ai_scenario_prompt(
                     &goal,
@@ -1093,7 +1099,7 @@ impl Jobs {
         std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
         let read_src = mode == "scenario" && source_on;
         // 파이썬은 `direct`를 정하기 전에 meta.json에 써서 UnboundLocalError로 끝났어요. 여기서는 먼저 정해요.
-        let direct = mode == "qa" && body.get("directTouch") != Some(&Json::Bool(false));
+        let direct = wants_direct_touch(mode, body);
         let mut meta = Json::from_pairs([
             ("client", Json::str(&eng_name)),
             ("goal", Json::str(&goal)),
@@ -1321,4 +1327,24 @@ fn run_capture(mut cmd: Command, timeout: Duration) -> Option<(i32, String)> {
     let mut text = String::from_utf8_lossy(&out.join().unwrap_or_default()).into_owned();
     text.push_str(&String::from_utf8_lossy(&err.join().unwrap_or_default()));
     Some((status.code().unwrap_or(-1), text))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct_touch_defaults_on_for_qa_only() {
+        let body = |s: &str| Json::loads(s).unwrap();
+        assert!(wants_direct_touch("qa", &body("{}")));
+        assert!(wants_direct_touch("qa", &body(r#"{"directTouch": true}"#)));
+        assert!(!wants_direct_touch(
+            "qa",
+            &body(r#"{"directTouch": false}"#)
+        ));
+        assert!(!wants_direct_touch(
+            "scenario",
+            &body(r#"{"directTouch": true}"#)
+        ));
+    }
 }

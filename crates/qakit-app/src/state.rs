@@ -73,12 +73,13 @@ pub struct Settings {
     pub run_stop: String,
     pub run_precheck: bool,
     pub run_go_live: bool,
-    /// AI 대화 (웹 localStorage): 모델 · 추론 정도 · 맡기기 시간(분) · 확인한 경로 저장 · 앱 소스 읽기
+    /// AI 대화 (웹 localStorage): 모델 · 추론 정도 · 맡기기 시간(분) · 확인한 경로 저장 · 앱 소스 읽기 · 맡기기 직접 터치
     pub ai_model: String,
     pub ai_effort: String,
     pub ai_minutes: i64,
     pub ai_save: bool,
     pub ai_read_source: bool,
+    pub ai_direct_touch: bool,
 }
 
 impl Default for Settings {
@@ -101,6 +102,7 @@ impl Default for Settings {
             ai_minutes: 10,
             ai_save: false,
             ai_read_source: true,
+            ai_direct_touch: true,
         }
     }
 }
@@ -175,6 +177,7 @@ impl Settings {
                 .unwrap_or(d.ai_minutes),
             ai_save: b("aiSave", d.ai_save),
             ai_read_source: b("aiReadSource", d.ai_read_source),
+            ai_direct_touch: b("aiDirectTouch", d.ai_direct_touch),
         }
     }
 
@@ -197,6 +200,7 @@ impl Settings {
             "aiMinutes": self.ai_minutes,
             "aiSave": self.ai_save,
             "aiReadSource": self.ai_read_source,
+            "aiDirectTouch": self.ai_direct_touch,
         })
     }
 
@@ -396,6 +400,7 @@ mod tests {
             ai_minutes: 20,
             ai_save: true,
             ai_read_source: false,
+            ai_direct_touch: false,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
         assert_eq!(Settings::from_json(&json!({})), Settings::default());

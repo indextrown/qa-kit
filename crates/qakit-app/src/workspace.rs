@@ -389,7 +389,7 @@ impl WorkspaceView {
         });
     }
 
-    /// 개발 빌드에서 눈 확인용: `QAKIT_APP_PAGE=live | ai | ai-session:<dir> | scenarios | coverage | edit:<kind>:<name> | runs | run:<dir>`로
+    /// 개발 빌드에서 눈 확인용: `QAKIT_APP_PAGE=live | ai | ai:task | ai-session:<dir> | scenarios | coverage | edit:<kind>:<name> | runs | run:<dir>`로
     /// 처음 화면을 골라요 (마우스를 쓰지 않고 창을 찍으려고).
     #[cfg(debug_assertions)]
     fn debug_start_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -412,6 +412,11 @@ impl WorkspaceView {
                 Some(r) => format!("{dir}:{r}"),
                 None => dir.to_string(),
             }),
+            (Some("ai"), Some("task"), _) => Nav::Ai(Some(crate::screens::Handoff {
+                mode: "qa",
+                text: String::new(),
+                save: false,
+            })),
             (Some("ai"), ..) => Nav::Ai(None),
             (Some("ai-log"), ..) => Nav::AiLog,
             (Some("live"), ..) => Nav::Live,
