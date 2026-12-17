@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 이미 작업공간이 있습니다: <TMP>/work/out/ws\n   → 덮어쓰려면 --force\n",
+  "calls": []
+}

@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n \"      StaticText, identifier: 'HomeViewController.titleLabel', label: '홈' @16,100 200x30\",\n \"      Button, identifier: 'HomeViewController.settingsButton', label: '설정' Selected @300,100 80x44\",\n \"      Button, label: '로그아웃 hunter2secret' Disabled @16,800 370x44\",\n \"      Table, identifier: 'HomeViewController.shipTable' @0,200 402x500\"\n]\n",
+  "stderr": "",
+  "calls": []
+}

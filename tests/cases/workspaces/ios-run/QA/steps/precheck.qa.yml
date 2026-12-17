@@ -1,0 +1,5 @@
+# 로그인 화면이 뜨는지 본다
+message: 로그인 화면이 뜨지 않음
+steps:
+  - launch: fresh
+  - wait: LoginViewController.loginButton

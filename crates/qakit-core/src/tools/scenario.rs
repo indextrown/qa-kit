@@ -503,6 +503,11 @@ pub fn load_scenario(path: &str, qa_root: &Path, cwd: &Path) -> Result<Json> {
     Ok(data)
 }
 
+/// `_expand(steps, qa_root, stack)`: `use:`를 펼친 단계 목록 (qakit.yml `precheck`가 써요).
+pub fn expand(steps: &Json, qa_root: &Path, stack: &[Json], cwd: &Path) -> Result<Json> {
+    Root { qa_root, cwd }.expand(steps, stack)
+}
+
 struct Root<'a> {
     qa_root: &'a Path,
     cwd: &'a Path,

@@ -2510,3 +2510,809 @@ pub fn h264_nals(buf: &[u8]) -> (Vec<Vec<u8>>, Vec<u8>) {
     };
     (nals, buf[from..].to_vec())
 }
+
+// ─────────────────────────────── 작업공간 doctor · dump-ui (4단계) ───────────────────────────────
+
+/// 작업공간(platform: android)의 `qakit dump-ui` (`android_dump_ui_ws`). `--attach`가 아니면 앱을 새로 띄워요.
+pub fn android_dump_ui_ws(ws: &mut Workspace, args: &crate::setup::DumpUiArgs) -> Result<String> {
+    let serial = android_serial(Some(&ws.emulator), true, false, None)?.unwrap_or_default();
+    if !args.attach {
+        if ws.package.is_empty() {
+            return Err(Fail::new("qakit.yml에 app.packageName이 없습니다."));
+        }
+        android_launch(&serial, &ws.package, true)?;
+    }
+    let mask = base::masker(&ws.secrets());
+    let package = (!ws.package.is_empty()).then_some(ws.package.as_str());
+    let Some(wait_id) = args.wait_id.as_deref().filter(|w| !w.is_empty()) else {
+        std::thread::sleep(Duration::from_secs_f64(
+            args.settle.as_f64().unwrap_or(0.0).max(0.0),
+        ));
+        let (text, _) = android_dump_text(&serial, package)?;
+        return Ok(mask(&text));
+    };
+    let re = py::re(&format!(r"#{}(\s|$)", regex::escape(wait_id)), "m")
+        .map_err(|e| Fail::new(e.to_string()))?;
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let (text, _) = android_dump_text(&serial, package)?;
+        if re.is_match(&text) {
+            return Ok(mask(&text));
+        }
+        if Instant::now() > deadline {
+            return Err(Fail::new(format!(
+                "{wait_id}가 20초 안에 나타나지 않았습니다."
+            )));
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+}
+
+/// 작업공간(platform: android)의 `qakit doctor` (`android_doctor_ws`).
+pub fn android_doctor_ws(ws: &Workspace, c: &mut crate::setup::Checker) -> Result<()> {
+    let timeout = Some(c.timeout);
+    let (rows, avds, devs) = android_doctor_lines(timeout)?;
+    for (good, okmsg, badmsg, hint) in rows {
+        c.check(
+            good,
+            &okmsg,
+            &badmsg,
+            (!hint.is_empty()).then_some(hint.as_str()),
+        );
+    }
+    let gradle_root = ws.app_dir();
+    let root_text = gradle_root
+        .as_ref()
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|| "None".into());
+    let is_gradle = gradle_root.as_ref().is_some_and(|r| {
+        r.is_dir()
+            && ["settings.gradle", "settings.gradle.kts"]
+                .iter()
+                .any(|n| r.join(n).exists())
+    });
+    c.check(
+        is_gradle,
+        &format!("Gradle 프로젝트: {root_text}"),
+        &format!("Gradle 프로젝트 아님: {root_text}"),
+        Some("qakit.yml의 app.project에 settings.gradle(.kts)가 있는 폴더를 적으세요"),
+    );
+    c.check(
+        !ws.package.is_empty(),
+        &format!("packageName: {}", ws.package),
+        "app.packageName 비어 있음",
+        None,
+    );
+    if let Some(avds) = &avds {
+        c.check(
+            avds.contains(&ws.emulator),
+            &format!("에뮬레이터(AVD): {}", ws.emulator),
+            &format!("AVD '{}' 없음", ws.emulator),
+            Some(&format!("qakit android setup --avd {}", ws.emulator)),
+        );
+    }
+    let t = c.timeout;
+    let wait = secs(timeout);
+    let mut serial = None;
+    if avds.as_ref().is_some_and(|a| a.contains(&ws.emulator)) && devs.is_some() {
+        match android_serial(Some(&ws.emulator), false, false, wait) {
+            Ok(s) => serial = s,
+            Err(RunError::Timeout) => c.check(
+                false,
+                "",
+                &format!(
+                    "실행 중인 에뮬레이터 확인 못 함 — {t}초 안에 답이 없음 (adb emu avd name)"
+                ),
+                Some(&format!(
+                    "잠시 뒤 다시 qakit doctor — 계속 느리면 --timeout {}",
+                    t * 3
+                )),
+            ),
+            Err(e) => return Err(e.into()),
+        }
+    }
+    if let (Some(serial), false) = (serial.filter(|s| !s.is_empty()), ws.package.is_empty()) {
+        let tool = android_tool("adb").unwrap_or_else(|| "adb".into());
+        match base::capture(
+            &[&tool, "-s", &serial, "shell", "pm", "path", &ws.package],
+            None,
+            None,
+            None,
+            wait,
+            false,
+        ) {
+            Ok(r) => c.check(
+                r.stdout.starts_with("package:"),
+                "대상 앱 설치됨",
+                "대상 앱이 기기에 없음",
+                Some("qakit build-app"),
+            ),
+            Err(RunError::Timeout) => c.check(
+                false,
+                "",
+                &format!("대상 앱 설치 확인 못 함 — {t}초 안에 답이 없음 (adb shell pm path)"),
+                Some(&format!(
+                    "잠시 뒤 다시 qakit doctor — 계속 느리면 --timeout {}",
+                    t * 3
+                )),
+            ),
+            Err(e) => return Err(e.into()),
+        }
+    }
+    println!();
+    if c.problems > 0 {
+        return Err(Fail::new(format!("문제 {}개", c.problems))
+            .hint("위 → 안내대로 고친 뒤 다시 qakit doctor"));
+    }
+    base::ok("모두 정상");
+    Ok(())
+}
+
+// ─────────────────────────────── 상주 실행기 (AndroidRunner, UiAutomator2) ───────────────────────────────
+// iOS 상주 실행기와 같은 HTTP 명령(/ping /step /dump /run /launch /reset /stop). 기기 안 127.0.0.1:7912에 열고
+// adb forward로 붙어요. 그래서 serve_request · run_via_serve는 그대로 써요.
+
+pub const ANDROID_RUNNER_DEVICE_PORT: u16 = 7912;
+pub const ANDROID_FRAME_DEVICE_PORT: u16 = 7913;
+pub const ANDROID_RUNNER_TEST: &str =
+    "com.qakit.runner.test/androidx.test.runner.AndroidJUnitRunner";
+
+pub fn android_runner_dir() -> PathBuf {
+    base::kit_dir().join("AndroidRunner")
+}
+
+pub fn android_runner_build() -> PathBuf {
+    base::build_dir().join("android-runner")
+}
+
+/// 실행기 소스 해시 (`android_runner_hash`): 빌드 · 설치 · 상주 실행기 재시작 판단에 써요.
+pub fn android_runner_hash() -> String {
+    let dir = android_runner_dir();
+    let mut files = base::rglob(&dir);
+    base::sort_paths(&mut files);
+    let mut h = crate::hash::Sha1::new();
+    for f in files {
+        let rel = f.strip_prefix(&dir).unwrap_or(&f);
+        if !f.is_file()
+            || rel
+                .components()
+                .any(|c| c.as_os_str() == "build" || c.as_os_str() == ".gradle")
+        {
+            continue;
+        }
+        h.update(rel.display().to_string().as_bytes());
+        h.update(&std::fs::read(&f).unwrap_or_default());
+    }
+    h.hexdigest()
+}
+
+/// 실행기 APK 두 개를 소스가 바뀌었을 때만 빌드해요 (`ensure_android_runner_built`).
+pub fn ensure_android_runner_built() -> Result<(PathBuf, PathBuf)> {
+    let build = android_runner_build();
+    let (app_apk, test_apk) = (build.join("runner.apk"), build.join("runner-test.apk"));
+    let stamp = build.join("hash");
+    let h = android_runner_hash();
+    if app_apk.exists()
+        && test_apk.exists()
+        && std::fs::read_to_string(&stamp).ok().as_deref() == Some(h.as_str())
+    {
+        return Ok((app_apk, test_apk));
+    }
+    if android_java_home(None)?.is_none() || android_sdk_root().is_none() {
+        return Err(
+            Fail::new("안드로이드 실행기를 빌드할 JDK·SDK가 없습니다.").hint("qakit android setup")
+        );
+    }
+    base::info("안드로이드 실행기 빌드 중 (처음에는 Gradle을 받느라 몇 분 걸립니다)…");
+    let gradle_dir = base::writable_src(&["AndroidRunner"])?.join("AndroidRunner");
+    let env = android_env(None)?;
+    let r = base::capture(
+        &[
+            "./gradlew",
+            "-q",
+            "--console=plain",
+            ":runner:assembleDebug",
+            ":runner:assembleDebugAndroidTest",
+        ],
+        None,
+        Some(&env),
+        Some(&gradle_dir),
+        None,
+        false,
+    )?;
+    if r.code != 0 {
+        return Err(Fail::new("안드로이드 실행기 빌드 실패")
+            .hint(tail_chars(&format!("{}{}", r.stdout, r.stderr), 1500)));
+    }
+    let out = gradle_dir
+        .join("runner")
+        .join("build")
+        .join("outputs")
+        .join("apk");
+    base::mkdirs(&build)?;
+    let copy = |a: PathBuf, b: &Path| {
+        std::fs::copy(a, b)
+            .map(|_| ())
+            .map_err(|e| Fail::new(e.to_string()))
+    };
+    copy(out.join("debug").join("runner-debug.apk"), &app_apk)?;
+    copy(
+        out.join("androidTest")
+            .join("debug")
+            .join("runner-debug-androidTest.apk"),
+        &test_apk,
+    )?;
+    base::write_file(&stamp, &h)?;
+    base::ok("안드로이드 실행기 빌드됨");
+    Ok((app_apk, test_apk))
+}
+
+/// 실행기를 기기에 설치해요 (`ensure_android_runner_installed`).
+pub fn ensure_android_runner_installed(serial: &str) -> Result<()> {
+    let (app_apk, test_apk) = ensure_android_runner_built()?;
+    let h = android_runner_hash();
+    let stamp = crate::run::serve_dir().join(format!("{serial}.android-runner"));
+    let installed = adb(
+        serial,
+        &["shell", "pm", "list", "instrumentation"],
+        false,
+        None,
+    )?
+    .stdout;
+    if std::fs::read_to_string(&stamp).ok().as_deref() == Some(h.as_str())
+        && installed.contains("com.qakit.runner.test")
+    {
+        return Ok(());
+    }
+    base::info("기기에 실행기 설치 중…");
+    for apk in [&app_apk, &test_apk] {
+        let r = adb(
+            serial,
+            &["install", "-r", "-t", &apk.display().to_string()],
+            false,
+            Some(Duration::from_secs(180)),
+        )?;
+        if !r.stdout.contains("Success") {
+            return Err(Fail::new(format!(
+                "실행기 설치 실패: {}",
+                apk.file_name().unwrap().to_string_lossy()
+            ))
+            .hint(tail_chars(
+                py::strip(&format!("{}{}", r.stdout, r.stderr)),
+                400,
+            )));
+        }
+    }
+    base::mkdirs(&crate::run::serve_dir())?;
+    base::write_file(&stamp, &h)
+}
+
+/// 기기에 앱이 깔려 있는지 (`android_app_installed`).
+pub fn android_app_installed(serial: &str, package: &str) -> Result<bool> {
+    Ok(adb(serial, &["shell", "pm", "path", package], false, None)?
+        .stdout
+        .starts_with("package:"))
+}
+
+/// 기기에 남은 실행기를 끝내요 (`android_runner_kill`). 기기 안 실행기가 살아 있으면 새 am instrument가 부딪쳐요.
+pub fn android_runner_kill(serial: &str) {
+    let _ = adb(
+        serial,
+        &["shell", "am", "force-stop", "com.qakit.runner"],
+        false,
+        None,
+    );
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < deadline {
+        match adb(serial, &["shell", "pidof", "com.qakit.runner"], false, None) {
+            Ok(r) if !py::strip(&r.stdout).is_empty() => {
+                std::thread::sleep(Duration::from_millis(200))
+            }
+            _ => break,
+        }
+    }
+}
+
+/// 안드로이드 상주 실행기를 띄우고 `/ping`이 될 때까지 기다려요 (`android_serve_start`). iOS와 같은 상태 파일을 써요.
+pub fn android_serve_start(ws: &Workspace, serial: &str, idle: i64, launch: bool) -> Result<Json> {
+    use crate::run::{self, ServeError};
+    let dir = run::serve_dir();
+    base::mkdirs(&dir)?;
+    if ws.package.is_empty() {
+        return Err(Fail::new("qakit.yml에 app.packageName이 없습니다."));
+    }
+    if !android_app_installed(serial, &ws.package)? {
+        return Err(Fail::new(format!(
+            "기기({serial})에 {}가 설치되어 있지 않습니다.",
+            ws.package
+        ))
+        .hint("qakit build-app"));
+    }
+    ensure_android_runner_installed(serial)?;
+    android_runner_kill(serial);
+    if !ws.orientation.is_empty() {
+        android_set_orientation(serial, Some(&ws.orientation))?;
+    }
+    android_soft_keyboard(serial, ws.keyboard == "show")?;
+    let token = run::new_token();
+    let forward = |device_port: u16| -> Result<i64> {
+        let r = adb(
+            serial,
+            &["forward", "tcp:0", &format!("tcp:{device_port}")],
+            true,
+            None,
+        )?;
+        py::strip(&r.stdout)
+            .parse()
+            .map_err(|_| Fail::new(format!("adb forward 결과를 읽지 못했습니다: {}", r.stdout)))
+    };
+    let port = forward(ANDROID_RUNNER_DEVICE_PORT)?;
+    let frame_port = forward(ANDROID_FRAME_DEVICE_PORT)?;
+    let log = dir.join(format!("{serial}.log"));
+    let tool = require_tool("adb")?;
+    let (idle_s, rp, fp, fs) = (
+        idle.to_string(),
+        ANDROID_RUNNER_DEVICE_PORT.to_string(),
+        ANDROID_FRAME_DEVICE_PORT.to_string(),
+        live_frame_size("android").to_string(),
+    );
+    let cmd = [
+        tool.as_str(),
+        "-s",
+        serial,
+        "shell",
+        "am",
+        "instrument",
+        "-w",
+        "-e",
+        "port",
+        &rp,
+        "-e",
+        "token",
+        &token,
+        "-e",
+        "package",
+        &ws.package,
+        "-e",
+        "idle",
+        &idle_s,
+        "-e",
+        "launch",
+        if launch { "1" } else { "0" },
+        "-e",
+        "framePort",
+        &fp,
+        "-e",
+        "frameSize",
+        &fs,
+        "-e",
+        "class",
+        "com.qakit.runner.ServeTest",
+        ANDROID_RUNNER_TEST,
+    ];
+    base::info("상주 실행기 시작 중 (안드로이드)…");
+    let started_at = Instant::now();
+    let mut child = run::spawn_session(&cmd, None, &log)?;
+    let probe = Json::from_pairs([("port", Json::int(port)), ("token", Json::str(&token))]);
+    let deadline = Instant::now() + Duration::from_secs(120);
+    loop {
+        if Instant::now() >= deadline {
+            run::killpg(child.id());
+            return Err(Fail::new("상주 실행기가 120초 안에 준비되지 않았습니다.")
+                .hint(format!("로그: {}", log.display())));
+        }
+        match run::serve_request(&probe, "/ping", None, 5.0) {
+            Ok(res) if res.get_truthy("ok") => break,
+            Ok(_) | Err(ServeError::Timeout) | Err(ServeError::Connection(_)) => {}
+        }
+        if let Ok(Some(_)) = child.try_wait() {
+            let kept = dir.join(format!("{serial}.failed.log"));
+            let _ = std::fs::copy(&log, &kept);
+            let text = py::read_text_lossy(&log).unwrap_or_default();
+            let lines = py::splitlines(py::strip(&text));
+            let tail = lines[lines.len().saturating_sub(12)..].join("\n   ");
+            return Err(Fail::new(
+                "상주 실행기가 시작되지 않았습니다. 다시 실행하면 새로 띄웁니다.",
+            )
+            .hint(format!("{tail}\n   전체 로그: {}", kept.display())));
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let secrets = Json::Dict(
+        ws.secrets()
+            .into_iter()
+            .map(|(k, v)| (k, Json::Str(v)))
+            .collect(),
+    );
+    let _ = run::serve_request(
+        &probe,
+        "/config",
+        Some(&Json::from_pairs([("secrets", secrets)])),
+        10.0,
+    );
+    let st = Json::from_pairs([
+        ("udid", Json::str(serial)),
+        ("platform", Json::str("android")),
+        ("pid", Json::int(child.id() as i64)),
+        ("port", Json::int(port)),
+        ("framePort", Json::int(frame_port)),
+        ("token", Json::str(&token)),
+        ("workspace", Json::str(ws.root.display().to_string())),
+        ("bundleId", Json::str(&ws.package)),
+        ("runnerHash", Json::str(android_runner_hash())),
+        ("attachOnly", Json::Bool(!launch)),
+        ("started", Json::str(base::iso_now())),
+        ("log", Json::str(log.display().to_string())),
+    ]);
+    base::write_file(&run::serve_state_file(serial), st.dumps(Some(2)))?;
+    std::mem::forget(child);
+    base::ok(&format!(
+        "상주 실행기 준비됨 (포트 {port}, {:.0}초)",
+        started_at.elapsed().as_secs_f64()
+    ));
+    Ok(st)
+}
+
+/// 실행기 응답의 XML(화면 구조, dump: 단계 파일)을 덤프 텍스트로 바꿔요 (`android_convert_response`). iOS 응답은 그대로예요.
+pub fn android_convert_response(mut res: Json) -> Json {
+    if !res.is_dict() || res.get("density").is_none() {
+        return res;
+    }
+    let screen = match (res.get("screenW"), res.get("screenH")) {
+        (Some(w), Some(h)) if w.truthy() && h.truthy() => Some((
+            w.as_f64().unwrap_or(0.0) as i64,
+            h.as_f64().unwrap_or(0.0) as i64,
+        )),
+        _ => None,
+    };
+    let package = res.get_str("package").map(String::from);
+    let density = res.get("density").and_then(Json::as_f64);
+    if let Some(xml) = res.get("xml").filter(|x| x.truthy()).map(Json::py_str) {
+        res.remove("xml");
+        if let Ok(dump) = android_format_dump(&xml, package.as_deref(), density, None, None, screen)
+        {
+            res.set("dump", Json::Str(dump));
+        }
+    }
+    if let Some(Json::Dict(files)) = res.get("files").cloned() {
+        let mut out = Vec::new();
+        for (k, v) in files {
+            let v = match v.as_str().and_then(|s| s.strip_prefix("@xml ")) {
+                Some(xml) => {
+                    android_format_dump(xml, package.as_deref(), density, None, None, screen)
+                        .map(Json::Str)
+                        .unwrap_or(v)
+                }
+                None => v,
+            };
+            out.push((k, v));
+        }
+        res.set("files", Json::Dict(out));
+    }
+    res
+}
+
+/// 저장된 화면 덤프에서 본 ID (`android_seen_ids`, coverage용).
+pub fn android_seen_ids(ws: &Workspace) -> std::collections::BTreeSet<String> {
+    let mut ids = std::collections::BTreeSet::new();
+    let mut files = vec![ws.results_dir.join("ui-dump.txt")];
+    files.extend(base::glob_sorted(&ws.results_dir.join("dumps"), ".txt"));
+    for f in files {
+        if let Ok(text) = py::read_text(&f) {
+            for e in crate::ui_data::parse_dump(&text).elements {
+                if let Some(id) = e.id.filter(|i| !i.is_empty()) {
+                    ids.insert(id);
+                }
+            }
+        }
+    }
+    ids
+}
+
+// ─────────────────────────────── 앱 빌드 · 설치 (qakit build-app) ───────────────────────────────
+
+/// `:app:assembleDebug` 꼴 (`android_gradle_task`).
+pub fn android_gradle_task(ws: &Workspace) -> String {
+    let module = ws.module.trim_matches(':');
+    let mut chars = ws.variant.chars();
+    let first: String = chars
+        .next()
+        .map(|c| c.to_uppercase().collect())
+        .unwrap_or_default();
+    format!(":{module}:assemble{first}{}", chars.as_str())
+}
+
+/// 빌드 결과에서 variant의 APK와 applicationId (`android_find_apk`).
+pub fn android_find_apk(ws: &Workspace) -> (Option<PathBuf>, Option<String>) {
+    let Some(mut out) = ws.app_dir() else {
+        return (None, None);
+    };
+    for part in ws.module.trim_matches(':').split(':') {
+        out.push(part);
+    }
+    let out = out.join("build").join("outputs").join("apk");
+    let mut best: Option<(PathBuf, Option<String>, f64)> = None;
+    for meta in base::rglob(&out) {
+        if meta.file_name().is_none_or(|n| n != "output-metadata.json") {
+            continue;
+        }
+        let Some(data) = std::fs::read_to_string(&meta)
+            .ok()
+            .and_then(|t| Json::loads(&t))
+        else {
+            continue;
+        };
+        if data.get_str("variantName") != Some(ws.variant.as_str()) {
+            continue;
+        }
+        for el in data
+            .get("elements")
+            .and_then(Json::as_list)
+            .into_iter()
+            .flatten()
+        {
+            let apk = meta
+                .parent()
+                .unwrap()
+                .join(el.get_str("outputFile").unwrap_or_default());
+            let Ok(m) = std::fs::metadata(&apk) else {
+                continue;
+            };
+            let mt = crate::results::st_mtime(&m);
+            if best.as_ref().is_none_or(|b| mt > b.2) {
+                best = Some((apk, data.get_str("applicationId").map(String::from), mt));
+            }
+        }
+    }
+    match best {
+        Some((a, id, _)) => (Some(a), id),
+        None => (None, None),
+    }
+}
+
+/// Gradle로 앱을 빌드하고 에뮬레이터에 설치한 뒤 권한을 미리 허용해요 (`android_build_app`).
+pub fn android_build_app(ws: &mut Workspace) -> Result<()> {
+    let _ = std::fs::create_dir(&ws.results_dir);
+    let gradle_root = ws.app_dir();
+    let gradlew = gradle_root.as_ref().map(|r| r.join("gradlew"));
+    if gradlew.as_ref().is_none_or(|g| !g.exists()) {
+        return Err(Fail::new(format!(
+            "Gradle 프로젝트가 아닙니다 (gradlew 없음): {}",
+            gradle_root
+                .as_ref()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| "None".into())
+        ))
+        .hint("qakit.yml app.project에 settings.gradle(.kts)가 있는 폴더"));
+    }
+    let gradle_root = gradle_root.unwrap();
+    if android_java_home(None)?.is_none() {
+        return Err(Fail::new("JDK가 없습니다.").hint("qakit android setup"));
+    }
+    let serial = crate::device::ensure_booted(ws)?;
+    let task = android_gradle_task(ws);
+    base::info(&format!(
+        "앱 빌드 중: {task} — 처음엔 라이브러리를 받느라 몇 분 걸립니다"
+    ));
+    let log_path = ws.results_dir.join("build-app.log");
+    let mut state = crate::results::app_state(ws);
+    let mut status_args = vec!["status".to_string(), "--porcelain".into(), "--".into()];
+    status_args.extend(crate::results::app_pathspec(ws));
+    let before = crate::results::git(&gradle_root, &status_args);
+    let started = Instant::now();
+    let env = android_env(None)?;
+    let log = std::fs::File::create(&log_path).map_err(|e| Fail::new(e.to_string()))?;
+    let code = {
+        let mut command = std::process::Command::new("./gradlew");
+        command
+            .args(["--console=plain", &task])
+            .current_dir(&gradle_root)
+            .env_clear()
+            .envs(env.iter().map(|(k, v)| (k, v)))
+            .stdout(log.try_clone().map_err(|e| Fail::new(e.to_string()))?)
+            .stderr(log);
+        let mut child = command.spawn().map_err(|e| Fail::new(e.to_string()))?;
+        let _track = base::children::track(child.id());
+        let status = child.wait().map_err(|e| Fail::new(e.to_string()))?;
+        status.code().unwrap_or(1)
+    };
+    let text = py::read_text_lossy(&log_path).unwrap_or_default();
+    let after = crate::results::git(&gradle_root, &status_args);
+    if before.is_some() && after != before {
+        base::warn(&format!(
+            "빌드 중 앱 레포 파일이 바뀌었습니다: {}",
+            crate::setup::changed_files(&before, &after).join(", ")
+        ));
+    }
+    if code != 0 {
+        let lines = py::splitlines(&text);
+        let errors: Vec<&str> = lines
+            .iter()
+            .copied()
+            .filter(|l| l.starts_with("e: ") || l.contains("error:"))
+            .collect();
+        let why: Vec<&str> = match lines.iter().position(|l| l.contains("What went wrong")) {
+            Some(i) => lines[i + 1..(i + 4).min(lines.len())].to_vec(),
+            None => Vec::new(),
+        };
+        let picked = crate::build::unique(errors.iter().take(12).chain(why.iter()));
+        let hint = if picked.is_empty() {
+            format!("로그: {}", log_path.display())
+        } else {
+            picked.join("\n   ")
+        };
+        return Err(Fail::new("앱 빌드 실패").hint(hint));
+    }
+    base::ok(&format!(
+        "빌드 완료 ({:.0}초)",
+        started.elapsed().as_secs_f64()
+    ));
+    let (apk, app_id) = android_find_apk(ws);
+    let Some(apk) = apk else {
+        return Err(Fail::new(format!(
+            "빌드 결과에서 {} APK를 찾지 못했습니다.",
+            ws.variant
+        ))
+        .hint("qakit.yml app.module·app.variant 확인"));
+    };
+    if let Some(app_id) = app_id.filter(|a| !a.is_empty()) {
+        if !ws.package.is_empty() && app_id != ws.package {
+            return Err(Fail::new(format!(
+                "빌드한 앱({app_id})이 qakit.yml packageName({})과 다릅니다.",
+                ws.package
+            ))
+            .hint("debug 빌드는 applicationIdSuffix(.debug 등)가 붙을 수 있습니다 — app.packageName을 맞추세요"));
+        }
+    }
+    crate::run::serve_stop(&serial, None, true, false);
+    let name = apk.file_name().unwrap().to_string_lossy().into_owned();
+    let size = std::fs::metadata(&apk).map(|m| m.len()).unwrap_or(0) >> 20;
+    base::info(&format!("설치 중: {name} ({size}MB) → {serial}"));
+    let r = adb(
+        &serial,
+        &["install", "-r", "-t", &apk.display().to_string()],
+        false,
+        Some(Duration::from_secs(900)),
+    )?;
+    if !r.stdout.contains("Success") {
+        let msg = py::strip(&format!("{}{}", r.stdout, r.stderr)).to_string();
+        let hint = msg.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE").then(|| {
+            format!(
+                "다른 키로 서명된 같은 앱이 있습니다 → adb -s {serial} uninstall {} 뒤 다시 (앱 데이터가 지워짐)",
+                ws.package
+            )
+        });
+        return Err(Fail::new("설치 실패").hint(format!(
+            "{}{}",
+            tail_chars(&msg, 400),
+            hint.map(|h| format!("\n   → {h}")).unwrap_or_default()
+        )));
+    }
+    base::ok(&format!("설치: {name} → {serial}"));
+    android_grant_permissions(ws, &serial)?;
+    state.set("installedOn", Json::str(&serial));
+    state.set("apk", Json::str(apk.display().to_string()));
+    crate::results::save_state(ws, &ws.state_name, &state)
+}
+
+/// run 하나의 로그(보고서와 매핑 파일).
+pub struct RunLogs {
+    pub rep: LogReport,
+    pub mapping: Option<PathBuf>,
+}
+
+/// run 하나의 로그를 결과 폴더에 (`logcat.txt`, `crash.txt`) 남기고 보고서를 돌려줘요 (`android_collect_run_logs`).
+pub fn android_collect_run_logs(
+    ws: &Workspace,
+    serial: &str,
+    since: Option<&str>,
+    rd: &Path,
+    mask: &dyn Fn(&str) -> String,
+) -> Option<RunLogs> {
+    let since = since.filter(|s| !s.is_empty())?;
+    let (app, crash, system) = android_logcat(serial, &ws.package, Some(since), None).ok()?;
+    let rep = android_log_report(&app, &crash, &system, &ws.package);
+    let mapping = if ws.variant != "debug" {
+        android_mapping_file(ws)
+    } else {
+        None
+    };
+    let text: Vec<String> = app.iter().map(|l| log_redact(l)).collect();
+    let _ = std::fs::write(
+        rd.join("logcat.txt"),
+        format!("{}\n", mask(&text.join("\n"))),
+    );
+    if !rep.crashes.is_empty() || !rep.anrs.is_empty() {
+        let mut blocks: Vec<Vec<String>> = rep
+            .crashes
+            .iter()
+            .map(|c| android_retrace(mapping.as_deref(), c))
+            .collect();
+        blocks.extend(rep.anrs.iter().cloned());
+        let joined: Vec<String> = blocks.iter().map(|b| b.join("\n")).collect();
+        let _ = std::fs::write(
+            rd.join("crash.txt"),
+            format!("{}\n", mask(&joined.join("\n\n"))),
+        );
+    }
+    Some(RunLogs { rep, mapping })
+}
+
+/// AI 직접 터치용 (`AndroidTouch`): `send("tap|press|swipe …")`. 좌표는 0~1이에요.
+pub struct AndroidTouch {
+    pub serial: String,
+}
+
+impl AndroidTouch {
+    pub fn send(&self, cmd: &str) -> Result<(bool, String)> {
+        let p: Vec<&str> = py::split_whitespace(cmd);
+        let nums = |r: std::ops::Range<usize>| -> Option<Vec<f64>> {
+            r.map(|i| p.get(i).and_then(|v| py::parse_float(v)))
+                .collect()
+        };
+        match p.first().copied() {
+            Some("tap") => {
+                if let Some(v) = nums(1..3) {
+                    return android_touch(&self.serial, "tap", &v, 0.06);
+                }
+            }
+            Some("press") => {
+                if let Some(v) = nums(1..4) {
+                    return android_touch(&self.serial, "press", &v[..2], v[2]);
+                }
+            }
+            Some("swipe") => {
+                if let Some(v) = nums(1..6) {
+                    return android_touch(&self.serial, "swipe", &v[..4], v[4]);
+                }
+            }
+            _ => {}
+        }
+        Ok((false, format!("모르는 터치 명령: {cmd}")))
+    }
+}
+
+/// 작은 JPEG 한 장 (`android_shot_jpeg`): screencap PNG를 sips로 줄여 JPEG로. 실패하면 `None`이에요.
+pub fn android_shot_jpeg(serial: &str, width: u32) -> Option<Vec<u8>> {
+    let tool = require_tool("adb").ok()?;
+    let out = std::process::Command::new(&tool)
+        .args(["-s", serial, "exec-out", "screencap", "-p"])
+        .stderr(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    if !out.status.success() || !out.stdout.starts_with(b"\x89PNG") {
+        return None;
+    }
+    let src = base::mkstemp(".png").ok()?;
+    let dst = src.with_extension("jpg");
+    let result = (|| {
+        std::fs::write(&src, &out.stdout).ok()?;
+        let good = std::process::Command::new("sips")
+            .args([
+                "-s",
+                "format",
+                "jpeg",
+                "-s",
+                "formatOptions",
+                "70",
+                "--resampleWidth",
+            ])
+            .arg(width.to_string())
+            .arg(&src)
+            .arg("--out")
+            .arg(&dst)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .ok()?
+            .success();
+        if good {
+            std::fs::read(&dst).ok()
+        } else {
+            None
+        }
+    })();
+    let _ = std::fs::remove_file(&src);
+    let _ = std::fs::remove_file(&dst);
+    result
+}

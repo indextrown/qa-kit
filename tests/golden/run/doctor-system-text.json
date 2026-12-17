@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "stdout": "[필수]\n✅ Xcode: Xcode 26.0\n✅ iOS 시뮬레이터: 1개\n✅ xcodegen: <KIT>/tests/fake-bin/device/xcodegen\n✅ git: <KIT>/tests/fake-bin/git\n\n[AI]\n➖ Claude Code (AI QA): 없음\n   → npm install -g @anthropic-ai/claude-code\n➖ Codex (AI QA): 없음\n   → npm install -g @openai/codex\n\n[안드로이드]\n✅ JDK 17 이상: <TMP>/jdk\n✅ Android SDK (adb): <TMP>/sdk/platform-tools/adb\n\n✅ 필수 도구 모두 있음 (AI·안드로이드는 쓸 때만)\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcodebuild",
+      "-version"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}

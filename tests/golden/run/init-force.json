@@ -1,0 +1,38 @@
+{
+  "code": 0,
+  "stdout": "프로젝트 분석 중: <TMP>/work/apps/Sample/Sample.xcodeproj\n  scheme: Sample-Dev (후보: SampleKit, Sample, Sample-Dev)\n  configuration: Staging\n  bundleId: com.example.sample.dev\n✅ 작업공간 생성: <TMP>/work/out/ws\n다음 할 일:\n  1. <TMP>/work/out/ws/qakit.yml 확인 (permissions, language)\n  2. secrets.example.txt를 참고해 secrets.txt 작성 (로그인이 필요한 앱이면)\n  3. cd <TMP>/work/out/ws && qakit doctor && qakit build-app && qakit dump-ui\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcodebuild",
+      "-list",
+      "-json",
+      "-project",
+      "<TMP>/work/apps/Sample/Sample.xcodeproj"
+    ],
+    [
+      "xcodebuild",
+      "-showBuildSettings",
+      "-json",
+      "-project",
+      "<TMP>/work/apps/Sample/Sample.xcodeproj",
+      "-scheme",
+      "Sample-Dev",
+      "-configuration",
+      "Staging",
+      "-sdk",
+      "iphonesimulator"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ],
+  "files": {
+    "work/out/ws/Runner/UITests/Flows/SmokeTests.swift": "// 사용자가 고친 테스트\n"
+  }
+}

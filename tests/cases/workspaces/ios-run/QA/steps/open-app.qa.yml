@@ -1,0 +1,4 @@
+# 앱을 새로 켠다
+steps:
+  - launch: fresh
+  - wait: LoginViewController.loginButton

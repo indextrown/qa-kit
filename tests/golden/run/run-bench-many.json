@@ -1,0 +1,6 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "❌ --bench는 시나리오 하나만 측정합니다.\n   → 예) qakit run home-01 --bench 1m\n",
+  "calls": []
+}

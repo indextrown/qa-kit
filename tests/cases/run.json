@@ -1,0 +1,5291 @@
+{
+ "cases": [
+  {
+   "name": "summarize-missing",
+   "kind": "cli",
+   "args": [
+    "summarize"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "summarize-pass",
+   "kind": "cli",
+   "args": [
+    "summarize",
+    "results/r1/result.xcresult"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/results/r1/result.xcresult/fake.json": "{\"tests\": {\"testNodes\": [{\"nodeType\": \"Test Plan\", \"children\": [{\"nodeType\": \"Unit test bundle\", \"name\": \"ScenarioTests\", \"children\": [{\"nodeType\": \"Test Case\", \"name\": \"test_run()\", \"nodeIdentifier\": \"ScenarioTests/test_run()\", \"result\": \"Passed\", \"durationInSeconds\": 3.21}]}]}]}}"
+   }
+  },
+  {
+   "name": "summarize-rundir",
+   "kind": "cli",
+   "args": [
+    "summarize",
+    "results/r1"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/results/r1/result.xcresult/fake.json": "{\"tests\": {\"testNodes\": [{\"nodeType\": \"Test Plan\", \"children\": [{\"nodeType\": \"Unit test bundle\", \"name\": \"ScenarioTests\", \"children\": [{\"nodeType\": \"Test Case\", \"name\": \"test_run()\", \"nodeIdentifier\": \"ScenarioTests/test_run()\", \"result\": \"Failed\", \"durationInSeconds\": 3.21, \"children\": [{\"nodeType\": \"Failure Message\", \"name\": \"\\ub098\\ud0c0\\ub098\\uc9c0 \\uc54a\\uc74c: HomeViewController.titleLable (5\\ucd08)\"}]}]}]}]}, \"activities\": {\"ScenarioTests/test_run()\": {\"testRuns\": [{\"activities\": [{\"title\": \"Start Test at 2026-12-17\", \"childActivities\": []}, {\"title\": \"[1] launch fresh\", \"childActivities\": [{\"title\": \"Find the Button\"}, {\"title\": \"\\uc571 \\uc2e4\\ud589\"}]}, {\"title\": \"[2] tap LoginViewController.loginButton\", \"childActivities\": [{\"title\": \"Synthesize event\"}, {\"title\": \"\\ub204\\ub984\", \"childActivities\": [{\"title\": \"\\uae4a\\uc774 3\", \"childActivities\": [{\"title\": \"\\uae4a\\uc774 4\"}]}]}]}, {\"title\": \"[3] wait HomeViewController.titleLable\"}]}]}}, \"attachments\": [{\"testIdentifier\": \"ScenarioTests/test_run()\", \"attachments\": [{\"suggestedHumanReadableName\": \"qakit-ui-tree_1.txt\", \"exportedFileName\": \"tree1.txt\", \"content\": \"Application, 0x1, pid: 1, label: 'Demo'\\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '\\ud648'\\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '\\uc124\\uc815', Selected\\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '\\ub85c\\uadf8\\uc544\\uc6c3 hunter2secret', Disabled\\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\\n\"}, {\"suggestedHumanReadableName\": \"qakit-screenshot_1.png\", \"exportedFileName\": \"shot1.png\", \"content\": \"png\"}]}]}"
+   }
+  },
+  {
+   "name": "summarize-fail-present",
+   "kind": "cli",
+   "args": [
+    "summarize",
+    "results/r1/result.xcresult"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/results/r1/result.xcresult/fake.json": "{\"tests\": {\"testNodes\": [{\"nodeType\": \"Test Plan\", \"children\": [{\"nodeType\": \"Unit test bundle\", \"name\": \"ScenarioTests\", \"children\": [{\"nodeType\": \"Test Case\", \"name\": \"test_run()\", \"nodeIdentifier\": \"ScenarioTests/test_run()\", \"result\": \"Failed\", \"durationInSeconds\": 3.21, \"children\": [{\"nodeType\": \"Failure Message\", \"name\": \"\\ucc3e\\uc9c0 \\ubabb\\ud568: HomeViewController.settingsButton\"}]}]}]}]}, \"activities\": {\"ScenarioTests/test_run()\": {\"testRuns\": [{\"activities\": [{\"title\": \"Start Test at 2026-12-17\", \"childActivities\": []}, {\"title\": \"[1] launch fresh\", \"childActivities\": [{\"title\": \"Find the Button\"}, {\"title\": \"\\uc571 \\uc2e4\\ud589\"}]}, {\"title\": \"[2] tap LoginViewController.loginButton\", \"childActivities\": [{\"title\": \"Synthesize event\"}, {\"title\": \"\\ub204\\ub984\", \"childActivities\": [{\"title\": \"\\uae4a\\uc774 3\", \"childActivities\": [{\"title\": \"\\uae4a\\uc774 4\"}]}]}]}, {\"title\": \"[3] wait HomeViewController.titleLable\"}]}]}}, \"attachments\": [{\"testIdentifier\": \"ScenarioTests/test_run()\", \"attachments\": [{\"suggestedHumanReadableName\": \"qakit-ui-tree_1.txt\", \"exportedFileName\": \"tree1.txt\", \"content\": \"Application, 0x1, pid: 1, label: 'Demo'\\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '\\ud648'\\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '\\uc124\\uc815', Selected\\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '\\ub85c\\uadf8\\uc544\\uc6c3 hunter2secret', Disabled\\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\\n\"}, {\"suggestedHumanReadableName\": \"qakit-screenshot_1.png\", \"exportedFileName\": \"shot1.png\", \"content\": \"png\"}]}]}"
+   }
+  },
+  {
+   "name": "summarize-fail-label",
+   "kind": "cli",
+   "args": [
+    "summarize",
+    "results/r1/result.xcresult"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/results/r1/result.xcresult/fake.json": "{\"tests\": {\"testNodes\": [{\"nodeType\": \"Test Plan\", \"children\": [{\"nodeType\": \"Unit test bundle\", \"name\": \"ScenarioTests\", \"children\": [{\"nodeType\": \"Test Case\", \"name\": \"test_run()\", \"nodeIdentifier\": \"ScenarioTests/test_run()\", \"result\": \"Failed\", \"durationInSeconds\": 3.21, \"children\": [{\"nodeType\": \"Failure Message\", \"name\": \"\\uae30\\ub300 \\uc870\\uac74 \\uc2e4\\ud328: {\\\"label\\\": \\\"\\uc124 \\uc815\\\", \\\"type\\\": \\\"button\\\"}\"}]}]}]}]}, \"activities\": {\"ScenarioTests/test_run()\": {\"testRuns\": [{\"activities\": [{\"title\": \"Start Test at 2026-12-17\", \"childActivities\": []}, {\"title\": \"[1] launch fresh\", \"childActivities\": [{\"title\": \"Find the Button\"}, {\"title\": \"\\uc571 \\uc2e4\\ud589\"}]}, {\"title\": \"[2] tap LoginViewController.loginButton\", \"childActivities\": [{\"title\": \"Synthesize event\"}, {\"title\": \"\\ub204\\ub984\", \"childActivities\": [{\"title\": \"\\uae4a\\uc774 3\", \"childActivities\": [{\"title\": \"\\uae4a\\uc774 4\"}]}]}]}, {\"title\": \"[3] wait HomeViewController.titleLable\"}]}]}}, \"attachments\": [{\"testIdentifier\": \"ScenarioTests/test_run()\", \"attachments\": [{\"suggestedHumanReadableName\": \"qakit-ui-tree_1.txt\", \"exportedFileName\": \"tree1.txt\", \"content\": \"Application, 0x1, pid: 1, label: 'Demo'\\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '\\ud648'\\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '\\uc124\\uc815', Selected\\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '\\ub85c\\uadf8\\uc544\\uc6c3 hunter2secret', Disabled\\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\\n\"}, {\"suggestedHumanReadableName\": \"qakit-screenshot_1.png\", \"exportedFileName\": \"shot1.png\", \"content\": \"png\"}]}]}"
+   }
+  },
+  {
+   "name": "summarize-fail-notree",
+   "kind": "cli",
+   "args": [
+    "summarize",
+    "results/r1/result.xcresult"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/results/r1/result.xcresult/fake.json": "{\"tests\": {\"testNodes\": [{\"nodeType\": \"Test Plan\", \"children\": [{\"nodeType\": \"Unit test bundle\", \"name\": \"ScenarioTests\", \"children\": [{\"nodeType\": \"Test Case\", \"name\": \"test_run()\", \"nodeIdentifier\": \"ScenarioTests/test_run()\", \"result\": \"Failed\", \"durationInSeconds\": 3.21, \"children\": [{\"nodeType\": \"Failure Message\", \"name\": \"\\ub098\\ud0c0\\ub098\\uc9c0 \\uc54a\\uc74c: HomeViewController.titleLable (5\\ucd08)\"}]}]}]}]}, \"activities\": {\"ScenarioTests/test_run()\": {\"testRuns\": [{\"activities\": [{\"title\": \"Start Test at 2026-12-17\", \"childActivities\": []}, {\"title\": \"[1] launch fresh\", \"childActivities\": [{\"title\": \"Find the Button\"}, {\"title\": \"\\uc571 \\uc2e4\\ud589\"}]}, {\"title\": \"[2] tap LoginViewController.loginButton\", \"childActivities\": [{\"title\": \"Synthesize event\"}, {\"title\": \"\\ub204\\ub984\", \"childActivities\": [{\"title\": \"\\uae4a\\uc774 3\", \"childActivities\": [{\"title\": \"\\uae4a\\uc774 4\"}]}]}]}, {\"title\": \"[3] wait HomeViewController.titleLable\"}]}]}}, \"attachments\": [{\"testIdentifier\": \"ScenarioTests/test_run()\", \"attachments\": [{\"suggestedHumanReadableName\": \"qakit-screenshot_1.png\", \"exportedFileName\": \"shot1.png\", \"content\": \"png\"}]}]}"
+   }
+  },
+  {
+   "name": "summarize-serve-dir",
+   "kind": "cli",
+   "args": [
+    "summarize",
+    "results/r2"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/results/r2/summary.txt": "── 결과: 통과 1 / 실패 0 / 전체 1 (상주 실행기, 2.0초)\n"
+   }
+  },
+  {
+   "name": "check-all",
+   "kind": "cli",
+   "args": [
+    "check"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "check-some",
+   "kind": "cli",
+   "args": [
+    "check",
+    "login",
+    "home-01"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/README.md"
+   ]
+  },
+  {
+   "name": "check-missing",
+   "kind": "cli",
+   "args": [
+    "check",
+    "nope"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "coverage",
+   "kind": "cli",
+   "args": [
+    "coverage"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "coverage-unused",
+   "kind": "cli",
+   "args": [
+    "coverage",
+    "--unused"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "coverage-json",
+   "kind": "cli",
+   "args": [
+    "coverage",
+    "--json"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "gen-ids-first",
+   "kind": "cli",
+   "args": [
+    "gen-ids"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/Runner/UITests/Generated/QAIDs.swift"
+   ]
+  },
+  {
+   "name": "gen-ids-diff",
+   "kind": "cli",
+   "args": [
+    "gen-ids"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/.qakit/ids.json": "{\"ids\": [\"HomeViewController.titleBar\", \"HomeViewController.titleLabel\", \"LoginViewController.emailField\"]}"
+   }
+  },
+  {
+   "name": "gen-ids-same",
+   "kind": "cli",
+   "args": [
+    "gen-ids"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/.qakit/ids.json": "{\"ids\": [\"HeaderView.closeButton\", \"HeaderView.titleLabel\", \"HomeViewController.settingsButton\", \"HomeViewController.shipTable\", \"HomeViewController.titleLabel\", \"LoginViewController.emailField\", \"LoginViewController.headerView\", \"LoginViewController.headerView.closeButton\", \"LoginViewController.headerView.titleLabel\", \"LoginViewController.loginButton\", \"LoginViewController.passwordField\"]}"
+   }
+  },
+  {
+   "name": "gen-ids-verify-none",
+   "kind": "cli",
+   "args": [
+    "gen-ids",
+    "--verify"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "gen-ids-verify",
+   "kind": "cli",
+   "args": [
+    "gen-ids",
+    "--verify"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/results/dumps/ui-dump-1.txt": "# qakit dump-ui\n# app: demo\nButton #LoginViewController.loginButton \"로그인\"\nTextField #LoginViewController.emailField\n"
+   }
+  },
+  {
+   "name": "readme",
+   "kind": "cli",
+   "args": [
+    "readme"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/README.md"
+   ]
+  },
+  {
+   "name": "swiftui-ids-off",
+   "kind": "cli",
+   "args": [
+    "swiftui-ids",
+    "--list"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "swiftui-ids-restore",
+   "kind": "cli",
+   "args": [
+    "swiftui-ids",
+    "--restore"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "worktree-update",
+   "kind": "cli",
+   "args": [
+    "worktree-update"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "doctor-ws",
+   "kind": "cli",
+   "args": [
+    "doctor"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "doctor-ws-noapp",
+   "kind": "cli",
+   "args": [
+    "doctor"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {}
+   },
+   "files": {
+    "work/ios-run/QA/secrets.example.txt": "USER=\n"
+   }
+  },
+  {
+   "name": "doctor-system-json",
+   "kind": "cli",
+   "args": [
+    "doctor",
+    "--system",
+    "--json"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "tools": {
+     "xcode-select": [
+      {
+       "args": "-p",
+       "out": "/Applications/Xcode.app/Contents/Developer\n"
+      }
+     ],
+     "adb": [
+      {
+       "args": "version",
+       "out": "Android Debug Bridge version 1.0.41\n"
+      }
+     ]
+    }
+   },
+   "android": true,
+   "sort_calls": true,
+   "drop_python_row": true
+  },
+  {
+   "name": "doctor-system-text",
+   "kind": "cli",
+   "args": [
+    "doctor",
+    "--system"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "tools": {
+     "xcode-select": [
+      {
+       "args": "-p",
+       "out": "/Applications/Xcode.app/Contents/Developer\n"
+      }
+     ],
+     "adb": [
+      {
+       "args": "version",
+       "out": "Android Debug Bridge version 1.0.41\n"
+      }
+     ]
+    }
+   },
+   "android": true,
+   "sort_calls": true,
+   "drop_python_row": true
+  },
+  {
+   "name": "doctor-system-nosim",
+   "kind": "cli",
+   "args": [
+    "doctor",
+    "--system",
+    "--json"
+   ],
+   "fake": {
+    "simctl": {},
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "tools": {
+     "xcode-select": [
+      {
+       "args": "-p",
+       "out": "/Applications/Xcode.app/Contents/Developer\n"
+      }
+     ],
+     "adb": [
+      {
+       "args": "version",
+       "out": "Android Debug Bridge version 1.0.41\n"
+      }
+     ]
+    }
+   },
+   "android": true,
+   "sort_calls": true,
+   "drop_python_row": true
+  },
+  {
+   "name": "build-app",
+   "kind": "cli",
+   "args": [
+    "build-app"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "app": {
+      "name": "Demo",
+      "bundle": "com.example.demo"
+     }
+    }
+   }
+  },
+  {
+   "name": "build-app-fail",
+   "kind": "cli",
+   "args": [
+    "build-app"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "build": [
+      {
+       "code": 65,
+       "out": "Ld /x/Demo normal\nld: warning: ignoring file, building for iOS Simulator-arm64 but attempting to link with file built for iOS Simulator-x86_64\nerror: found architecture 'x86_64', required architecture 'arm64'\nerror: found architecture 'x86_64', required architecture 'arm64'\n** BUILD FAILED **\n"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "build-app-resolved",
+   "kind": "cli",
+   "args": [
+    "build-app"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "app": {
+      "name": "Demo",
+      "bundle": "com.example.demo"
+     },
+     "build": [
+      {
+       "code": 74,
+       "out": "xcodebuild: error: Could not resolve package dependencies: Package.resolved is out of date\n"
+      },
+      {
+       "code": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "build-app-wrong-bundle",
+   "kind": "cli",
+   "args": [
+    "build-app"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "app": {
+      "name": "Other",
+      "bundle": "com.example.other"
+     }
+    }
+   }
+  },
+  {
+   "name": "build-app-intel",
+   "kind": "cli",
+   "args": [
+    "build-app"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "sysctl": "0",
+    "xcodebuild": {
+     "app": {
+      "name": "Demo",
+      "bundle": "com.example.demo"
+     }
+    }
+   }
+  },
+  {
+   "name": "test-pass",
+   "kind": "cli",
+   "args": [
+    "test"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/history.jsonl"
+   ]
+  },
+  {
+   "name": "test-filter",
+   "kind": "cli",
+   "args": [
+    "test",
+    "LoginTests/testLogin",
+    "Other"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "test-fail",
+   "kind": "cli",
+   "args": [
+    "test"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Case '-[ScenarioTests.ScenarioTests test_run]' started.\n/x/ScenarioTests.swift:10: error: -[ScenarioTests.ScenarioTests test_run] : 나타나지 않음\nTest Case '-[ScenarioTests.ScenarioTests test_run]' failed (6.000 seconds).\nExecuted 1 test, with 1 failure (0 unexpected) in 6.0 (6.1) seconds\n",
+       "code": 65,
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Failed",
+               "durationInSeconds": 3.21,
+               "children": [
+                {
+                 "nodeType": "Failure Message",
+                 "name": "나타나지 않음: HomeViewController.titleLable (5초)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "activities": {
+         "ScenarioTests/test_run()": {
+          "testRuns": [
+           {
+            "activities": [
+             {
+              "title": "Start Test at 2026-12-17",
+              "childActivities": []
+             },
+             {
+              "title": "[1] launch fresh",
+              "childActivities": [
+               {
+                "title": "Find the Button"
+               },
+               {
+                "title": "앱 실행"
+               }
+              ]
+             },
+             {
+              "title": "[2] tap LoginViewController.loginButton",
+              "childActivities": [
+               {
+                "title": "Synthesize event"
+               },
+               {
+                "title": "누름",
+                "childActivities": [
+                 {
+                  "title": "깊이 3",
+                  "childActivities": [
+                   {
+                    "title": "깊이 4"
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "title": "[3] wait HomeViewController.titleLable"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        "attachments": [
+         {
+          "testIdentifier": "ScenarioTests/test_run()",
+          "attachments": [
+           {
+            "suggestedHumanReadableName": "qakit-ui-tree_1.txt",
+            "exportedFileName": "tree1.txt",
+            "content": "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+           },
+           {
+            "suggestedHumanReadableName": "qakit-screenshot_1.png",
+            "exportedFileName": "shot1.png",
+            "content": "png"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "test-build-fail",
+   "kind": "cli",
+   "args": [
+    "test"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "build-for-testing": [
+      {
+       "code": 65,
+       "out": "/w/Runner/UITests/Flows/LoginTests.swift:7:9: error: cannot find 'QAID' in scope\n/w/Runner/UITests/Flows/LoginTests.swift:7:9: error: cannot find 'QAID' in scope\n"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "test-reset",
+   "kind": "cli",
+   "args": [
+    "test",
+    "--reset"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/.build/app/Build/Products/Debug-iphonesimulator/Demo.app/Info.plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>CFBundleExecutable</key>\n\t<string>Demo</string>\n\t<key>CFBundleIdentifier</key>\n\t<string>com.example.demo</string>\n</dict>\n</plist>\n"
+   }
+  },
+  {
+   "name": "test-not-installed",
+   "kind": "cli",
+   "args": [
+    "test"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {}
+   }
+  },
+  {
+   "name": "dump-ui",
+   "kind": "cli",
+   "args": [
+    "dump-ui",
+    "--settle",
+    "0.5"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       },
+       "files": {
+        "ui-dump.txt": "# qakit dump-ui\n# app: com.example.demo\n# screen: HomeViewController\n# interactive: 3, with ID: 2 (67%)\nStaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\nButton #HomeViewController.settingsButton \"설정\" @300,100 80x44\nButton \"로그아웃 hunter2secret\" @16,800 370x44\n"
+       }
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/results/ui-dump.txt"
+   ]
+  },
+  {
+   "name": "dump-ui-print",
+   "kind": "cli",
+   "args": [
+    "dump-ui",
+    "--print",
+    "--attach",
+    "--wait-id",
+    "HomeViewController.titleLabel"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       },
+       "files": {
+        "ui-dump.txt": "# qakit dump-ui\n# app: com.example.demo\n# screen: HomeViewController\n# interactive: 3, with ID: 2 (67%)\nStaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\nButton #HomeViewController.settingsButton \"설정\" @300,100 80x44\nButton \"로그아웃 hunter2secret\" @16,800 370x44\n"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "dump-ui-fail",
+   "kind": "cli",
+   "args": [
+    "dump-ui"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Case '-[ScenarioTests.ScenarioTests test_run]' started.\n/x/ScenarioTests.swift:10: error: -[ScenarioTests.ScenarioTests test_run] : 나타나지 않음\nTest Case '-[ScenarioTests.ScenarioTests test_run]' failed (6.000 seconds).\nExecuted 1 test, with 1 failure (0 unexpected) in 6.0 (6.1) seconds\n",
+       "code": 65,
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Failed",
+               "durationInSeconds": 3.21,
+               "children": [
+                {
+                 "nodeType": "Failure Message",
+                 "name": "나타나지 않음: HomeViewController.titleLable (5초)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "activities": {
+         "ScenarioTests/test_run()": {
+          "testRuns": [
+           {
+            "activities": [
+             {
+              "title": "Start Test at 2026-12-17",
+              "childActivities": []
+             },
+             {
+              "title": "[1] launch fresh",
+              "childActivities": [
+               {
+                "title": "Find the Button"
+               },
+               {
+                "title": "앱 실행"
+               }
+              ]
+             },
+             {
+              "title": "[2] tap LoginViewController.loginButton",
+              "childActivities": [
+               {
+                "title": "Synthesize event"
+               },
+               {
+                "title": "누름",
+                "childActivities": [
+                 {
+                  "title": "깊이 3",
+                  "childActivities": [
+                   {
+                    "title": "깊이 4"
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "title": "[3] wait HomeViewController.titleLable"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        "attachments": [
+         {
+          "testIdentifier": "ScenarioTests/test_run()",
+          "attachments": [
+           {
+            "suggestedHumanReadableName": "qakit-ui-tree_1.txt",
+            "exportedFileName": "tree1.txt",
+            "content": "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+           },
+           {
+            "suggestedHumanReadableName": "qakit-screenshot_1.png",
+            "exportedFileName": "shot1.png",
+            "content": "png"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "dump-ui-scenario-runner",
+   "kind": "cli",
+   "args": [
+    "dump-ui"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       },
+       "files": {
+        "ui-dump.txt": "# qakit dump-ui\n# app: com.example.demo\n# screen: HomeViewController\n# interactive: 3, with ID: 2 (67%)\nStaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\nButton #HomeViewController.settingsButton \"설정\" @300,100 80x44\nButton \"로그아웃 hunter2secret\" @16,800 370x44\n"
+       }
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/Runner/UITests/.keep": ""
+   },
+   "remove": [
+    "work/ios-run/QA/Runner/UITests"
+   ]
+  },
+  {
+   "name": "run-pass",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/history.jsonl",
+    "work/ios-run/QA/.qakit/scenarios/login.json"
+   ]
+  },
+  {
+   "name": "run-fail",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Case '-[ScenarioTests.ScenarioTests test_run]' started.\n/x/ScenarioTests.swift:10: error: -[ScenarioTests.ScenarioTests test_run] : 나타나지 않음\nTest Case '-[ScenarioTests.ScenarioTests test_run]' failed (6.000 seconds).\nExecuted 1 test, with 1 failure (0 unexpected) in 6.0 (6.1) seconds\n",
+       "code": 65,
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Failed",
+               "durationInSeconds": 3.21,
+               "children": [
+                {
+                 "nodeType": "Failure Message",
+                 "name": "나타나지 않음: HomeViewController.titleLable (5초)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "activities": {
+         "ScenarioTests/test_run()": {
+          "testRuns": [
+           {
+            "activities": [
+             {
+              "title": "Start Test at 2026-12-17",
+              "childActivities": []
+             },
+             {
+              "title": "[1] launch fresh",
+              "childActivities": [
+               {
+                "title": "Find the Button"
+               },
+               {
+                "title": "앱 실행"
+               }
+              ]
+             },
+             {
+              "title": "[2] tap LoginViewController.loginButton",
+              "childActivities": [
+               {
+                "title": "Synthesize event"
+               },
+               {
+                "title": "누름",
+                "childActivities": [
+                 {
+                  "title": "깊이 3",
+                  "childActivities": [
+                   {
+                    "title": "깊이 4"
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "title": "[3] wait HomeViewController.titleLable"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        "attachments": [
+         {
+          "testIdentifier": "ScenarioTests/test_run()",
+          "attachments": [
+           {
+            "suggestedHumanReadableName": "qakit-ui-tree_1.txt",
+            "exportedFileName": "tree1.txt",
+            "content": "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+           },
+           {
+            "suggestedHumanReadableName": "qakit-screenshot_1.png",
+            "exportedFileName": "shot1.png",
+            "content": "png"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-no-result",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "xcodebuild: error: Failed to install the app on the device.\n",
+       "code": 70
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-video-fail",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Case '-[ScenarioTests.ScenarioTests test_run]' started.\n/x/ScenarioTests.swift:10: error: -[ScenarioTests.ScenarioTests test_run] : 나타나지 않음\nTest Case '-[ScenarioTests.ScenarioTests test_run]' failed (6.000 seconds).\nExecuted 1 test, with 1 failure (0 unexpected) in 6.0 (6.1) seconds\n",
+       "code": 65,
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Failed",
+               "durationInSeconds": 3.21,
+               "children": [
+                {
+                 "nodeType": "Failure Message",
+                 "name": "나타나지 않음: HomeViewController.titleLable (5초)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "activities": {
+         "ScenarioTests/test_run()": {
+          "testRuns": [
+           {
+            "activities": [
+             {
+              "title": "Start Test at 2026-12-17",
+              "childActivities": []
+             },
+             {
+              "title": "[1] launch fresh",
+              "childActivities": [
+               {
+                "title": "Find the Button"
+               },
+               {
+                "title": "앱 실행"
+               }
+              ]
+             },
+             {
+              "title": "[2] tap LoginViewController.loginButton",
+              "childActivities": [
+               {
+                "title": "Synthesize event"
+               },
+               {
+                "title": "누름",
+                "childActivities": [
+                 {
+                  "title": "깊이 3",
+                  "childActivities": [
+                   {
+                    "title": "깊이 4"
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "title": "[3] wait HomeViewController.titleLable"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        "attachments": [
+         {
+          "testIdentifier": "ScenarioTests/test_run()",
+          "attachments": [
+           {
+            "suggestedHumanReadableName": "qakit-ui-tree_1.txt",
+            "exportedFileName": "tree1.txt",
+            "content": "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+           },
+           {
+            "suggestedHumanReadableName": "qakit-screenshot_1.png",
+            "exportedFileName": "shot1.png",
+            "content": "png"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "sort_calls": true
+  },
+  {
+   "name": "run-unknown-id",
+   "kind": "cli",
+   "args": [
+    "run",
+    "bad-id"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-unknown-id-nocheck",
+   "kind": "cli",
+   "args": [
+    "run",
+    "bad-id",
+    "--no-check",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-missing",
+   "kind": "cli",
+   "args": [
+    "run",
+    "nope"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-pattern-none",
+   "kind": "cli",
+   "args": [
+    "run",
+    "zzz-*"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-no-args",
+   "kind": "cli",
+   "args": [
+    "run"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-var-bad",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--var",
+    "novalue"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-var",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--var",
+    "ship=ULTRA FOREST",
+    "--var",
+    "n=1",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/.qakit/scenarios/login.json"
+   ]
+  },
+  {
+   "name": "run-reuse-warn",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--reuse-app",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-reset",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--reset",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/.build/app/Build/Products/Debug-iphonesimulator/Demo.app/Info.plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>CFBundleExecutable</key>\n\t<string>Demo</string>\n\t<key>CFBundleIdentifier</key>\n\t<string>com.example.demo</string>\n</dict>\n</plist>\n"
+   }
+  },
+  {
+   "name": "run-tag",
+   "kind": "cli",
+   "args": [
+    "run",
+    "--tag",
+    "smoke",
+    "--video",
+    "off",
+    "--junit",
+    "out/junit.xml"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      },
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/out/junit.xml"
+   ]
+  },
+  {
+   "name": "run-tag-exclude",
+   "kind": "cli",
+   "args": [
+    "run",
+    "home-*",
+    "--exclude-tag",
+    "smoke",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-tag-none",
+   "kind": "cli",
+   "args": [
+    "run",
+    "--tag",
+    "nothing"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-many-stop",
+   "kind": "cli",
+   "args": [
+    "run",
+    "home-01",
+    "home-02",
+    "login",
+    "--video",
+    "off",
+    "--junit",
+    "j.xml"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Case '-[ScenarioTests.ScenarioTests test_run]' started.\n/x/ScenarioTests.swift:10: error: -[ScenarioTests.ScenarioTests test_run] : 나타나지 않음\nTest Case '-[ScenarioTests.ScenarioTests test_run]' failed (6.000 seconds).\nExecuted 1 test, with 1 failure (0 unexpected) in 6.0 (6.1) seconds\n",
+       "code": 65,
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Failed",
+               "durationInSeconds": 3.21,
+               "children": [
+                {
+                 "nodeType": "Failure Message",
+                 "name": "나타나지 않음: HomeViewController.titleLable (5초)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "activities": {
+         "ScenarioTests/test_run()": {
+          "testRuns": [
+           {
+            "activities": [
+             {
+              "title": "Start Test at 2026-12-17",
+              "childActivities": []
+             },
+             {
+              "title": "[1] launch fresh",
+              "childActivities": [
+               {
+                "title": "Find the Button"
+               },
+               {
+                "title": "앱 실행"
+               }
+              ]
+             },
+             {
+              "title": "[2] tap LoginViewController.loginButton",
+              "childActivities": [
+               {
+                "title": "Synthesize event"
+               },
+               {
+                "title": "누름",
+                "childActivities": [
+                 {
+                  "title": "깊이 3",
+                  "childActivities": [
+                   {
+                    "title": "깊이 4"
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "title": "[3] wait HomeViewController.titleLable"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        "attachments": [
+         {
+          "testIdentifier": "ScenarioTests/test_run()",
+          "attachments": [
+           {
+            "suggestedHumanReadableName": "qakit-ui-tree_1.txt",
+            "exportedFileName": "tree1.txt",
+            "content": "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+           },
+           {
+            "suggestedHumanReadableName": "qakit-screenshot_1.png",
+            "exportedFileName": "shot1.png",
+            "content": "png"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "out": "Test Case '-[ScenarioTests.ScenarioTests test_run]' started.\n/x/ScenarioTests.swift:10: error: -[ScenarioTests.ScenarioTests test_run] : 나타나지 않음\nTest Case '-[ScenarioTests.ScenarioTests test_run]' failed (6.000 seconds).\nExecuted 1 test, with 1 failure (0 unexpected) in 6.0 (6.1) seconds\n",
+       "code": 65,
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Failed",
+               "durationInSeconds": 3.21,
+               "children": [
+                {
+                 "nodeType": "Failure Message",
+                 "name": "나타나지 않음: HomeViewController.titleLable (5초)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "activities": {
+         "ScenarioTests/test_run()": {
+          "testRuns": [
+           {
+            "activities": [
+             {
+              "title": "Start Test at 2026-12-17",
+              "childActivities": []
+             },
+             {
+              "title": "[1] launch fresh",
+              "childActivities": [
+               {
+                "title": "Find the Button"
+               },
+               {
+                "title": "앱 실행"
+               }
+              ]
+             },
+             {
+              "title": "[2] tap LoginViewController.loginButton",
+              "childActivities": [
+               {
+                "title": "Synthesize event"
+               },
+               {
+                "title": "누름",
+                "childActivities": [
+                 {
+                  "title": "깊이 3",
+                  "childActivities": [
+                   {
+                    "title": "깊이 4"
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "title": "[3] wait HomeViewController.titleLable"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        "attachments": [
+         {
+          "testIdentifier": "ScenarioTests/test_run()",
+          "attachments": [
+           {
+            "suggestedHumanReadableName": "qakit-ui-tree_1.txt",
+            "exportedFileName": "tree1.txt",
+            "content": "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+           },
+           {
+            "suggestedHumanReadableName": "qakit-screenshot_1.png",
+            "exportedFileName": "shot1.png",
+            "content": "png"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/j.xml"
+   ]
+  },
+  {
+   "name": "run-many-keep-going",
+   "kind": "cli",
+   "args": [
+    "run",
+    "home-01",
+    "home-02",
+    "login",
+    "--video",
+    "off",
+    "--keep-going"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Case '-[ScenarioTests.ScenarioTests test_run]' started.\n/x/ScenarioTests.swift:10: error: -[ScenarioTests.ScenarioTests test_run] : 나타나지 않음\nTest Case '-[ScenarioTests.ScenarioTests test_run]' failed (6.000 seconds).\nExecuted 1 test, with 1 failure (0 unexpected) in 6.0 (6.1) seconds\n",
+       "code": 65,
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Failed",
+               "durationInSeconds": 3.21,
+               "children": [
+                {
+                 "nodeType": "Failure Message",
+                 "name": "나타나지 않음: HomeViewController.titleLable (5초)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "activities": {
+         "ScenarioTests/test_run()": {
+          "testRuns": [
+           {
+            "activities": [
+             {
+              "title": "Start Test at 2026-12-17",
+              "childActivities": []
+             },
+             {
+              "title": "[1] launch fresh",
+              "childActivities": [
+               {
+                "title": "Find the Button"
+               },
+               {
+                "title": "앱 실행"
+               }
+              ]
+             },
+             {
+              "title": "[2] tap LoginViewController.loginButton",
+              "childActivities": [
+               {
+                "title": "Synthesize event"
+               },
+               {
+                "title": "누름",
+                "childActivities": [
+                 {
+                  "title": "깊이 3",
+                  "childActivities": [
+                   {
+                    "title": "깊이 4"
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "title": "[3] wait HomeViewController.titleLable"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        "attachments": [
+         {
+          "testIdentifier": "ScenarioTests/test_run()",
+          "attachments": [
+           {
+            "suggestedHumanReadableName": "qakit-ui-tree_1.txt",
+            "exportedFileName": "tree1.txt",
+            "content": "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+           },
+           {
+            "suggestedHumanReadableName": "qakit-screenshot_1.png",
+            "exportedFileName": "shot1.png",
+            "content": "png"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "out": "Test Case '-[ScenarioTests.ScenarioTests test_run]' started.\n/x/ScenarioTests.swift:10: error: -[ScenarioTests.ScenarioTests test_run] : 나타나지 않음\nTest Case '-[ScenarioTests.ScenarioTests test_run]' failed (6.000 seconds).\nExecuted 1 test, with 1 failure (0 unexpected) in 6.0 (6.1) seconds\n",
+       "code": 65,
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Failed",
+               "durationInSeconds": 3.21,
+               "children": [
+                {
+                 "nodeType": "Failure Message",
+                 "name": "나타나지 않음: HomeViewController.titleLable (5초)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "activities": {
+         "ScenarioTests/test_run()": {
+          "testRuns": [
+           {
+            "activities": [
+             {
+              "title": "Start Test at 2026-12-17",
+              "childActivities": []
+             },
+             {
+              "title": "[1] launch fresh",
+              "childActivities": [
+               {
+                "title": "Find the Button"
+               },
+               {
+                "title": "앱 실행"
+               }
+              ]
+             },
+             {
+              "title": "[2] tap LoginViewController.loginButton",
+              "childActivities": [
+               {
+                "title": "Synthesize event"
+               },
+               {
+                "title": "누름",
+                "childActivities": [
+                 {
+                  "title": "깊이 3",
+                  "childActivities": [
+                   {
+                    "title": "깊이 4"
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "title": "[3] wait HomeViewController.titleLable"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        "attachments": [
+         {
+          "testIdentifier": "ScenarioTests/test_run()",
+          "attachments": [
+           {
+            "suggestedHumanReadableName": "qakit-ui-tree_1.txt",
+            "exportedFileName": "tree1.txt",
+            "content": "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+           },
+           {
+            "suggestedHumanReadableName": "qakit-screenshot_1.png",
+            "exportedFileName": "shot1.png",
+            "content": "png"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "out": "",
+       "code": 70
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-many-fail-fast",
+   "kind": "cli",
+   "args": [
+    "run",
+    "home-01",
+    "home-02",
+    "--video",
+    "off",
+    "--fail-fast"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Case '-[ScenarioTests.ScenarioTests test_run]' started.\n/x/ScenarioTests.swift:10: error: -[ScenarioTests.ScenarioTests test_run] : 나타나지 않음\nTest Case '-[ScenarioTests.ScenarioTests test_run]' failed (6.000 seconds).\nExecuted 1 test, with 1 failure (0 unexpected) in 6.0 (6.1) seconds\n",
+       "code": 65,
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Failed",
+               "durationInSeconds": 3.21,
+               "children": [
+                {
+                 "nodeType": "Failure Message",
+                 "name": "나타나지 않음: HomeViewController.titleLable (5초)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "activities": {
+         "ScenarioTests/test_run()": {
+          "testRuns": [
+           {
+            "activities": [
+             {
+              "title": "Start Test at 2026-12-17",
+              "childActivities": []
+             },
+             {
+              "title": "[1] launch fresh",
+              "childActivities": [
+               {
+                "title": "Find the Button"
+               },
+               {
+                "title": "앱 실행"
+               }
+              ]
+             },
+             {
+              "title": "[2] tap LoginViewController.loginButton",
+              "childActivities": [
+               {
+                "title": "Synthesize event"
+               },
+               {
+                "title": "누름",
+                "childActivities": [
+                 {
+                  "title": "깊이 3",
+                  "childActivities": [
+                   {
+                    "title": "깊이 4"
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "title": "[3] wait HomeViewController.titleLable"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        "attachments": [
+         {
+          "testIdentifier": "ScenarioTests/test_run()",
+          "attachments": [
+           {
+            "suggestedHumanReadableName": "qakit-ui-tree_1.txt",
+            "exportedFileName": "tree1.txt",
+            "content": "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+           },
+           {
+            "suggestedHumanReadableName": "qakit-screenshot_1.png",
+            "exportedFileName": "shot1.png",
+            "content": "png"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-bench-many",
+   "kind": "cli",
+   "args": [
+    "run",
+    "home-01",
+    "home-02",
+    "--bench",
+    "1m"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-bench-short",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--bench",
+    "3s"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-bench-unit",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--bench",
+    "30"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-serve-pass",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--serve",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/run": [
+      {
+       "ok": true,
+       "message": "",
+       "steps": [
+        "launch fresh",
+        "tap LoginViewController.loginButton"
+       ],
+       "notes": [
+        "비밀번호 hunter2secret 입력"
+       ],
+       "timings": [
+        {
+         "kind": "launch",
+         "name": "앱 실행",
+         "seconds": 1.5,
+         "depth": 0
+        },
+        {
+         "kind": "step",
+         "name": "tap LoginViewController.loginButton",
+         "seconds": 0.8,
+         "depth": 0,
+         "interrupts": 0.2
+        },
+        {
+         "kind": "step",
+         "name": "wait HomeViewController.titleLabel",
+         "seconds": 2.25,
+         "depth": 1
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/history.jsonl"
+   ]
+  },
+  {
+   "name": "run-serve-fail",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--serve",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/run": [
+      {
+       "ok": false,
+       "message": "나타나지 않음: HomeViewController.titleLable (5초)",
+       "steps": [
+        "launch fresh",
+        "wait HomeViewController.titleLable"
+       ],
+       "dump": "# qakit dump-ui\n# app: com.example.demo\n# screen: HomeViewController\n# interactive: 3, with ID: 2 (67%)\nStaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\nButton #HomeViewController.settingsButton \"설정\" @300,100 80x44\nButton \"로그아웃 hunter2secret\" @16,800 370x44\n",
+       "files": {
+        "dumps/home": "Button #x hunter2secret",
+        "../evil": "x"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-serve-env",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--serve",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/run": [
+      {
+       "ok": false,
+       "env": true,
+       "message": "앱이 응답하지 않음"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-serve-reset",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--serve",
+    "--reset",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/run": [
+      {
+       "ok": true,
+       "message": "",
+       "steps": [
+        "launch fresh",
+        "tap LoginViewController.loginButton"
+       ],
+       "notes": [
+        "비밀번호 hunter2secret 입력"
+       ],
+       "timings": [
+        {
+         "kind": "launch",
+         "name": "앱 실행",
+         "seconds": 1.5,
+         "depth": 0
+        },
+        {
+         "kind": "step",
+         "name": "tap LoginViewController.loginButton",
+         "seconds": 0.8,
+         "depth": 0,
+         "interrupts": 0.2
+        },
+        {
+         "kind": "step",
+         "name": "wait HomeViewController.titleLabel",
+         "seconds": 2.25,
+         "depth": 1
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/.build/app/Build/Products/Debug-iphonesimulator/Demo.app/Info.plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>CFBundleExecutable</key>\n\t<string>Demo</string>\n\t<key>CFBundleIdentifier</key>\n\t<string>com.example.demo</string>\n</dict>\n</plist>\n"
+   }
+  },
+  {
+   "name": "run-precheck",
+   "kind": "cli",
+   "args": [
+    "run",
+    "home-01",
+    "login",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/run": [
+      {
+       "ok": true
+      }
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      },
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  configuration: Debug\n  bundleId: com.example.demo\nsimulator: iPhone 17\nlanguage: ko\nlocale: ko_KR\npermissions: [location]\nsecrets: ./secrets.txt\nautoid: embedded\nswiftui: off\nsync: off\nworktree:\n  update: off\nprecheck: precheck\n"
+   }
+  },
+  {
+   "name": "run-precheck-fail",
+   "kind": "cli",
+   "args": [
+    "run",
+    "home-01",
+    "login",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/run": [
+      {
+       "ok": false,
+       "message": "나타나지 않음: LoginViewController.loginButton",
+       "dump": "# qakit dump-ui\n# app: com.example.demo\n# screen: HomeViewController\n# interactive: 3, with ID: 2 (67%)\nStaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\nButton #HomeViewController.settingsButton \"설정\" @300,100 80x44\nButton \"로그아웃 hunter2secret\" @16,800 370x44\n"
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  configuration: Debug\n  bundleId: com.example.demo\nsimulator: iPhone 17\nlanguage: ko\nlocale: ko_KR\npermissions: [location]\nsecrets: ./secrets.txt\nautoid: embedded\nswiftui: off\nsync: off\nworktree:\n  update: off\nprecheck: precheck\n"
+   }
+  },
+  {
+   "name": "run-precheck-skip",
+   "kind": "cli",
+   "args": [
+    "run",
+    "home-01",
+    "login",
+    "--video",
+    "off",
+    "--no-precheck"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      },
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  configuration: Debug\n  bundleId: com.example.demo\nsimulator: iPhone 17\nlanguage: ko\nlocale: ko_KR\npermissions: [location]\nsecrets: ./secrets.txt\nautoid: embedded\nswiftui: off\nsync: off\nworktree:\n  update: off\nprecheck: precheck\n"
+   }
+  },
+  {
+   "name": "sync-skip-build",
+   "kind": "cli",
+   "args": [
+    "sync",
+    "--skip-build"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "sync-full",
+   "kind": "cli",
+   "args": [
+    "sync"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "app": {
+      "name": "Demo",
+      "bundle": "com.example.demo"
+     }
+    }
+   }
+  },
+  {
+   "name": "sync-broken",
+   "kind": "cli",
+   "args": [
+    "sync",
+    "--skip-build"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "build-for-testing": [
+      {
+       "code": 65,
+       "out": "/w/Runner/UITests/Flows/LoginTests.swift:7:9: error: type 'QAID.Home' has no member 'titleBar'\n/w/Runner/UITests/Flows/LoginTests.swift:9:9: error: cannot find 'foo' in scope\n"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run-auto-sync",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "app": {
+      "name": "Demo",
+      "bundle": "com.example.demo"
+     },
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  configuration: Debug\n  bundleId: com.example.demo\nsimulator: iPhone 17\nlanguage: ko\nlocale: ko_KR\npermissions: [location]\nsecrets: ./secrets.txt\nautoid: embedded\nswiftui: off\nsync: auto\nworktree:\n  update: off\n"
+   }
+  },
+  {
+   "name": "run-sync-warn",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login",
+    "--video",
+    "off"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "test": [
+      {
+       "out": "Test Suite 'All tests' started\nTest Case '-[ScenarioTests.ScenarioTests test_run]' started.\n[qakit-note] 비밀번호 hunter2secret 입력\nTest Case '-[ScenarioTests.ScenarioTests test_run]' passed (3.210 seconds).\nExecuted 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n",
+       "results": {
+        "tests": {
+         "testNodes": [
+          {
+           "nodeType": "Test Plan",
+           "children": [
+            {
+             "nodeType": "Unit test bundle",
+             "name": "ScenarioTests",
+             "children": [
+              {
+               "nodeType": "Test Case",
+               "name": "test_run()",
+               "nodeIdentifier": "ScenarioTests/test_run()",
+               "result": "Passed",
+               "durationInSeconds": 3.21
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  configuration: Debug\n  bundleId: com.example.demo\nsimulator: iPhone 17\nlanguage: ko\nlocale: ko_KR\npermissions: [location]\nsecrets: ./secrets.txt\nautoid: embedded\nswiftui: off\nsync: warn\nworktree:\n  update: warn\n"
+   }
+  },
+  {
+   "name": "init",
+   "kind": "cli",
+   "args": [
+    "init",
+    "apps/Sample"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "list": {
+      "project": {
+       "name": "Sample",
+       "schemes": [
+        "SampleKit",
+        "Sample",
+        "Sample-Dev"
+       ],
+       "targets": [
+        "Sample"
+       ]
+      }
+     },
+     "settings": {
+      "Sample-Dev": "Designed for [iPad,iPhone]\n[\n {\n  \"target\": \"SampleKit\",\n  \"buildSettings\": {\n   \"WRAPPER_EXTENSION\": \"framework\",\n   \"PRODUCT_BUNDLE_IDENTIFIER\": \"com.x.kit\"\n  }\n },\n {\n  \"target\": \"Sample\",\n  \"buildSettings\": {\n   \"WRAPPER_EXTENSION\": \"app\",\n   \"PRODUCT_BUNDLE_IDENTIFIER\": \"com.example.sample.dev\"\n  }\n }\n]\n"
+     }
+    }
+   },
+   "files": {
+    "work/apps/Sample/Sample.xcodeproj/project.pbxproj": "// fake\n",
+    "work/apps/Sample/Sample.xcodeproj/xcshareddata/xcschemes/Sample-Dev.xcscheme": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Scheme><LaunchAction buildConfiguration = \"Staging\"></LaunchAction></Scheme>\n"
+   },
+   "read": [
+    "work/apps/qa-workspaces/sample/qakit.yml",
+    "work/apps/qa-workspaces/sample/README.md"
+   ]
+  },
+  {
+   "name": "init-in-project",
+   "kind": "cli",
+   "args": [
+    "init",
+    "apps/Sample",
+    "--in-project",
+    "--name",
+    "My App",
+    "--simulator",
+    "iPhone 16"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "list": {
+      "project": {
+       "name": "Sample",
+       "schemes": [
+        "SampleKit",
+        "Sample",
+        "Sample-Dev"
+       ],
+       "targets": [
+        "Sample"
+       ]
+      }
+     },
+     "settings": {
+      "Sample-Dev": "Designed for [iPad,iPhone]\n[\n {\n  \"target\": \"SampleKit\",\n  \"buildSettings\": {\n   \"WRAPPER_EXTENSION\": \"framework\",\n   \"PRODUCT_BUNDLE_IDENTIFIER\": \"com.x.kit\"\n  }\n },\n {\n  \"target\": \"Sample\",\n  \"buildSettings\": {\n   \"WRAPPER_EXTENSION\": \"app\",\n   \"PRODUCT_BUNDLE_IDENTIFIER\": \"com.example.sample.dev\"\n  }\n }\n]\n"
+     }
+    }
+   },
+   "files": {
+    "work/apps/Sample/Sample.xcodeproj/project.pbxproj": "// fake\n",
+    "work/apps/Sample/Sample.xcodeproj/xcshareddata/xcschemes/Sample-Dev.xcscheme": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Scheme><LaunchAction buildConfiguration = \"Staging\"></LaunchAction></Scheme>\n"
+   },
+   "read": [
+    "work/apps/Sample/QA/qakit.yml"
+   ]
+  },
+  {
+   "name": "init-scheme",
+   "kind": "cli",
+   "args": [
+    "init",
+    "apps/Sample/Sample.xcodeproj",
+    "--scheme",
+    "Sample",
+    "--dir",
+    "out/ws"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "list": {
+      "project": {
+       "name": "Sample",
+       "schemes": [
+        "SampleKit",
+        "Sample",
+        "Sample-Dev"
+       ],
+       "targets": [
+        "Sample"
+       ]
+      }
+     },
+     "settings": {}
+    }
+   },
+   "files": {
+    "work/apps/Sample/Sample.xcodeproj/project.pbxproj": "// fake\n",
+    "work/apps/Sample/Sample.xcodeproj/xcshareddata/xcschemes/Sample-Dev.xcscheme": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Scheme><LaunchAction buildConfiguration = \"Staging\"></LaunchAction></Scheme>\n"
+   },
+   "read": [
+    "work/out/ws/qakit.yml"
+   ]
+  },
+  {
+   "name": "init-exists",
+   "kind": "cli",
+   "args": [
+    "init",
+    "apps/Sample",
+    "--dir",
+    "out/ws"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "list": {
+      "project": {
+       "name": "Sample",
+       "schemes": [
+        "SampleKit",
+        "Sample",
+        "Sample-Dev"
+       ],
+       "targets": [
+        "Sample"
+       ]
+      }
+     },
+     "settings": {
+      "Sample-Dev": "Designed for [iPad,iPhone]\n[\n {\n  \"target\": \"SampleKit\",\n  \"buildSettings\": {\n   \"WRAPPER_EXTENSION\": \"framework\",\n   \"PRODUCT_BUNDLE_IDENTIFIER\": \"com.x.kit\"\n  }\n },\n {\n  \"target\": \"Sample\",\n  \"buildSettings\": {\n   \"WRAPPER_EXTENSION\": \"app\",\n   \"PRODUCT_BUNDLE_IDENTIFIER\": \"com.example.sample.dev\"\n  }\n }\n]\n"
+     }
+    }
+   },
+   "files": {
+    "work/apps/Sample/Sample.xcodeproj/project.pbxproj": "// fake\n",
+    "work/apps/Sample/Sample.xcodeproj/xcshareddata/xcschemes/Sample-Dev.xcscheme": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Scheme><LaunchAction buildConfiguration = \"Staging\"></LaunchAction></Scheme>\n",
+    "work/out/ws/qakit.yml": "name: old\n"
+   }
+  },
+  {
+   "name": "init-force",
+   "kind": "cli",
+   "args": [
+    "init",
+    "apps/Sample",
+    "--dir",
+    "out/ws",
+    "--force"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "list": {
+      "project": {
+       "name": "Sample",
+       "schemes": [
+        "SampleKit",
+        "Sample",
+        "Sample-Dev"
+       ],
+       "targets": [
+        "Sample"
+       ]
+      }
+     },
+     "settings": {
+      "Sample-Dev": "Designed for [iPad,iPhone]\n[\n {\n  \"target\": \"SampleKit\",\n  \"buildSettings\": {\n   \"WRAPPER_EXTENSION\": \"framework\",\n   \"PRODUCT_BUNDLE_IDENTIFIER\": \"com.x.kit\"\n  }\n },\n {\n  \"target\": \"Sample\",\n  \"buildSettings\": {\n   \"WRAPPER_EXTENSION\": \"app\",\n   \"PRODUCT_BUNDLE_IDENTIFIER\": \"com.example.sample.dev\"\n  }\n }\n]\n"
+     }
+    }
+   },
+   "files": {
+    "work/apps/Sample/Sample.xcodeproj/project.pbxproj": "// fake\n",
+    "work/apps/Sample/Sample.xcodeproj/xcshareddata/xcschemes/Sample-Dev.xcscheme": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Scheme><LaunchAction buildConfiguration = \"Staging\"></LaunchAction></Scheme>\n",
+    "work/out/ws/qakit.yml": "name: old\n",
+    "work/out/ws/Runner/UITests/Flows/SmokeTests.swift": "// 사용자가 고친 테스트\n"
+   },
+   "read": [
+    "work/out/ws/Runner/UITests/Flows/SmokeTests.swift"
+   ]
+  },
+  {
+   "name": "init-no-project",
+   "kind": "cli",
+   "args": [
+    "init",
+    "apps/None"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/apps/None/readme.txt": "x"
+   }
+  },
+  {
+   "name": "init-no-scheme",
+   "kind": "cli",
+   "args": [
+    "init",
+    "apps/Sample"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "list": {
+      "project": {
+       "schemes": []
+      }
+     }
+    }
+   },
+   "files": {
+    "work/apps/Sample/Sample.xcodeproj/project.pbxproj": "// fake\n",
+    "work/apps/Sample/Sample.xcodeproj/xcshareddata/xcschemes/Sample-Dev.xcscheme": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Scheme><LaunchAction buildConfiguration = \"Staging\"></LaunchAction></Scheme>\n"
+   }
+  },
+  {
+   "name": "init-no-app-scheme",
+   "kind": "cli",
+   "args": [
+    "init",
+    "apps/Sample",
+    "--dir",
+    "out/ws"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 15 Pro",
+       "state": "Shutdown",
+       "isAvailable": true
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "list": {
+      "project": {
+       "name": "Sample",
+       "schemes": [
+        "SampleKit",
+        "Sample",
+        "Sample-Dev"
+       ],
+       "targets": [
+        "Sample"
+       ]
+      }
+     },
+     "settings": {}
+    }
+   },
+   "files": {
+    "work/apps/Sample/Sample.xcodeproj/project.pbxproj": "// fake\n",
+    "work/apps/Sample/Sample.xcodeproj/xcshareddata/xcschemes/Sample-Dev.xcscheme": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Scheme><LaunchAction buildConfiguration = \"Staging\"></LaunchAction></Scheme>\n"
+   },
+   "read": [
+    "work/out/ws/qakit.yml"
+   ]
+  },
+  {
+   "name": "fn-simplify",
+   "kind": "call",
+   "args": [
+    "simplify_line",
+    "Test Case '-[UITests.LoginTests testLogin]' started.",
+    "Test Case '-[UITests.LoginTests testLogin]' passed (1.0 seconds).",
+    "x failed y"
+   ]
+  },
+  {
+   "name": "fn-compact-tree",
+   "kind": "call",
+   "args": [
+    "compact_tree",
+    "Application, 0x1, pid: 1, label: 'Demo'\n  Window (Main), 0x2, {{0.0, 0.0}, {402.0, 874.0}}\n    Other, 0x3, {{0.0, 0.0}, {402.0, 874.0}}\n      StaticText, 0x4, {{16.0, 100.5}, {200.0, 30.0}}, identifier: 'HomeViewController.titleLabel', label: '홈'\n      Button, 0x5, {{300.0, 100.0}, {80.0, 44.0}}, identifier: 'HomeViewController.settingsButton', label: '설정', Selected\n      Image, 0x6, {{0.0, 0.0}, {10.0, 10.0}}, identifier: 'logo'\n      Button, 0x7, {{16.0, 800.0}, {370.0, 44.0}}, label: '로그아웃 hunter2secret', Disabled\n      Table, 0x8, {{0.0, 200.0}, {402.0, 500.0}}, identifier: 'HomeViewController.shipTable'\n"
+   ]
+  },
+  {
+   "name": "fn-failed-targets",
+   "kind": "call",
+   "args": [
+    "failed_targets",
+    "나타나지 않음: HomeViewController.titleLable (5초)",
+    "찾지 못함: {\"all\": [{\"id\": \"A.b\"}, {\"contains\": {\"target\": \"C.d\"}}], \"any\": [\"E.f\"]}",
+    "기대 조건 실패: {\"label\": 3, \"type\": \"text\"}",
+    "기대 효과가 나타나지 않음 (3초): X.y, 화면",
+    "기대 조건 실패: {broken",
+    "다른 오류"
+   ]
+  },
+  {
+   "name": "fn-suggest",
+   "kind": "call",
+   "args": [
+    "suggest",
+    "나타나지 않음: HomeViewController.titleLable (5초)",
+    "# qakit dump-ui\n# app: com.example.demo\n# screen: HomeViewController\n# interactive: 3, with ID: 2 (67%)\nStaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\nButton #HomeViewController.settingsButton \"설정\" @300,100 80x44\nButton \"로그아웃 hunter2secret\" @16,800 370x44\n"
+   ]
+  },
+  {
+   "name": "fn-suggest-label",
+   "kind": "call",
+   "args": [
+    "suggest",
+    "찾지 못함: {\"label\": \"설 정\"}",
+    "# qakit dump-ui\n# app: com.example.demo\n# screen: HomeViewController\n# interactive: 3, with ID: 2 (67%)\nStaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\nButton #HomeViewController.settingsButton \"설정\" @300,100 80x44\nButton \"로그아웃 hunter2secret\" @16,800 370x44\n"
+   ]
+  },
+  {
+   "name": "fn-describe-change",
+   "kind": "call",
+   "args": [
+    "describe_change"
+   ]
+  },
+  {
+   "name": "fn-durations",
+   "kind": "call",
+   "args": [
+    "durations",
+    "30s",
+    "5분",
+    "1h30m",
+    "1시간30분",
+    "0.5m",
+    "30",
+    "",
+    "1x",
+    "2 m"
+   ]
+  },
+  {
+   "name": "fn-sample-windows",
+   "kind": "call",
+   "args": [
+    "sample_windows",
+    "30",
+    "60",
+    "61",
+    "200",
+    "364",
+    "3600"
+   ]
+  },
+  {
+   "name": "fn-sample",
+   "kind": "call",
+   "args": [
+    "sample",
+    "Analysis of sampling Demo (pid 123) every 10 milliseconds\nProcess:         Demo [123]\nPath:            /x/Demo.app/Demo\n\nCall graph:\n    120 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)\n    + 120 start  (in dyld) + 1  [0x1]\n    +   120 main  (in Demo) + 10  [0x2]  main.swift:3\n    +     70 HomeViewController.reload()  (in Demo) + 20  [0x3]  Home.swift:40\n    +     ! 50 HomeViewController.reload()  (in Demo) + 30  [0x4]  Home.swift:41\n    +     ! : 50 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x5]\n    +     ! 10 thunk for @escaping  (in Demo) + 4  [0x6]\n    +     !   10 objc_msgSend  (in libobjc.A.dylib) + 4  [0x7]\n    +     40 ???  (in SwiftUI) + 4  [0x8]\n    +     10 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x9]\n    30 Thread_2\n    + 30 start_wqthread  (in libsystem_pthread.dylib) + 8  [0xa]\n    +   30 ShipStore.decode()  (in Demo) + 1  [0xb]  /<compiler-generated>\n\nTotal number in stack (recursive counted multiple times):\n"
+   ]
+  },
+  {
+   "name": "fn-bench-summary",
+   "kind": "call",
+   "args": [
+    "bench_summary"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "fn-timing",
+   "kind": "call",
+   "args": [
+    "timing_summary",
+    "[{\"kind\": \"launch\", \"name\": \"\\uc571 \\uc2e4\\ud589\", \"seconds\": 1.5, \"depth\": 0}, {\"kind\": \"step\", \"name\": \"tap LoginViewController.loginButton\", \"seconds\": 0.8, \"depth\": 0, \"interrupts\": 0.2}, {\"kind\": \"step\", \"name\": \"wait HomeViewController.titleLabel\", \"seconds\": 2.25, \"depth\": 1}]"
+   ]
+  },
+  {
+   "name": "fn-count-steps",
+   "kind": "call",
+   "args": [
+    "count_steps",
+    "login"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "fn-rank-schemes",
+   "kind": "call",
+   "args": [
+    "rank_schemes",
+    "Demo",
+    "DemoKit",
+    "Demo-Staging",
+    "Demo",
+    "Widget",
+    "demo"
+   ]
+  },
+  {
+   "name": "fn-slug",
+   "kind": "call",
+   "args": [
+    "slug",
+    "My App 2",
+    "--x__Y--",
+    "한글앱",
+    ""
+   ]
+  },
+  {
+   "name": "fn-arch-hint",
+   "kind": "call",
+   "args": [
+    "arch_hint",
+    "found architecture 'x86_64', required architecture 'arm64'",
+    "other"
+   ]
+  },
+  {
+   "name": "fn-junit",
+   "kind": "call",
+   "args": [
+    "junit"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/out/j.xml"
+   ]
+  },
+  {
+   "name": "fn-worktree-config",
+   "kind": "call",
+   "args": [
+    "worktree_config"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "fn-runner-touch",
+   "kind": "call",
+   "args": [
+    "runner_touch_body",
+    "tap 0.5 0.25",
+    "tap 1 2 300",
+    "press 0.1 0.2 1.5",
+    "swipe 0 0 1 1 0.3",
+    "swipe 1 2",
+    "tap x y",
+    "zoom 1 2"
+   ]
+  },
+  {
+   "name": "fn-merge-tap-wait",
+   "kind": "call",
+   "args": [
+    "mergeable",
+    "login"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "fn-screens-alike",
+   "kind": "call",
+   "args": [
+    "screens_alike",
+    "100",
+    "101",
+    "100",
+    "103",
+    "0",
+    "0"
+   ]
+  },
+  {
+   "name": "android-build-app",
+   "kind": "cli",
+   "args": [
+    "build-app"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "gradle": {
+     "apk": {
+      "module": "app",
+      "variant": "debug",
+      "id": "com.example.droid"
+     }
+    },
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:sdk model:sdk device:emu64a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 install -r -t",
+       "prefix": true,
+       "out": "Performing Streamed Install\nSuccess\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm grant com.example.droid android.permission.",
+       "prefix": true
+      },
+      {
+       "args": "-s emulator-5554 shell",
+       "prefix": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "android-build-app-fail",
+   "kind": "cli",
+   "args": [
+    "build-app"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "gradle": {
+     "code": 1,
+     "out": "> Task :app:compileDebugKotlin FAILED\ne: file.kt:3:5 Unresolved reference: foo\nFAILURE: Build failed with an exception.\n* What went wrong:\nExecution failed for task ':app:compileDebugKotlin'.\n> Compilation error\n"
+    },
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:sdk model:sdk device:emu64a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "android-build-app-other-id",
+   "kind": "cli",
+   "args": [
+    "build-app"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "gradle": {
+     "apk": {
+      "module": "app",
+      "variant": "debug",
+      "id": "com.example.droid.debug"
+     }
+    },
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:sdk model:sdk device:emu64a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "android-doctor-ws",
+   "kind": "cli",
+   "args": [
+    "doctor"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "sort_calls": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:sdk model:sdk device:emu64a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm path com.example.droid",
+       "out": "package:/data/app/x.apk\n"
+      }
+     ],
+     "emulator": [
+      {
+       "args": "-list-avds",
+       "out": "pixel\n"
+      }
+     ]
+    }
+   },
+   "files": {
+    "home/.android/avd/pixel.avd/config.ini": "hw.gpu.enabled=yes\nhw.gpu.mode=host\nhw.keyboard=yes\n"
+   }
+  },
+  {
+   "name": "android-doctor-ws-missing",
+   "kind": "cli",
+   "args": [
+    "doctor"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "sort_calls": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:sdk model:sdk device:emu64a\n\n"
+      }
+     ],
+     "emulator": [
+      {
+       "args": "-list-avds",
+       "out": "other\n"
+      }
+     ]
+    }
+   },
+   "remove": [
+    "work/android-run/app-src/settings.gradle"
+   ]
+  },
+  {
+   "name": "android-run-serve",
+   "kind": "cli",
+   "args": [
+    "run",
+    "login"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "android_runner_built": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/run": [
+      {
+       "ok": true,
+       "steps": [
+        "launch fresh"
+       ],
+       "density": 2.625,
+       "package": "com.example.droid",
+       "xml": "<hierarchy rotation=\"0\"></hierarchy>"
+      }
+     ]
+    },
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:sdk model:sdk device:emu64a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm path com.example.droid",
+       "out": "package:/data/app/x.apk\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list instrumentation",
+       "out": "instrumentation:com.qakit.runner.test/androidx.test.runner.AndroidJUnitRunner (target=com.qakit.runner)\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pidof com.qakit.runner",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell date +%s.%3N",
+       "out": "1765950000.123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid uid:10234\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -T 1765950000.123 --uid=10234",
+       "out": "12-17 10:00:00.100  1234  1234 I MainActivity: 시작 token: abc\n"
+      },
+      {
+       "args": "-s emulator-5554 shell",
+       "prefix": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "android-dump-ui",
+   "kind": "cli",
+   "args": [
+    "dump-ui",
+    "--attach"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:sdk model:sdk device:emu64a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9 u0 com.example.droid/.MainActivity t1}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell wm density",
+       "out": "Physical density: 420\n"
+      },
+      {
+       "args": "-s emulator-5554 shell uiautomator dump --compressed /data/local/tmp/qakit-dump.xml",
+       "out": "UI hierchary dumped to: /data/local/tmp/qakit-dump.xml\n"
+      },
+      {
+       "args": "-s emulator-5554 exec-out cat /data/local/tmp/qakit-dump.xml",
+       "out": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"로그인\" resource-id=\"com.example.droid:id/loginButton\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[0,0][1080,200]\" /></hierarchy>"
+      },
+      {
+       "args": "-s emulator-5554 shell",
+       "prefix": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "android-touch",
+   "kind": "cli",
+   "args": [
+    "touch",
+    "tap",
+    "0.5",
+    "0.25"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:sdk model:sdk device:emu64a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 exec-out screencap -p",
+       "out": "not png"
+      },
+      {
+       "args": "-s emulator-5554 shell wm size",
+       "out": "Physical size: 1080x2400\n"
+      },
+      {
+       "args": "-s emulator-5554 shell input tap",
+       "prefix": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "android-touch-ping",
+   "kind": "cli",
+   "args": [
+    "touch",
+    "ping"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:sdk model:sdk device:emu64a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "touch-device",
+   "kind": "cli",
+   "args": [
+    "touch",
+    "tap",
+    "0.5",
+    "0.5",
+    "--device",
+    "nope"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "devicectl": {
+     "result": {
+      "devices": []
+     }
+    }
+   }
+  },
+  {
+   "name": "android-coverage",
+   "kind": "cli",
+   "args": [
+    "coverage"
+   ],
+   "ws": "android-run",
+   "android": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/android-run/results/ui-dump.txt": "# qakit dump-ui\nButton #loginButton \"로그인\"\nText #title_text \"제목\"\n"
+   }
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+  "code": 0,
+  "stdout": "변수: ship=ULTRA FOREST, n=1\n시나리오 실행: 로그인 (login.qa.yml)\n시나리오 실행기 빌드 중 (도구가 바뀌었을 때 한 번)...\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' …\n  [qakit-note] 비밀번호 ••• 입력\n  Test Case '-[ScenarioTests.ScenarioTests test_run]' ✅ (3.210 seconds).\n  Executed 1 test, with 0 failures (0 unexpected) in 3.210 (3.215) seconds\n\n✅ 통과 — 결과: <TMP>/work/ios-run/QA/results/<DAY>/<HMS>_run_login/result.xcresult\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo"
+    ],
+    [
+      "xcodebuild",
+      "-version"
+    ],
+    [
+      "xcodegen",
+      "generate",
+      "--quiet",
+      "--spec",
+      "<TMP>/qhome/src/ScenarioRunner/project.yml",
+      "--project",
+      "<TMP>/qhome/src/ScenarioRunner"
+    ],
+    [
+      "xcodebuild",
+      "build-for-testing",
+      "-project",
+      "<TMP>/qhome/src/ScenarioRunner/QAScenarioRunner.xcodeproj",
+      "-scheme",
+      "ScenarioTests",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-derivedDataPath",
+      "<TMP>/qhome/.build/scenario-runner"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo",
+      "data"
+    ],
+    [
+      "xcodebuild",
+      "test-without-building",
+      "-xctestrun",
+      "<TMP>/qhome/.build/scenario-runner/Build/Products/Runner_iphonesimulator.xctestrun",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-resultBundlePath",
+      "<TMP>/work/ios-run/QA/results/<DAY>/<HMS>_run_login/result.xcresult",
+      "-only-testing",
+      "ScenarioTests/ScenarioTests/test_run"
+    ],
+    [
+      "env",
+      "TEST_RUNNER_QA_ARG_APP_PREFS=/fake/containers/com.example.demo.app/Library/Preferences/com.example.demo.plist",
+      "TEST_RUNNER_QA_ARG_SCENARIO_JSON=<TMP>/work/ios-run/QA/.qakit/scenarios/login.json",
+      "TEST_RUNNER_QA_BUNDLE_ID=com.example.demo",
+      "TEST_RUNNER_QA_LANGUAGE=ko",
+      "TEST_RUNNER_QA_LOCALE=ko_KR",
+      "TEST_RUNNER_QA_RESULTS_DIR=<TMP>/work/ios-run/QA/results",
+      "TEST_RUNNER_QA_SECRETS_FILE=<TMP>/work/ios-run/QA/secrets.txt",
+      "TEST_RUNNER_QA_SECRET_PASSWORD=hunter2secret",
+      "TEST_RUNNER_QA_SECRET_USER=tester",
+      "TEST_RUNNER_QA_TAPS_FILE=<TMP>/work/ios-run/QA/.qakit/taps.jsonl"
+    ],
+    [
+      "xcrun",
+      "xcresulttool",
+      "get",
+      "test-results",
+      "tests",
+      "--path",
+      "<TMP>/work/ios-run/QA/results/<DAY>/<HMS>_run_login/result.xcresult"
+    ]
+  ],
+  "files": {
+    "work/ios-run/QA/.qakit/scenarios/login.json": "{\n  \"name\": \"로그인\",\n  \"tags\": [\n    \"smoke\"\n  ],\n  \"steps\": [\n    {\n      \"group\": \"open-app\",\n      \"steps\": [\n        {\n          \"launch\": \"fresh\"\n        },\n        {\n          \"wait\": \"LoginViewController.loginButton\"\n        }\n      ]\n    },\n    {\n      \"type\": {\n        \"into\": \"LoginViewController.emailField\",\n        \"text\": \"user@example.com\"\n      }\n    },\n    {\n      \"type\": {\n        \"into\": \"LoginViewController.passwordField\",\n        \"text\": \"${secret.PASSWORD}\"\n      }\n    },\n    {\n      \"tap\": \"LoginViewController.loginButton\"\n    },\n    {\n      \"wait\": \"HomeViewController.titleLabel\"\n    }\n  ],\n  \"vars\": {\n    \"ship\": \"ULTRA FOREST\",\n    \"n\": \"1\"\n  }\n}"
+  }
+}

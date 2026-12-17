@@ -59,6 +59,48 @@ pub fn splitlines(s: &str) -> Vec<&str> {
     lines
 }
 
+/// 파이썬 `float(text)`: 앞뒤 공백을 빼고 읽어요. `inf` · `nan`도 받아요.
+pub fn parse_float(text: &str) -> Option<f64> {
+    strip(text).parse::<f64>().ok()
+}
+
+/// 파이썬 `str.splitlines(keepends=True)`.
+pub fn splitlines_keepends(s: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    let mut chars = s.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        let is_break = matches!(
+            c,
+            '\n' | '\r'
+                | '\u{0b}'
+                | '\u{0c}'
+                | '\u{1c}'
+                | '\u{1d}'
+                | '\u{1e}'
+                | '\u{85}'
+                | '\u{2028}'
+                | '\u{2029}'
+        );
+        if !is_break {
+            continue;
+        }
+        let mut end = i + c.len_utf8();
+        if c == '\r' {
+            if let Some(&(j, '\n')) = chars.peek() {
+                chars.next();
+                end = j + 1;
+            }
+        }
+        lines.push(&s[start..end]);
+        start = end;
+    }
+    if start < s.len() {
+        lines.push(&s[start..]);
+    }
+    lines
+}
+
 /// 정규식 `\s+#.*$`를 `re.sub`로 지운 결과: 공백 뒤에 `#`가 오는 첫 자리부터 끝까지 잘라요.
 pub fn strip_trailing_comment(s: &str) -> &str {
     let chars: Vec<(usize, char)> = s.char_indices().collect();
@@ -351,6 +393,17 @@ impl Json {
         Json::List(items.iter().map(|s| Json::str(s.as_ref())).collect())
     }
 
+    /// `d.pop(key, None)`.
+    pub fn remove(&mut self, key: &str) -> Option<Json> {
+        match self {
+            Json::Dict(items) => {
+                let i = items.iter().position(|(k, _)| k == key)?;
+                Some(items.remove(i).1)
+            }
+            _ => None,
+        }
+    }
+
     /// 사전 값 넣기(`d[k] = v`): 있던 키는 자리를 지키고 값만 바꿔요.
     pub fn set(&mut self, key: impl Into<String>, value: Json) {
         if let Json::Dict(items) = self {
@@ -389,6 +442,53 @@ impl Json {
         match self {
             Json::List(items) => Some(items),
             _ => None,
+        }
+    }
+
+    pub fn float(f: f64) -> Json {
+        Json::Float(f)
+    }
+
+    /// 숫자면 실수로 (`float(x)`).
+    pub fn as_f64(&self) -> Option<f64> {
+        match self {
+            Json::Int(s) => s.parse().ok(),
+            Json::Float(f) => Some(*f),
+            Json::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
+            _ => None,
+        }
+    }
+
+    /// `d.get(key)`가 글자면 그 글자.
+    pub fn get_str(&self, key: &str) -> Option<&str> {
+        self.get(key).and_then(Json::as_str)
+    }
+
+    /// `d.get(key)`가 참인가.
+    pub fn get_truthy(&self, key: &str) -> bool {
+        self.get(key).is_some_and(Json::truthy)
+    }
+
+    pub fn as_dict(&self) -> Option<&Vec<(String, Json)>> {
+        match self {
+            Json::Dict(items) => Some(items),
+            _ => None,
+        }
+    }
+
+    /// 설정 값(yaml)을 같은 모양의 값으로.
+    pub fn from_yaml(value: &crate::yaml::Value) -> Json {
+        use crate::yaml::Value;
+        match value {
+            Value::Str(s) => Json::Str(s.clone()),
+            Value::Bool(b) => Json::Bool(*b),
+            Value::List(items) => Json::List(items.iter().map(Json::from_yaml).collect()),
+            Value::Map(map) => Json::Dict(
+                map.0
+                    .iter()
+                    .map(|(k, v)| (k.clone(), Json::from_yaml(v)))
+                    .collect(),
+            ),
         }
     }
 

@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "stdout": "   소스 2개 → ID 8개 → Runner/UITests/Generated/QAIDs.swift\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "work/ios-run/QA/Runner/UITests/Generated/QAIDs.swift": "// 자동 생성 파일 — 직접 수정하지 마세요. `qakit gen-ids`가 다시 만듭니다.\n// 앱: ios-run [main @ abc1234]\n//\n// 사용: el(QAID.LoginView.loginButton)\n//       복합 컴포넌트는 .id  예) el(QAID.LoginView.emailField.id)\n//       셀은 .id + index/라벨  예) app.cells.matching(identifier: QAID.ShipCell.id)\n\n// swiftlint:disable all\nenum QAID {\n    enum HomeViewController {  // ViewController\n        static let titleLabel = \"HomeViewController.titleLabel\"\n        static let settingsButton = \"HomeViewController.settingsButton\"\n        static let shipTable = \"HomeViewController.shipTable\"\n    }\n    enum LoginViewController {  // ViewController\n        static let emailField = \"LoginViewController.emailField\"\n        static let passwordField = \"LoginViewController.passwordField\"\n        static let loginButton = \"LoginViewController.loginButton\"\n        static let headerView = \"LoginViewController.headerView\"\n    }\n    enum HeaderView {\n        static let titleLabel = \"HeaderView.titleLabel\"\n    }\n}\n"
+  }
+}

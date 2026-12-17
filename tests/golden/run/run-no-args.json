@@ -1,0 +1,6 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "❌ 실행할 시나리오가 필요합니다.\n   → 예) qakit run home-01  ·  qakit run 'home-*'  ·  qakit run --tag smoke\n",
+  "calls": []
+}

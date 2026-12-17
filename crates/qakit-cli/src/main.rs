@@ -159,6 +159,119 @@ fn run_command(ns: &Namespace) -> Option<base::Result<i32>> {
         "cmd_android_frames" => Some(Ok(android::cmd_android_frames(
             ns_int(ns, "port").unwrap_or(0),
         ))),
+        _ => run_command_step4(ns, &func),
+    }
+}
+
+fn ns_strs(ns: &Namespace, key: &str) -> Vec<String> {
+    ns.get(key)
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// 4단계 명령: 설정 · 빌드 · 결과 · 실행 (`30_setup` · `40_results_sync` · `50_run_serve`).
+fn run_command_step4(ns: &Namespace, func: &str) -> Option<base::Result<i32>> {
+    use qakit_core::py::Json;
+    use qakit_core::{build, results, run, setup};
+    let done = |r: base::Result<()>| Some(r.map(|_| 0));
+    let ws = ns_str(ns, "workspace");
+    let ws = ws.as_deref();
+    match func {
+        "cmd_init" => done(setup::cmd_init(&setup::InitArgs {
+            project: ns_str(ns, "project").unwrap_or_default(),
+            name: ns_str(ns, "name"),
+            dir: ns_str(ns, "dir"),
+            scheme: ns_str(ns, "scheme"),
+            simulator: ns_str(ns, "simulator"),
+            force: ns_bool(ns, "force"),
+            in_project: ns_bool(ns, "in_project"),
+            git_exclude: ns_bool(ns, "git_exclude"),
+            worktree: ns_bool(ns, "worktree"),
+            worktree_dir: ns_str(ns, "worktree_dir"),
+            branch: ns_str(ns, "branch"),
+            base: ns_str(ns, "base"),
+        })),
+        "cmd_doctor" => done(setup::cmd_doctor(
+            ws,
+            ns_bool(ns, "system"),
+            ns_bool(ns, "json"),
+            ns_int(ns, "timeout").unwrap_or(setup::DOCTOR_TIMEOUT),
+        )),
+        "cmd_build_app" => done(setup::cmd_build_app(ws)),
+        "cmd_swiftui_ids" => done(results::cmd_swiftui_ids(
+            ws,
+            ns_bool(ns, "restore"),
+            ns_bool(ns, "insert"),
+        )),
+        "cmd_sync" => done(results::cmd_sync(
+            ws,
+            ns_bool(ns, "rebuild"),
+            ns_bool(ns, "skip_build"),
+        )),
+        "cmd_worktree_update" => done(results::cmd_worktree_update(
+            ws,
+            ns_str(ns, "base").as_deref(),
+            ns_bool(ns, "check"),
+        )),
+        "cmd_gen_ids" => done(results::cmd_gen_ids(ws, ns_bool(ns, "verify"))),
+        "cmd_dump_ui" => done(setup::cmd_dump_ui(
+            ws,
+            &setup::DumpUiArgs {
+                attach: ns_bool(ns, "attach"),
+                settle: match ns.get("settle") {
+                    Some(v) if v.is_i64() => Json::int(v.as_i64().unwrap_or(3)),
+                    Some(v) => Json::Float(v.as_f64().unwrap_or(3.0)),
+                    None => Json::int(3),
+                },
+                wait_id: ns_str(ns, "wait_id"),
+                print: ns_bool(ns, "print"),
+            },
+        )),
+        "cmd_test" => done(setup::cmd_test(
+            ws,
+            &ns_strs(ns, "filters"),
+            ns_bool(ns, "reset"),
+        )),
+        "cmd_run" => done(run::cmd_run(&run::RunArgs {
+            workspace: ns_str(ns, "workspace"),
+            scenario: ns_strs(ns, "scenario"),
+            tag: ns_strs(ns, "tag"),
+            exclude_tag: ns_strs(ns, "exclude_tag"),
+            junit: ns_str(ns, "junit"),
+            precheck: ns_bool(ns, "precheck"),
+            no_precheck: ns_bool(ns, "no_precheck"),
+            reset: ns_bool(ns, "reset"),
+            fail_fast: ns_bool(ns, "fail_fast"),
+            keep_going: ns_bool(ns, "keep_going"),
+            no_check: ns_bool(ns, "no_check"),
+            bench: ns_str(ns, "bench"),
+            no_profile: ns_bool(ns, "no_profile"),
+            var: ns_strs(ns, "var"),
+            serve: ns_bool(ns, "serve"),
+            no_serve: ns_bool(ns, "no_serve"),
+            timeout: ns_int(ns, "timeout").unwrap_or(600),
+            reuse_app: ns_bool(ns, "reuse_app"),
+            video: ns_str(ns, "video").unwrap_or_else(|| "fail".into()),
+        })),
+        "cmd_check" => done(run::cmd_check(ws, &ns_strs(ns, "scenarios"))),
+        "cmd_readme" => done(build::cmd_readme(ws)),
+        "cmd_summarize" => done(results::cmd_summarize(
+            ws,
+            ns_str(ns, "xcresult").as_deref(),
+        )),
+        "cmd_touch" => done(run::cmd_touch(ws, &ns_strs(ns, "action"))),
+        "cmd_coverage" => done(run::cmd_coverage(
+            ws,
+            ns_bool(ns, "unused"),
+            ns_bool(ns, "json"),
+        )),
         _ => None,
     }
 }

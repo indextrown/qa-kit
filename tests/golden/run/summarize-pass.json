@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "stdout": "── 결과: 통과 1 / 실패 0 / 전체 1\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "xcresulttool",
+      "get",
+      "test-results",
+      "tests",
+      "--path",
+      "<TMP>/work/ios-run/QA/results/r1/result.xcresult"
+    ]
+  ]
+}

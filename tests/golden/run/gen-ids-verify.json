@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "   소스 2개 → ID 8개 → Runner/UITests/Generated/QAIDs.swift\n검증 (덤프 1개): 일치 2, 불일치 0, 앱 소스 밖·위치 규칙·선언 타입 차이 0\n✅ 생성 ID가 런타임 ID와 일치\n",
+  "stderr": "",
+  "calls": []
+}

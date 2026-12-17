@@ -4589,6 +4589,7 @@ version = "0.0.0"
 dependencies = [
  "clap",
  "qakit-core",
+ "regex",
  "serde_json",
 ]
 

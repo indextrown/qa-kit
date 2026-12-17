@@ -1,0 +1,32 @@
+{
+  "code": 1,
+  "stdout": "앱: <TMP>/work/ios-run/Demo.xcodeproj  [main @ abc1234]\n1) 앱 빌드 생략 (--skip-build) — 주의: 설치된 앱과 소스가 다름 (빌드 기록 없음)\n2) ID 상수 재생성\n   소스 2개 → ID 8개 → Runner/UITests/Generated/QAIDs.swift\n3) 테스트 코드 컴파일 확인\n❌ 테스트 코드 컴파일 실패 2건 (ID 변경 때문 1건)\n   Runner/UITests/Flows/LoginTests.swift:7:9: error: type 'QAID.Home' has no member 'titleBar'\n   Runner/UITests/Flows/LoginTests.swift:9:9: error: cannot find 'foo' in scope\n   → 위 Page/Flow에서 바뀐 ID를 새 QAID로 고치세요 (2)의 삭제/추가 목록 참고)\n",
+  "stderr": "❌ 동기화는 됐지만 테스트 코드 수정이 필요합니다.\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcodegen",
+      "generate",
+      "--quiet"
+    ],
+    [
+      "xcodebuild",
+      "build-for-testing",
+      "-project",
+      "<TMP>/work/ios-run/QA/Runner/QARunner.xcodeproj",
+      "-scheme",
+      "UITests",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-derivedDataPath",
+      "<TMP>/work/ios-run/QA/.build/runner"
+    ]
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "code": 1,
+  "stdout": "테스트 실행: 전체\n",
+  "stderr": "❌ 시뮬레이터에 com.example.demo가 설치되어 있지 않습니다.\n   → qakit build-app\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo"
+    ]
+  ]
+}

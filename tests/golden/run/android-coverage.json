@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "시나리오 1개가 앱 ID 0개 중 0개를 씁니다 (0%)\n\n\n안 쓴 ID까지: qakit coverage --unused · UI: qakit ui → 커버리지\n",
+  "stderr": "",
+  "calls": []
+}

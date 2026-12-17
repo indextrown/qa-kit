@@ -1,0 +1,37 @@
+{
+  "code": 1,
+  "stdout": "앱 빌드 중: Demo (Debug, debug) — 처음엔 몇 분 걸립니다\n",
+  "stderr": "❌ 앱 빌드 실패\n   → error: found architecture 'x86_64', required architecture 'arm64'\n   원인: 바이너리 의존성(xcframework·라이브러리)에 arm64 조각이 없음 (x86_64만 있음). qakit.yml app.buildArgs로 아키텍처를 지정하세요 — 예) buildArgs: [\"ARCHS=x86_64\", \"EXCLUDED_ARCHS=arm64\"]\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "sysctl",
+      "-n",
+      "hw.optional.arm64"
+    ],
+    [
+      "xcodebuild",
+      "build",
+      "-project",
+      "<TMP>/work/ios-run/Demo.xcodeproj",
+      "-scheme",
+      "Demo",
+      "-configuration",
+      "Debug",
+      "-destination",
+      "generic/platform=iOS Simulator",
+      "-derivedDataPath",
+      "<TMP>/work/ios-run/QA/.build/app",
+      "ARCHS=arm64",
+      "ONLY_ACTIVE_ARCH=YES",
+      "-onlyUsePackageVersionsFromResolvedFile"
+    ]
+  ]
+}

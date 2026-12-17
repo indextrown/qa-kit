@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "stdout": "JUnit 보고서: out/j.xml\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "work/ios-run/QA/out/j.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites tests=\"5\" failures=\"2\" errors=\"1\" skipped=\"1\" time=\"N\">\n  <testsuite name=\"qakit demo\" tests=\"5\" failures=\"2\" errors=\"1\" skipped=\"1\" time=\"N\">\n    <testcase classname=\"qakit.demo\" name=\"login\" time=\"N\"/>\n    <testcase classname=\"qakit.demo\" name='a&lt;b&gt;&amp;\"c\"' time=\"N\">\n      <failure message=\"나타나지 않음: X &lt;y&gt; •••\">나타나지 않음: X &lt;y&gt; •••\n[2] tap &amp; go</failure>\n    </testcase>\n    <testcase classname=\"qakit.demo\" name=\"env-case\" time=\"N\">\n      <error message=\"실패\"></error>\n    </testcase>\n    <testcase classname=\"qakit.demo\" name=\"no-message\" time=\"N\">\n      <failure message=\"원인만\">원인만</failure>\n    </testcase>\n    <testcase classname=\"qakit.demo\" name=\"skipped-one\" time=\"N\"><skipped message=\"같은 원인으로 연속 실패해 돌리지 않음\"/></testcase>\n  </testsuite>\n</testsuites>\n"
+  }
+}

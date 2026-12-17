@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use qakit_core::base::{self, BuildMode, Fail, Overrides, Result};
 use qakit_core::py::Json;
 use qakit_core::tools::{gen_ids, qa_readme, scenario};
-use qakit_core::{android, device};
+use qakit_core::{android, bench, build, device, results, run, setup};
 
 fn env_value(key: &str) -> Option<String> {
     std::env::var(key).ok().filter(|v| !v.is_empty())
@@ -287,10 +287,338 @@ fn dispatch(name: &str, args: &[String]) -> Result<i32> {
             }
         }
         _ => {
-            eprintln!("모르는 함수: {name}");
-            return Ok(1);
+            if !call_run(name, args)? {
+                eprintln!("모르는 함수: {name}");
+                return Ok(1);
+            }
         }
     }
     let _ = std::io::Write::flush(&mut std::io::stdout());
     Ok(0)
+}
+
+fn json(text: &str) -> Json {
+    Json::loads(text).unwrap_or(Json::Null)
+}
+
+fn tmp_dir() -> Result<PathBuf> {
+    base::mkdtemp().map_err(|e| Fail::new(e.to_string()))
+}
+
+const DESCRIBE_PAIRS: &str = r#"[
+ [null, {"appPath": "/a/App/X.xcodeproj"}],
+ [{"appPath": "/a/App/X.xcodeproj", "branch": "main", "commit": "a1", "appTree": "t1", "dirty": "", "scheme": "S",
+   "configuration": "Debug"},
+  {"appPath": "/b/Other/X.xcodeproj", "branch": "dev", "commit": "b2", "appTree": "t2", "dirty": "d", "dirtyFiles": 3,
+   "scheme": "S2", "configuration": "Release"}],
+ [{"branch": "main", "commit": "a1", "appTree": "t1"}, {"branch": "main", "commit": "b2", "appTree": "t2"}],
+ [{"branch": "main", "commit": "a1", "appTree": "t1"}, {"branch": "main", "commit": "b2", "appTree": "t1"}],
+ [{"sourceHash": "1"}, {"sourceHash": "2"}],
+ [{"branch": null}, {"branch": "main"}]
+]"#;
+
+fn bench_variants() -> Json {
+    let long = format!("HomeViewController.reload() {}", "x".repeat(100));
+    json(&format!(
+        r#"[
+ {{"pid": 1, "csv": "/x/bench-cpu.csv", "samples": 90, "cpu_avg": 12.345, "cpu_max": 80.0, "cpu_p95": 40.5,
+  "mem_start": 100.4, "mem_end": 150.6, "mem_max": 160.0, "samples_files": ["/x/bench-sample.txt"],
+  "sample_windows": [[0, 60]],
+  "sample_top": {{"active": 12345, "binary": "Demo",
+                 "self": [["objc_msgSend", "libobjc.A.dylib", 30.0], ["{long}", "앱", 20.5]],
+                 "app": [["HomeViewController.reload()", "Home.swift:40", 50.0], ["ShipStore.decode()", "", 5.25]]}}}},
+ {{"pid": 1, "csv": "/x/bench-cpu.csv", "samples": 3, "cpu_avg": 1.0, "cpu_max": 2.0, "cpu_p95": 2.0,
+  "error": "측정 중 앱이 종료됨 (3초)", "samples_files": ["/x/bench-sample-01.txt", "/x/bench-sample-02.txt"],
+  "sample_windows": [[0, 20], [180, 20]],
+  "sample_top": {{"active": 10, "binary": "Demo", "self": [["f", "앱", 100.0]], "app": []}}}},
+ {{"pid": 1, "csv": "/x/c.csv", "samples": 5, "cpu_avg": 0.0, "cpu_max": 0.0, "cpu_p95": 0.0,
+  "profile_skipped": "--no-profile로 실행함"}},
+ {{"pid": 1, "csv": "/x/c.csv", "samples": 5, "cpu_avg": 0.0, "cpu_max": 0.0, "cpu_p95": 0.0, "sample_top": null,
+  "samples_files": [], "sample_windows": [[0, 5]]}},
+ {{"error": "실행 중인 앱의 PID를 찾지 못함"}}
+]"#
+    ))
+}
+
+fn junit_results() -> Vec<run::RunResult> {
+    let cause = "나타나지 않음: X <y> hunter2secret".to_string();
+    vec![
+        ("login".into(), true, 3.21, None, 0, String::new()),
+        (
+            "a<b>&\"c\"".into(),
+            false,
+            6.0,
+            Some((cause.clone(), "[2] tap & go".into())),
+            1,
+            cause,
+        ),
+        ("env-case".into(), false, 1.04, None, 2, String::new()),
+        (
+            "no-message".into(),
+            false,
+            0.5,
+            Some(("원인만".into(), String::new())),
+            1,
+            String::new(),
+        ),
+    ]
+}
+
+const WORKTREE_YML: [&str; 3] = [
+    "name: x\napp:\n  bundleId: a\n",
+    "name: x\nworktree:   # QA 워크트리\n  base: develop   # 따라갈 브랜치\n\n  other: 1\nsimulator: s\n",
+    "name: x\nworktree:\n  update: auto\n",
+];
+
+const MERGE_STEPS: &str = r#"[{"tap": "A"}, {"wait": "B"}, {"tap": "C", "timeout": 3}, {"wait": {"for": "D", "timeout": 9}},
+ {"tap": "E", "expect": "x"}, {"wait": "F"}, {"if": {"exists": "G"}, "then": [{"tap": "H"}, {"wait": "I"}]},
+ {"repeat": {"times": 2, "steps": [{"tap": "J"}, {"wait": "K"}]}}, {"tap": "L"}]"#;
+
+fn strs_json(items: Vec<String>) -> Json {
+    Json::strs(&items)
+}
+
+fn opt_json(v: Option<String>) -> Json {
+    Json::opt_str(v)
+}
+
+/// 4단계 함수들 (`py_dump.call_run`). 처리했으면 `true`.
+fn call_run(name: &str, args: &[String]) -> Result<bool> {
+    match name {
+        "simplify_line" => out(Json::List(
+            args.iter()
+                .map(|a| Json::str(build::simplify_line(a)))
+                .collect(),
+        )),
+        "compact_tree" => out(strs_json(results::compact_tree(&args[0]))),
+        "failed_targets" => out(Json::List(
+            args.iter()
+                .map(|a| {
+                    Json::List(
+                        results::failed_targets(a)
+                            .into_iter()
+                            .map(|t| match t {
+                                results::Target::Id(v) => {
+                                    Json::List(vec![Json::str("id"), Json::str(v)])
+                                }
+                                results::Target::Label(v, ty) => {
+                                    Json::List(vec![Json::str("label"), Json::str(v), ty])
+                                }
+                            })
+                            .collect(),
+                    )
+                })
+                .collect(),
+        )),
+        "suggest" => out(Json::from_pairs([
+            (
+                "targets",
+                strs_json(results::suggest_targets(&args[0], Some(&args[1]))),
+            ),
+            (
+                "lines",
+                strs_json(results::suggestion_lines(&args[0], Some(&args[1]))),
+            ),
+            ("elements", Json::List(results::dump_elements(&args[1]))),
+        ])),
+        "describe_change" => out(Json::List(
+            json(DESCRIBE_PAIRS)
+                .as_list()
+                .into_iter()
+                .flatten()
+                .map(|pair| {
+                    let l = pair.as_list().cloned().unwrap_or_default();
+                    let old = l.first().filter(|o| **o != Json::Null);
+                    Json::str(results::describe_change(old, &l[1]))
+                })
+                .collect(),
+        )),
+        "durations" => {
+            let parsed: Vec<Json> = args
+                .iter()
+                .map(|a| {
+                    bench::parse_duration(a)
+                        .map(Json::Float)
+                        .unwrap_or(Json::str("ValueError"))
+                })
+                .collect();
+            let nums = [0.0, 59.0, 60.0, 90.0, 3600.0, 3661.0, 5400.0, 7322.6];
+            let each =
+                |f: fn(f64) -> String| Json::List(nums.iter().map(|x| Json::str(f(*x))).collect());
+            out(Json::from_pairs([
+                ("parse", Json::List(parsed)),
+                ("short", each(bench::short_duration)),
+                ("human", each(bench::human_duration)),
+                ("mmss", each(bench::mmss)),
+            ]));
+        }
+        "sample_windows" => out(Json::List(
+            args.iter()
+                .map(|a| {
+                    Json::List(
+                        bench::sample_windows(a.parse().unwrap_or(0))
+                            .into_iter()
+                            .map(|(t, d)| Json::List(vec![Json::int(t), Json::int(d)]))
+                            .collect(),
+                    )
+                })
+                .collect(),
+        )),
+        "sample" => {
+            let f = tmp_dir()?.join("s.txt");
+            std::fs::write(&f, &args[0]).map_err(|e| Fail::new(e.to_string()))?;
+            let r = bench::parse_sample(&f).ok_or_else(|| Fail::new("parse_sample: None"))?;
+            let mut selfs: Vec<(String, String, i64)> = r
+                .self_counts
+                .items
+                .iter()
+                .map(|((a, b), v)| (a.clone(), b.clone(), *v))
+                .collect();
+            selfs.sort();
+            out(Json::from_pairs([
+                ("active", Json::int(r.active)),
+                ("binary", Json::str(&r.binary)),
+                (
+                    "app",
+                    Json::Dict(
+                        r.app
+                            .items
+                            .iter()
+                            .map(|(k, v)| (k.clone(), Json::int(*v)))
+                            .collect(),
+                    ),
+                ),
+                (
+                    "src",
+                    Json::Dict(
+                        r.src
+                            .iter()
+                            .map(|(k, v)| (k.clone(), Json::str(v)))
+                            .collect(),
+                    ),
+                ),
+                (
+                    "self",
+                    Json::List(
+                        selfs
+                            .into_iter()
+                            .map(|(a, b, v)| {
+                                Json::List(vec![Json::str(a), Json::str(b), Json::int(v)])
+                            })
+                            .collect(),
+                    ),
+                ),
+                (
+                    "top",
+                    bench::sample_top(&[f], 3)
+                        .map(|t| t.to_json())
+                        .unwrap_or(Json::Null),
+                ),
+            ]));
+        }
+        "bench_summary" => {
+            let ws = base::find_workspace(None)?;
+            let base_path = tmp_dir()?.join("bench");
+            for s in bench_variants().as_list().cloned().unwrap_or_default() {
+                let (_, lines) = bench::write_bench_summary(&base_path, 5400, "로그인", &ws, &s)?;
+                out(strs_json(lines));
+            }
+        }
+        "timing_summary" => {
+            let (head, slow, detail) = run::timing_summary(Some(&json(&args[0])));
+            out(Json::List(vec![
+                Json::str(head),
+                strs_json(slow),
+                strs_json(detail),
+            ]));
+        }
+        "count_steps" => {
+            let ws = base::find_workspace(None)?;
+            let path = scenario::find_scenario(&ws.root, &args[0], &cwd())
+                .ok_or_else(|| Fail::new("시나리오 없음"))?;
+            let sc = scenario::load_scenario(&path.display().to_string(), &ws.root, &cwd())
+                .map_err(|e| Fail::new(e.0))?;
+            out(Json::int(
+                run::count_steps(sc.get("steps").unwrap_or(&Json::Null)) as i64,
+            ));
+        }
+        "rank_schemes" => {
+            let project = Path::new("/nonexistent").join(format!("{}.xcodeproj", args[0]));
+            out(strs_json(setup::rank_schemes(&args[1..], &project)));
+        }
+        "slug" => out(Json::List(
+            args.iter().map(|a| Json::str(base::slug(a))).collect(),
+        )),
+        "arch_hint" => out(Json::List(
+            args.iter().map(|a| opt_json(setup::arch_hint(a))).collect(),
+        )),
+        "junit" => {
+            let ws = base::find_workspace(None)?;
+            run::write_junit(
+                Path::new("out/j.xml"),
+                &ws,
+                &junit_results(),
+                &["skipped-one".to_string()],
+                12.345,
+            )?;
+        }
+        "worktree_config" => {
+            let ws = base::find_workspace(None)?;
+            let mut texts = Vec::new();
+            for yml in WORKTREE_YML {
+                for (b, mode) in [
+                    (Some("release/*"), None),
+                    (None, Some("warn")),
+                    (Some("main"), Some("off")),
+                ] {
+                    std::fs::write(&ws.config_path, yml).map_err(|e| Fail::new(e.to_string()))?;
+                    results::set_worktree_config(&ws, b, mode)?;
+                    texts.push(
+                        qakit_core::py::read_text(&ws.config_path)
+                            .map_err(|e| Fail::new(e.to_string()))?,
+                    );
+                }
+            }
+            out(strs_json(texts));
+        }
+        "runner_touch_body" => out(Json::List(
+            args.iter()
+                .map(|a| run::RunnerTouch::body(a).unwrap_or(Json::Null))
+                .collect(),
+        )),
+        "mergeable" => {
+            let ws = base::find_workspace(None)?;
+            let path = scenario::find_scenario(&ws.root, &args[0], &cwd())
+                .ok_or_else(|| Fail::new("시나리오 없음"))?;
+            let text = qakit_core::py::read_text(&path).map_err(|e| Fail::new(e.to_string()))?;
+            let raw = scenario::parse_yaml(&text).map_err(|e| Fail::new(e.0))?;
+            let steps = json(MERGE_STEPS);
+            let (merged, n) =
+                run::merge_tap_wait(steps.as_list().map(Vec::as_slice).unwrap_or_default());
+            out(Json::from_pairs([
+                (
+                    "scenario",
+                    Json::int(
+                        run::mergeable_tap_waits(raw.get("steps").unwrap_or(&Json::Null)) as i64,
+                    ),
+                ),
+                ("list", Json::int(run::mergeable_tap_waits(&steps) as i64)),
+                (
+                    "merged",
+                    Json::List(vec![Json::List(merged), Json::int(n as i64)]),
+                ),
+            ]));
+        }
+        "screens_alike" => {
+            let nums: Vec<usize> = args.iter().map(|a| a.parse().unwrap_or(0)).collect();
+            out(Json::List(
+                nums.chunks(2)
+                    .filter(|c| c.len() == 2)
+                    .map(|c| Json::Bool(build::screens_alike(&vec![b'x'; c[0]], &vec![b'x'; c[1]])))
+                    .collect(),
+            ));
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
 }

@@ -4,10 +4,15 @@
 
 pub mod android;
 pub mod base;
+pub mod bench;
+pub mod build;
 pub mod device;
+pub mod difflib;
 pub mod hash;
 pub mod py;
 pub mod results;
+pub mod run;
+pub mod setup;
 pub mod timing;
 pub mod tools;
 pub mod ui_data;

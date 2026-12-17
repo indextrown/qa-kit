@@ -127,9 +127,17 @@ impl Fail {
             .unwrap_or_else(|| FAIL_CODE.load(Ordering::Relaxed))
     }
 
+    /// 문구 없이 끝내기 (파이썬 `sys.exit(code)`).
+    pub fn exit(code: i32) -> Self {
+        Fail::new("").code(code)
+    }
+
     /// stderr 문구. 앞서 찍은 stdout 줄보다 먼저 나오지 않게 stdout을 먼저 비워요.
     pub fn report(&self) {
         let _ = std::io::stdout().flush();
+        if self.msg.is_empty() && self.hint.is_none() {
+            return;
+        }
         eprintln!("❌ {}", self.msg);
         if let Some(hint) = self.hint.as_deref().filter(|h| !h.is_empty()) {
             eprintln!("   → {hint}");
@@ -448,6 +456,62 @@ impl Workspace {
         self.root.join(".qakit")
     }
 
+    /// 앱 빌드 폴더 (`app_build_dir`). 앱 경로를 잠깐 바꾸면(`--app`) 그 폴더 이름별로 나눠요.
+    pub fn app_build_dir(&self) -> PathBuf {
+        let suffix = if self.device.is_some() { "-device" } else { "" };
+        if !self.app_override {
+            return self.build_dir.join(format!("app{suffix}"));
+        }
+        let name = self
+            .app_dir()
+            .and_then(|d| d.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .unwrap_or_default();
+        self.build_dir.join(format!("app-{}{suffix}", slug(&name)))
+    }
+
+    pub fn ids_file(&self) -> PathBuf {
+        self.runner_dir
+            .join("UITests")
+            .join("Generated")
+            .join("QAIDs.swift")
+    }
+
+    pub fn runner_project(&self) -> PathBuf {
+        self.runner_dir.join("QARunner.xcodeproj")
+    }
+
+    pub fn autoid_dylib(&self) -> PathBuf {
+        build_dir()
+            .join(if self.device.is_some() {
+                "autoid-device"
+            } else {
+                "autoid"
+            })
+            .join("QAAutoID.dylib")
+    }
+
+    /// SwiftUI ID를 끼워 넣는 동안 원본을 보관하는 파일. 남아 있으면 복원이 안 된 것이에요.
+    pub fn swiftui_manifest(&self) -> PathBuf {
+        self.state_dir().join("swiftui-ids.json")
+    }
+
+    /// 앱 이름 (`ws.name`을 글자로).
+    pub fn name_str(&self) -> String {
+        self.name.py_str()
+    }
+
+    pub fn bundle_id_str(&self) -> String {
+        self.bundle_id.py_str()
+    }
+
+    pub fn scheme_str(&self) -> String {
+        self.scheme.py_str()
+    }
+
+    pub fn configuration_str(&self) -> String {
+        self.configuration.py_str()
+    }
+
     /// 비밀값 파일(`KEY=값` 줄)을 읽어요. 주석 줄, `=`가 없는 줄은 건너뛰고 값 뒤 주석은 지워요.
     pub fn secrets(&self) -> Vec<(String, String)> {
         let Some(path) = &self.secrets_path else {
@@ -475,8 +539,7 @@ impl Workspace {
     }
 }
 
-/// release 빌드의 bundle ID (`_release_bundle_id`): `qakit.yml`에 없으면 `.qakit/release.json` 기억을 써요.
-/// 프로젝트에서 읽는 일(`app_bundle_id`, xcodebuild)은 4단계에서 `setup` 모듈로 옮겨요.
+/// release 빌드의 bundle ID (`_release_bundle_id`): `qakit.yml`에 없으면 프로젝트에서 읽고 `.qakit/release.json`에 기억해요.
 fn release_bundle_id(
     root: &Path,
     project: Option<&Path>,
@@ -502,11 +565,22 @@ fn release_bundle_id(
             }
         }
     }
-    Err(Fail::new(format!(
-        "release 빌드({})의 bundle ID를 찾지 못했습니다.",
-        configuration.py_str()
-    ))
-    .hint("qakit.yml에 app.release.bundleId 또는 app.release.configuration을 적으세요"))
+    let bid = project
+        .and_then(|p| crate::setup::app_bundle_id(p, &scheme.py_str(), &configuration.py_str()));
+    let Some(bid) = bid else {
+        return Err(Fail::new(format!(
+            "release 빌드({})의 bundle ID를 찾지 못했습니다.",
+            configuration.py_str()
+        ))
+        .hint("qakit.yml에 app.release.bundleId 또는 app.release.configuration을 적으세요"));
+    };
+    let _ = std::fs::create_dir(root.join(".qakit"));
+    let data = crate::py::Json::from_pairs([
+        ("key", crate::py::Json::str(&key)),
+        ("bundleId", crate::py::Json::str(&bid)),
+    ]);
+    let _ = std::fs::write(&cache, data.dumps(None));
+    Ok(bid)
 }
 
 /// `{"key": "...", "bundleId": "..."}` 꼴 JSON에서 문자열 필드 하나를 읽어요(qakit이 쓴 파일만 읽어요).
@@ -747,6 +821,260 @@ fn unique_tag(n: u32) -> String {
         .map(|d| d.subsec_nanos())
         .unwrap_or(0);
     format!("{:x}{:x}{:x}", nanos, c, n)
+}
+
+// ─────────────────────────────── 빌드 폴더 · 쓸 수 있는 소스 ───────────────────────────────
+
+/// `BUILD_DIR`: qakit이 만드는 빌드 결과(AutoID · 시나리오 실행기 · 도구).
+pub fn build_dir() -> PathBuf {
+    work_dir().join(".build")
+}
+
+/// `SCENARIO_BUILD`: 시뮬레이터용 시나리오 실행기 빌드 폴더.
+pub fn scenario_build() -> PathBuf {
+    build_dir().join("scenario-runner")
+}
+
+/// `TEMPLATE_DIR`: `qakit init`이 복사하는 작업공간 틀.
+pub fn template_dir() -> PathBuf {
+    kit_dir().join("templates").join("workspace")
+}
+
+pub const RUNNER_SCHEME: &str = "UITests";
+pub const DUMP_TEST: &str = "UITests/QAKitDumpTests/test_dump";
+
+const SRC_SKIP: [&str; 8] = [
+    ".build",
+    "build",
+    ".gradle",
+    ".swiftpm",
+    "__pycache__",
+    ".DS_Store",
+    ".idea",
+    "local.properties",
+];
+
+fn mirror_skip(name: &str) -> bool {
+    SRC_SKIP.contains(&name) || name.ends_with(".xcodeproj")
+}
+
+fn mtime_secs(meta: &std::fs::Metadata) -> i64 {
+    use std::os::unix::fs::MetadataExt;
+    meta.mtime()
+}
+
+/// `src` 폴더를 `dst`로 맞춰요 (`_mirror`). 바뀐 파일만 복사하고 원본에 없는 파일은 지워요. 빌드 결과 폴더는 그대로 둬요.
+fn mirror(src: &Path, dst: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    let names: Vec<String> = std::fs::read_dir(src)?
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| !mirror_skip(n))
+        .collect();
+    for entry in std::fs::read_dir(dst)?.flatten() {
+        let n = entry.file_name().to_string_lossy().into_owned();
+        if !names.contains(&n) && !mirror_skip(&n) {
+            let p = dst.join(&n);
+            if p.is_dir() && !p.is_symlink() {
+                std::fs::remove_dir_all(&p)?;
+            } else {
+                std::fs::remove_file(&p)?;
+            }
+        }
+    }
+    for n in &names {
+        let (s, d) = (src.join(n), dst.join(n));
+        if s.is_dir() {
+            if d.exists() && !d.is_dir() {
+                std::fs::remove_file(&d)?;
+            }
+            mirror(&s, &d)?;
+        } else {
+            let st = std::fs::metadata(&s)?;
+            if d.is_dir() {
+                std::fs::remove_dir_all(&d)?;
+            }
+            let same = std::fs::metadata(&d)
+                .map(|m| m.len() == st.len() && mtime_secs(&m) == mtime_secs(&st))
+                .unwrap_or(false);
+            if !same {
+                copy2(&s, &d)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `shutil.copy2`: 내용과 수정 시각 · 권한을 함께 복사해요.
+pub fn copy2(src: &Path, dst: &Path) -> std::io::Result<()> {
+    std::fs::copy(src, dst)?;
+    let meta = std::fs::metadata(src)?;
+    let times = std::fs::FileTimes::new()
+        .set_accessed(meta.accessed()?)
+        .set_modified(meta.modified()?);
+    std::fs::File::options()
+        .write(true)
+        .open(dst)?
+        .set_times(times)?;
+    Ok(())
+}
+
+/// 빌드 도구가 소스 폴더 안에 쓰는 것(xcodegen 프로젝트 · SwiftPM · Gradle)을 위한 쓸 수 있는 소스 위치 (`writable_src`).
+/// 도구 폴더에 쓸 수 있으면 그대로, 아니면 `WORK_DIR/src`에 그 부분만 복사해 둬요. 돌려주는 것은 루트 경로예요.
+pub fn writable_src(names: &[&str]) -> Result<PathBuf> {
+    if work_dir() == kit_dir() {
+        return Ok(kit_dir().to_path_buf());
+    }
+    let root = work_dir().join("src");
+    let io = |e: std::io::Error| Fail::new(e.to_string());
+    for n in names {
+        let s = kit_dir().join(n);
+        if s.is_dir() {
+            mirror(&s, &root.join(n)).map_err(io)?;
+        } else if s.exists() {
+            std::fs::create_dir_all(&root).map_err(io)?;
+            let d = root.join(n);
+            if !d.exists() || std::fs::read(&d).ok() != std::fs::read(&s).ok() {
+                copy2(&s, &d).map_err(io)?;
+            }
+        }
+    }
+    Ok(root)
+}
+
+/// xcodegen · xcodebuild를 돌릴 시나리오 실행기 폴더 (`scenario_runner_src`).
+pub fn scenario_runner_src() -> Result<PathBuf> {
+    Ok(writable_src(&["Package.swift", "Sources", "ScenarioRunner"])?.join("ScenarioRunner"))
+}
+
+/// `slug`: 소문자로 바꾸고 영문 · 숫자가 아닌 글자 묶음을 `-`로, 앞뒤 `-`는 지워요.
+pub fn slug(text: &str) -> String {
+    let mut out = String::new();
+    let mut dash = false;
+    for c in text.to_lowercase().chars() {
+        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+            out.push(c);
+            dash = false;
+        } else if !dash {
+            out.push('-');
+            dash = true;
+        }
+    }
+    out.trim_matches('-').to_string()
+}
+
+/// `os.path.relpath(path, start)`: 두 경로 모두 절대 경로라고 봐요.
+pub fn relpath(path: &Path, start: &Path) -> PathBuf {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let a = resolve(path, &cwd);
+    let b = resolve(start, &cwd);
+    let ac: Vec<_> = a.components().collect();
+    let bc: Vec<_> = b.components().collect();
+    let common = ac.iter().zip(&bc).take_while(|(x, y)| x == y).count();
+    let mut out = PathBuf::new();
+    for _ in common..bc.len() {
+        out.push("..");
+    }
+    for c in &ac[common..] {
+        out.push(c.as_os_str());
+    }
+    if out.as_os_str().is_empty() {
+        out.push(".");
+    }
+    out
+}
+
+/// 지금 로컬 시각 `(년, 월, 일, 시, 분, 초)`.
+pub fn local_now() -> (i32, i32, i32, i32, i32, i32) {
+    // SAFETY: time(NULL)과 localtime_r은 넘긴 구조체만 채워요.
+    unsafe {
+        let now = libc::time(std::ptr::null_mut());
+        let mut tm: libc::tm = std::mem::zeroed();
+        libc::localtime_r(&now, &mut tm);
+        (
+            tm.tm_year + 1900,
+            tm.tm_mon + 1,
+            tm.tm_mday,
+            tm.tm_hour,
+            tm.tm_min,
+            tm.tm_sec,
+        )
+    }
+}
+
+/// `datetime.now().isoformat(timespec="seconds")`.
+pub fn iso_now() -> String {
+    let (y, mo, d, h, mi, s) = local_now();
+    format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}")
+}
+
+/// 지금 시각(유닉스 초, 소수점까지) (`time.time()`).
+pub fn unix_now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+/// `Path.rglob("*")`: 폴더 아래 모든 파일과 폴더(심볼릭 링크 폴더는 내려가지 않음). 순서는 디렉터리 읽기 순서예요.
+pub fn rglob(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            out.push(path.clone());
+            let is_dir = std::fs::symlink_metadata(&path)
+                .map(|m| m.is_dir())
+                .unwrap_or(false);
+            if is_dir {
+                walk(&path, out);
+            }
+        }
+    }
+    walk(dir, &mut out);
+    out
+}
+
+/// 파이썬 `sorted(paths)`: 경로 조각 단위로 비교해요.
+pub fn sort_paths(paths: &mut [PathBuf]) {
+    paths.sort_by(|a, b| a.components().cmp(b.components()));
+}
+
+/// `glob` 한 단계(`*.qa.yml` 같은 이름 꼬리만): 폴더 안 이름이 `suffix`로 끝나는 항목을 이름순으로.
+pub fn glob_sorted(dir: &Path, suffix: &str) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().ends_with(suffix))
+        .map(|e| e.path())
+        .collect();
+    sort_paths(&mut out);
+    out
+}
+
+/// 확인하지 않는 실행(`run(cmd, check=False)`). 띄우지 못하면 실패예요.
+pub fn sh<S: AsRef<str>>(cmd: &[S]) -> Result<RunOutput> {
+    let args: Vec<&str> = cmd.iter().map(AsRef::as_ref).collect();
+    Ok(run(&args, RunOptions::unchecked())?)
+}
+
+/// 확인하는 실행(`run(cmd)`): 0이 아니면 실패예요.
+pub fn sh_ok<S: AsRef<str>>(cmd: &[S]) -> Result<RunOutput> {
+    let args: Vec<&str> = cmd.iter().map(AsRef::as_ref).collect();
+    Ok(run(&args, RunOptions::checked())?)
+}
+
+/// 파일에 글자를 써요. 실패하면 파이썬 OSError 문구와 같은 모양의 실패예요.
+pub fn write_file(path: &Path, text: impl AsRef<[u8]>) -> Result<()> {
+    std::fs::write(path, text).map_err(|e| Fail::new(format!("{}: {e}", path.display())))
+}
+
+pub fn mkdirs(path: &Path) -> Result<()> {
+    std::fs::create_dir_all(path).map_err(|e| Fail::new(format!("{}: {e}", path.display())))
 }
 
 // ─────────────────────────────── 실행 유틸 ───────────────────────────────

@@ -1,0 +1,14 @@
+{
+  "code": 1,
+  "stdout": "프로젝트 분석 중: <TMP>/work/apps/Sample/Sample.xcodeproj\n",
+  "stderr": "❌ 공유된 scheme이 없습니다.\n   → Xcode에서 scheme을 Shared로 설정하세요.\n",
+  "calls": [
+    [
+      "xcodebuild",
+      "-list",
+      "-json",
+      "-project",
+      "<TMP>/work/apps/Sample/Sample.xcodeproj"
+    ]
+  ]
+}

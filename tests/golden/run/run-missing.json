@@ -1,0 +1,15 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "❌ 시나리오 'nope'을(를) 찾지 못했습니다.\n   → scenarios/ 목록: bad-id.qa.yml, home-01.qa.yml, home-02.qa.yml, login.qa.yml\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}

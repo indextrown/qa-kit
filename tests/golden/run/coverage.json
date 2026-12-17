@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "시나리오 4개가 앱 ID 8개 중 6개를 씁니다 (75%)\n\n  HeaderView           ··········   0/1  \n  LoginViewController  ████████··   3/4  \n  HomeViewController   ██████████   3/3  \n\n안 쓴 ID까지: qakit coverage --unused · UI: qakit ui → 커버리지\n",
+  "stderr": "",
+  "calls": []
+}

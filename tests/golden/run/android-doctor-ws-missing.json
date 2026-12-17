@@ -1,0 +1,16 @@
+{
+  "code": 1,
+  "stdout": "작업공간: <TMP>/work/android-run\n✅ JDK: <TMP>/jdk\n✅ Android SDK: <TMP>/sdk\n✅ adb 설치됨\n✅ emulator 설치됨\n✅ AVD: other\n✅ AVD 설정 (GPU 가속·하드웨어 키보드)\n✅ 연결된 기기: emulator-5554 sdk emu64a\n❌ Gradle 프로젝트 아님: <TMP>/work/android-run/app-src\n   → qakit.yml의 app.project에 settings.gradle(.kts)가 있는 폴더를 적으세요\n✅ packageName: com.example.droid\n❌ AVD 'pixel' 없음\n   → qakit android setup --avd pixel\n\n",
+  "stderr": "❌ 문제 2개\n   → 위 → 안내대로 고친 뒤 다시 qakit doctor\n",
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "emulator",
+      "-list-avds"
+    ]
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "❌ 앱에 없는 ID: HomeViewController.settingButton (비슷한 ID: HomeViewController.settingsButton, LoginViewController.loginButton, HomeViewController.titleLabel)\n   → 앱에서 이름이 바뀌었는지 Generated/QAIDs.swift 또는 qakit dump-ui로 확인하세요\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}
