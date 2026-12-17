@@ -1,0 +1,15 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 실행할 단계가 필요합니다.\n   → 예) qakit do 'tap: home_search_button'  ·  qakit do dump\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}

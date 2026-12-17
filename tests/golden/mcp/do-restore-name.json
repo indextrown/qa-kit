@@ -1,0 +1,12 @@
+{
+  "code": 0,
+  "stdout": "✅ 이전 기록을 되살렸습니다: 단계 6개 (원래 기록은 이전 기록으로 남김)\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"<AT>\"}\n{\"event\": \"launch\", \"at\": \"<AT>\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"<AT>\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"<AT>\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"<AT>\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"<AT>\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"<AT>\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"<AT>\"}\n깨진 줄\n",
+    "work/ios-run/QA/.qakit/do-steps-prev/": [
+      "<STAMP>.jsonl"
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "기록된 단계가 없습니다. qakit do launch 뒤 단계를 실행하면 통과한 단계가 쌓입니다.\n",
+  "stderr": "",
+  "calls": []
+}

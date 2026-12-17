@@ -1065,22 +1065,33 @@ pub fn cmd_readme(workspace: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// 도구 버전 `VERSION+커밋` (`kit_version`).
+static KIT_VERSION: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// 도구 버전 `VERSION+커밋` (`kit_version`). 한 번 실행 안에서는 다시 써요.
 pub fn kit_version() -> String {
-    static V: OnceLock<String> = OnceLock::new();
-    V.get_or_init(|| {
-        let file = kit_dir().join("VERSION");
-        let v = if file.exists() {
-            py::strip(&std::fs::read_to_string(&file).unwrap_or_default()).to_string()
-        } else {
-            "dev".into()
-        };
-        match results::git(kit_dir(), &["rev-parse", "--short", "HEAD"]) {
-            Some(c) if !c.is_empty() => format!("{v}+{c}"),
-            _ => v,
-        }
-    })
-    .clone()
+    KIT_VERSION
+        .lock()
+        .unwrap()
+        .get_or_insert_with(read_kit_version)
+        .clone()
+}
+
+/// 기억해 둔 도구 버전을 버려요 (`kit_version.cache_clear()`). `qakit update`가 받은 뒤 다시 읽어요.
+pub fn forget_kit_version() {
+    *KIT_VERSION.lock().unwrap() = None;
+}
+
+fn read_kit_version() -> String {
+    let file = kit_dir().join("VERSION");
+    let v = if file.exists() {
+        py::strip(&std::fs::read_to_string(&file).unwrap_or_default()).to_string()
+    } else {
+        "dev".into()
+    };
+    match results::git(kit_dir(), &["rev-parse", "--short", "HEAD"]) {
+        Some(c) if !c.is_empty() => format!("{v}+{c}"),
+        _ => v,
+    }
 }
 
 fn simplify_re() -> &'static regex::Regex {

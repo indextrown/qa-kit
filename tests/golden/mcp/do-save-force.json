@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "stdout": "✅ 시나리오 초안: <TMP>/work/ios-run/QA/scenarios/login.qa.yml (단계 2개)\n⚠️  qakit do launch 뒤의 기록이 아닙니다. 시나리오는 앱을 새로 켜고 시작하므로 앞부분(진입 단계)이 빠졌을 수 있습니다\n✅ 형식·ID 검사 통과 → 다듬은 뒤 qakit run login\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "work/ios-run/QA/scenarios/login.qa.yml": "name: login\n# (qakit do 기록에서 만든 초안, <MINUTE>) 무엇을 확인하는지 1~2줄로 바꿔 쓰고, 판정(expect)을 더한다.\nsteps:\n  - tap: LoginViewController.loginButton\n  - hide-keyboard: true\n"
+  }
+}

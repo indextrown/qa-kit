@@ -1,0 +1,58 @@
+{
+  "code": 0,
+  "stdout": "✅ 보관소 → <TMP>/work/ws/QA\n⚠️  저장 기록에 있는데 없는 파일 1개: NOTES.md\nℹ️  저장 이후 바뀐 파일 2개: qakit.yml, scenarios/a.qa.yml\n   소스 1개 → ID 1개 → Runner/UITests/Generated/QAIDs.swift\n앱 빌드·설치: 빌드 기록 없음\n앱 빌드 중: Demo (Debug, debug) — 처음엔 몇 분 걸립니다\n✅ 설치: Demo.app → iPhone 17\n⚠️  secrets.txt가 없습니다 (보안상 저장·복구하지 않음). <TMP>/work/ws/QA/secrets.txt에 다시 넣으세요.\n✅ 복구 완료 — AI 없이 바로 실행할 수 있습니다:\n   qakit run a\n   qakit test   (Swift 테스트)\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "sysctl",
+      "-n",
+      "hw.optional.arm64"
+    ],
+    [
+      "xcodebuild",
+      "build",
+      "-project",
+      "<TMP>/work/ws/Demo.xcodeproj",
+      "-scheme",
+      "Demo",
+      "-configuration",
+      "Debug",
+      "-destination",
+      "generic/platform=iOS Simulator",
+      "-derivedDataPath",
+      "<TMP>/work/ws/QA/.build/app",
+      "ARCHS=arm64",
+      "ONLY_ACTIVE_ARCH=YES",
+      "-onlyUsePackageVersionsFromResolvedFile"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "install",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "<TMP>/work/ws/QA/.build/app/Build/Products/Debug-iphonesimulator/Demo.app"
+    ]
+  ],
+  "files": {
+    "work/ws/QA/": [
+      ".build/app/Build/Products/Debug-iphonesimulator/Demo.app/Info.plist",
+      ".qakit/ids.json",
+      ".qakit/installed.json",
+      "README.md",
+      "Runner/UITests/Generated/QAIDs.swift",
+      "qa.lock.json",
+      "qakit.yml",
+      "results/build-app.log",
+      "scenarios/a.qa.yml",
+      "secrets.example.txt"
+    ]
+  }
+}

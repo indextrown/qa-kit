@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "stdout": "✅ Claude Code: <TMP>/work/ios-run/QA/.mcp.json\n이 폴더에서 claude를 열면 qakit 도구를 쓸지 묻습니다 (처음 한 번). 확인: /mcp\n.mcp.json에는 이 Mac의 경로가 들어 있으니 git에 올리지 않는 편이 좋습니다\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "work/ios-run/QA/.mcp.json": "{\n  \"mcpServers\": {\n    \"qakit\": {\n      \"command\": \"<KIT>/bin/qakit\",\n      \"args\": [\n        \"-w\",\n        \"<TMP>/work/ios-run/QA\",\n        \"--no-slim\",\n        \"mcp\"\n      ]\n    }\n  }\n}\n"
+  }
+}

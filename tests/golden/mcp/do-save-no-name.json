@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 저장할 시나리오 이름이 필요합니다.\n   → 예) qakit do save home-12-banner\n",
+  "calls": []
+}

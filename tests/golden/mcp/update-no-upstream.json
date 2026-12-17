@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 브랜치 main에 연결된 원격 브랜치가 없습니다.\n   → git -C <TMP>/kit branch -u origin/main\n",
+  "calls": []
+}

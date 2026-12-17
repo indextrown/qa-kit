@@ -6,7 +6,7 @@
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -75,7 +75,18 @@ pub fn home_dir() -> PathBuf {
 
 // ─────────────────────────────── 출력 ───────────────────────────────
 
+static INFO_TO_STDERR: AtomicBool = AtomicBool::new(false);
+
+/// 안내 문구를 stderr로 보내요 (`qakit mcp`의 `sys.stdout = sys.stderr`). stdout은 JSON-RPC 줄만 나가야 해요.
+pub fn set_info_to_stderr(on: bool) {
+    INFO_TO_STDERR.store(on, Ordering::Relaxed);
+}
+
 pub fn info(msg: &str) {
+    if INFO_TO_STDERR.load(Ordering::Relaxed) {
+        eprintln!("{msg}");
+        return;
+    }
     println!("{msg}");
     let _ = std::io::stdout().flush();
 }

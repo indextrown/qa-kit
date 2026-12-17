@@ -272,6 +272,51 @@ fn run_command_step4(ns: &Namespace, func: &str) -> Option<base::Result<i32>> {
             ns_bool(ns, "unused"),
             ns_bool(ns, "json"),
         )),
+        _ => run_command_step5(ns, func),
+    }
+}
+
+/// 5단계 명령: 저장 · do · MCP · 업데이트 (`70_save_do` · `85_mcp_ai` · `86_ui_server`의 `cmd_do` · `90_update_main`).
+fn run_command_step5(ns: &Namespace, func: &str) -> Option<base::Result<i32>> {
+    use qakit_core::{save, update};
+    let done = |r: base::Result<()>| Some(r.map(|_| 0));
+    let ws = ns_str(ns, "workspace");
+    match func {
+        "cmd_save" => done(save::cmd_save(
+            ws.as_deref(),
+            ns_str(ns, "message").as_deref(),
+        )),
+        "cmd_restore" => done(save::cmd_restore(&save::RestoreArgs {
+            workspace: ws,
+            from_name: ns_str(ns, "from_name"),
+            to: ns_str(ns, "to"),
+            force: ns_bool(ns, "force"),
+        })),
+        "cmd_history" => done(save::cmd_history(
+            ws.as_deref(),
+            ns_int(ns, "n").unwrap_or(20),
+            ns_str(ns, "test").as_deref(),
+        )),
+        "cmd_install_skill" => done(save::cmd_install_skill(ns_bool(ns, "uninstall"))),
+        "cmd_serve" => done(save::cmd_serve(&save::ServeArgs {
+            workspace: ws,
+            status: ns_bool(ns, "status"),
+            stop: ns_bool(ns, "stop"),
+            idle: ns_int(ns, "idle").unwrap_or(1800),
+            no_launch: ns_bool(ns, "no_launch"),
+        })),
+        "cmd_do" => done(save::cmd_do(&save::DoArgs {
+            workspace: ws,
+            step: ns_strs(ns, "step"),
+            force: ns_bool(ns, "force"),
+            no_record: ns_bool(ns, "no_record"),
+            title: ns_str(ns, "title"),
+            tag: ns_strs(ns, "tag"),
+            start: ns_str(ns, "start"),
+            timeout: ns_int(ns, "timeout").unwrap_or(120),
+            settle: ns.get("settle").and_then(Value::as_f64).unwrap_or(0.5),
+        })),
+        "cmd_update" => done(update::cmd_update(ns_bool(ns, "check"))),
         _ => None,
     }
 }

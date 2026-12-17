@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "확인 중: <TMP>/kit (main, 1.0.0+292fcb8)\n✅ 이미 최신입니다: qakit 1.0.0+292fcb8 (main)\n   로컬에만 있는 커밋 1개가 있습니다\n",
+  "stderr": "",
+  "calls": []
+}

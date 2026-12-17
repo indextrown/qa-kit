@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 시나리오 이름으로 쓸 수 없습니다: 'bad name!'\n   → 영문·숫자·한글·-·_ 만. 예) qakit do save home-12-banner\n",
+  "calls": []
+}

@@ -3,7 +3,7 @@
   py_dump.py parse <qakit 인자...>       argparse 결과(Namespace)를 JSON으로. 명령은 실행하지 않는다
   py_dump.py workspace [<작업공간>]      _find_workspace 결과(Workspace 필드)를 JSON으로. 빌드 종류는 QAKIT_DUMP_BUILD
   py_dump.py call <함수> <인자...>       qakit 함수 하나를 불러 결과를 JSON으로 (3단계: 기기 · 슬림 · 도구 모듈 · 안드로이드,
-                                         4단계: 결과 요약 · 실행 · 벤치의 계산 함수).
+                                         4단계: 결과 요약 · 실행 · 벤치의 계산 함수, 5단계: MCP · AI · do 함수).
                                          --slim/--no-slim/--device/--secrets는 QAKIT_DUMP_SLIM(1|0)·QAKIT_DUMP_DEVICE·
                                          QAKIT_DUMP_SECRETS
 
@@ -163,6 +163,8 @@ def call(name, args):
             out(q.android_avd_config(args[0]).read_text())
     elif call_run(q, name, args):
         pass
+    elif call_mcp(q, name, args):
+        pass
     else:
         sys.exit(f"모르는 함수: {name}")
 
@@ -286,6 +288,125 @@ def call_run(q, name, args):
     elif name == "screens_alike":
         nums = [int(a) for a in args]
         out([q.screens_alike(b"x" * a, b"x" * b) for a, b in zip(nums[::2], nums[1::2])])
+    else:
+        return False
+    return True
+
+
+MCP_YAML_VALUES = ["abc", "LoginView.button", "true", "null", "yes", "a b", "1abc", "_x-y.z", "", "한글", 'q"uote',
+                   True, False, 3, 2.5, None, ["a", 1, {"b": "c d"}], {"id": "x", "index": 0},
+                   {"type": "button", "label": "닫기"}, {"all": [{"visible": "A"}, {"missing": {"label": "B"}}]}]
+
+FLOW_TEXT_VALUES = ["abc", "", " a", "a ", "{x", "[x", '"x', "'x", "&x", "*x", "!x", "|x", ">x", "%x", "@x", "`x", "#x",
+                    "-x", "a,b", "a{b", "a}b", "a[b", "a]b", "a#b", "a: b", "a:b", 'a"b', True, False, 3, 2.5, None,
+                    {"a": "b", "c": [1, "x y"]}, [], {}, ["a", {"b": True}]]
+
+GESTURES = [("long_press", {"target": "A"}), ("long_press", {"target": {"label": "B"}, "seconds": 2}),
+            ("drag", {"from": "A", "to": "B"}), ("drag", {"from": "A"}), ("drag", {"from": "A", "dir": "left", "distance": 0.5}),
+            ("drag", {"from": {"id": "A", "index": 1}, "to": None, "dir": None, "seconds": 1.5})]
+
+TARGETS = ["LoginViewController.loginButton", "nope", {"id": "LoginViewController.loginButton", "index": 1},
+           {"type": "button", "label": "닫기"}, {"type": "button", "label": "닫기", "index": 1},
+           {"type": "button", "label": "닫기", "index": 5}, {"label": "닫기"}, {"type": "any", "contains": "이메"},
+           {"type": "text", "label": "로그인"}, {"type": "textfield", "contains": "이메"}, {"foo": "bar"},
+           {"type": "securetextfield", "label": "비밀번호"}]
+
+FAILURE_TEXTS = ["❌ 같은 대상이 2개 — 골라", "❌ A가 B를 덮고 있음", "❌ 누르기 전에 이미 기대 효과가 맞음",
+                 "단계: tap: A\n❌ 탭 뒤 기대 효과가 나타나지 않음", "❌ 화면 밖에 있음", "❌ 앱이 종료됨", "❌ ANR",
+                 "❌ 시뮬레이터에 X가 설치되어 있지 않습니다", "❌ 알 수 없는 단계: foo", "❌ 글자를 넣지 못함",
+                 "❌ 나타나지 않음: X (5초)", "❌ 기대 조건 실패: { visible: X }", "❌ 180초 안에 끝나지 않음",
+                 "timeout: 2\n그냥 실패", "", "→ 화면 구조에 없음", "알 수 없는 오류"]
+
+
+def call_mcp(q, name, args):
+    """5단계 함수들 (MCP · AI · do). 처리했으면 True."""
+    import tempfile
+    if name == "ai_command":
+        ws = q.find_workspace(None)
+        d = Path(tempfile.mkdtemp())
+        rows = []
+        for engine, kw in (("claude", {}), ("claude", {"read_source": True, "direct": True}),
+                           ("claude", {"chat": {"id": "S-1", "resume": False}, "model": "opus", "effort": "high"}),
+                           ("claude", {"chat": {"id": "S-1", "resume": True}, "model": "gpt", "effort": "huge"}),
+                           ("codex", {"direct": True})):
+            cmd = q.ai_command(engine, ws, d, "목표 프롬프트", 40, **kw)
+            rows.append({"cmd": cmd, "mcp": json.loads((d / "mcp.json").read_text(encoding="utf-8"))
+                         if (d / "mcp.json").exists() else None})
+            (d / "mcp.json").unlink(missing_ok=True)
+        out({"rows": rows, "cwd": [str(q.ai_cwd(ws, False)), str(q.ai_cwd(ws, True))]})
+    elif name == "ai_events":
+        res = []
+        for engine, text in (("claude", args[0]), ("codex", args[1])):
+            for obj in json.loads(text):
+                res.append(q.ai_events(engine, obj))
+        out(res)
+    elif name == "ai_prompts":
+        out([q.ai_prompt("로그인 확인", 10, True), q.ai_prompt("검색", 5, False, direct=True),
+             q.ai_scenario_prompt("홈 설정", 15),
+             q.ai_scenario_prompt("홈 설정", 15, name="home-03", tags=["smoke", "홈"], start="open-app",
+                                  source="/app/src", context="- 그때 목표: x")])
+    elif name == "ai_workspace_context":
+        ws = q.find_workspace(None)
+        out(q.ai_workspace_context(ws))
+    elif name == "ai_sessions":
+        ws = q.find_workspace(None)
+        res = {"list": q.ai_sessions(ws)}
+        if args:
+            d = ws.results_dir / "ai" / args[0]
+            res["full"] = q.ai_session_info(ws, d, full=True)
+            res["context"] = q.ai_session_context(ws, d)
+            res["short"] = q.ai_session_context(ws, d, limit=50)
+        out(res)
+    elif name == "ai_engines":
+        out(q.ai_engines())
+    elif name == "mcp_yaml":
+        out([q.mcp_yaml(v) for v in MCP_YAML_VALUES] + [q.tap_condition(v) for v in MCP_YAML_VALUES[-3:]]
+            + [q.tap_condition({"hidden": "A", "exists": "B", "any": [{"visible": "C"}, "x"], "all": "no"})])
+    elif name == "flow_text":
+        out([q.flow_text(v) for v in FLOW_TEXT_VALUES])
+    elif name == "gesture_step":
+        out([q.gesture_step(n, a) for n, a in GESTURES])
+    elif name == "find_element":
+        parsed = q.ui_parse_dump(args[0])
+        res = []
+        for t in TARGETS:
+            for strict in (False, True):
+                el, why = q.find_element(t, parsed, strict=strict)
+                res.append([el and {k: el[k] for k in ("type", "id", "labelRaw", "x", "y")}, why])
+        els = parsed["elements"]
+        res.append([q._describe(els, i) for i in range(len(els))])
+        res.append([q.covered_by(els, i, parsed["screen"]) for i in range(len(els))])
+        res.append([q.McpSession.center(e, parsed["screen"]) for e in els])
+        out(res)
+    elif name == "screen_diff":
+        rows = [q.screen_rows(q.ui_parse_dump(a)) for a in args]
+        res = [[list(r) for r in rows[0]]]
+        for i in range(len(rows)):
+            for j in range(len(rows)):
+                res.append(q.screen_diff(rows[i], rows[j]))
+        res.append([q.rows_same(rows[0], rows[0]), q.rows_same(rows[0], rows[1]), q.rows_same(None, rows[0])])
+        parsed = q.ui_parse_dump(args[0])
+        for query, under in ((None, None), ("button", None), ("닫기", None), (None, "LoginViewController.view"),
+                             ("이메", "LoginViewController.view"), (None, "nope")):
+            picked, note = q.filter_rows(rows[0], parsed, query, under)
+            res.append([[list(r) for r in picked] if picked is not None else None, note])
+        out(res)
+    elif name == "failure_code":
+        out([q.failure_code(t) for t in FAILURE_TEXTS])
+    elif name == "qakit_child_args":
+        ws = q.find_workspace(None)
+        out({"args": q.qakit_child_args(ws), "slim": ws.slim, "explicit": ws.slim_explicit, "build": ws.build})
+    elif name == "build_scenario_text":
+        ws = q.find_workspace(None)
+        res = [q.build_scenario_text(ws, "n-01"),
+               q.build_scenario_text(ws, "n-02", title="제목: 있음", description="한 줄\n\n두 줄", tags=["a b", "c"],
+                                     start="open-app"),
+               q.build_scenario_text(ws, "n-03", recorded=(["tap: A", "wait: B"], True))]
+        try:
+            q.build_scenario_text(ws, "n-04", recorded=([], False))
+        except ValueError as e:
+            res.append(str(e))
+        out(res)
     else:
         return False
     return True

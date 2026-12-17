@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "qakit do launch 이후 통과한 단계 6개:\n   1. tap: LoginViewController.loginButton\n   2. wait: HomeViewController.titleLabel\n   3. { tap: HomeViewController.settingsButton, timeout: 3 }\n   4. wait: { for: { label: \"설정\" }, timeout: 8 }\n   5. type: { into: LoginViewController.emailField, text: \"a, b\" }\n   6. swipe:\n  on: HomeViewController.shipTable\n  dir: up\n   → 시나리오로: qakit do save <이름>\n",
+  "stderr": "",
+  "calls": []
+}

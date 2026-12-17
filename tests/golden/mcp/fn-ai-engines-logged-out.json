@@ -1,0 +1,25 @@
+{
+  "code": 0,
+  "stdout": "[\n {\n  \"id\": \"claude\",\n  \"name\": \"Claude Code\",\n  \"version\": \"2.1.0\",\n  \"ready\": false,\n  \"note\": \"로그인 필요: 터미널에서 claude 실행 후 /login\",\n  \"tested\": true\n },\n {\n  \"id\": \"codex\",\n  \"name\": \"Codex\",\n  \"version\": \"codex-cli 0.9.0\",\n  \"ready\": true,\n  \"note\": \"Logged in using ChatGPT\",\n  \"tested\": false\n }\n]\n",
+  "stderr": "",
+  "calls": [
+    [
+      "claude",
+      "--version"
+    ],
+    [
+      "claude",
+      "auth",
+      "status"
+    ],
+    [
+      "codex",
+      "--version"
+    ],
+    [
+      "codex",
+      "login",
+      "status"
+    ]
+  ]
+}

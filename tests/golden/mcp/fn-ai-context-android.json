@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "\"## 이 작업공간 (미리 알려 줌 — list_common_steps·list_scenarios를 다시 부르지 않아도 됨)\\n- droid-run: 안드로이드 에뮬레이터 pixel · 빌드 debug · 앱 com.example.droid · 화면 좌표는 dp\\n- 공통 단계 (step 도구로 \\\"use: <이름>\\\" — 여러 화면을 한 번에 지나감. 맞는 것이 있으면 하나씩 누르지 말고 이것부터):\\n  - use: open-app — \\n- 시나리오: login(로그인)\\n- 조작 도구(tap·swipe·type_text·step)의 결과에 조작 뒤 화면(직전과 달라진 줄)과 확인 줄이 붙어 온다 — 그걸로 충분하면 screen을 다시 부르지 않는다.\\n- 앱이 죽거나 멈추거나 네트워크 오류가 의심되면 logs 도구로 로그·크래시를 본다.\"\n",
+  "stderr": "",
+  "calls": []
+}

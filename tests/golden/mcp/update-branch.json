@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "⚠️  설치 폴더가 feature 브랜치입니다. 배포 버전은 main입니다 (개발 중이 아니면 git -C <TMP>/kit switch main)\n확인 중: <TMP>/kit (feature, 1.0.0+e46629c)\n새 버전: 1.0.0+e46629c → 1.1.0 (커밋 2개)\n   012b27f 버그 고침\n   9adfe50 기능 추가\n받으려면: qakit update\n",
+  "stderr": "",
+  "calls": []
+}

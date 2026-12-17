@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "{\n \"args\": [\n  \"--slim\"\n ],\n \"slim\": true,\n \"explicit\": true,\n \"build\": \"debug\"\n}\n",
+  "stderr": "",
+  "calls": []
+}

@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n \"long-press: A\",\n \"long-press: { on: { label: B }, seconds: 2 }\",\n \"drag: { from: A, to: B }\",\n \"drag: { from: A, dir: up }\",\n \"drag: { from: A, dir: left, distance: 0.5 }\",\n \"drag: { from: { id: A, index: 1 }, dir: up, seconds: 1.5 }\"\n]\n",
+  "stderr": "",
+  "calls": []
+}

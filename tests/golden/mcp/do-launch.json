@@ -1,0 +1,95 @@
+{
+  "code": 0,
+  "stdout": "시나리오 실행기 빌드 중 (도구가 바뀌었을 때 한 번)...\n상주 실행기 시작 중 (앱 실행 포함 1분 안팎)...\n✅ 상주 실행기 준비됨 (포트 N, N초)\n✅ N초 · 실행기 시작 포함 전체 N초\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo"
+    ],
+    [
+      "xcodebuild",
+      "-version"
+    ],
+    [
+      "xcodegen",
+      "generate",
+      "--quiet",
+      "--spec",
+      "<TMP>/qhome/src/ScenarioRunner/project.yml",
+      "--project",
+      "<TMP>/qhome/src/ScenarioRunner"
+    ],
+    [
+      "xcodebuild",
+      "build-for-testing",
+      "-project",
+      "<TMP>/qhome/src/ScenarioRunner/QAScenarioRunner.xcodeproj",
+      "-scheme",
+      "ScenarioTests",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-derivedDataPath",
+      "<TMP>/qhome/.build/scenario-runner"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo",
+      "data"
+    ],
+    [
+      "xcodebuild",
+      "test-without-building",
+      "-xctestrun",
+      "<TMP>/qhome/.build/scenario-runner/Build/Products/Runner_iphonesimulator.xctestrun",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-resultBundlePath",
+      "<TMP>/home/.qakit/serve/AAAAAAAA-0000-0000-0000-000000000001.xcresult",
+      "-only-testing",
+      "ScenarioTests/ScenarioTests/test_serve"
+    ],
+    [
+      "env",
+      "TEST_RUNNER_QA_ARG_APP_PREFS=/fake/containers/com.example.demo.app/Library/Preferences/com.example.demo.plist",
+      "TEST_RUNNER_QA_ARG_SERVE_IDLE=1800",
+      "TEST_RUNNER_QA_ARG_SERVE_LAUNCH=1",
+      "TEST_RUNNER_QA_ARG_SERVE_STATE=<TMP>/home/.qakit/serve/AAAAAAAA-0000-0000-0000-000000000001.runner.json",
+      "TEST_RUNNER_QA_ARG_SERVE_TOKEN=<TOKEN>",
+      "TEST_RUNNER_QA_BUNDLE_ID=com.example.demo",
+      "TEST_RUNNER_QA_LANGUAGE=ko",
+      "TEST_RUNNER_QA_LOCALE=ko_KR",
+      "TEST_RUNNER_QA_RESULTS_DIR=<TMP>/work/ios-run/QA/results",
+      "TEST_RUNNER_QA_SECRETS_FILE=<TMP>/work/ios-run/QA/secrets.txt",
+      "TEST_RUNNER_QA_SECRET_PASSWORD=hunter2secret",
+      "TEST_RUNNER_QA_SECRET_USER=tester",
+      "TEST_RUNNER_QA_TAPS_FILE=<TMP>/work/ios-run/QA/.qakit/taps.jsonl"
+    ],
+    [
+      "serve",
+      "/launch",
+      {},
+      true
+    ]
+  ],
+  "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"event\": \"launch\", \"at\": \"<AT>\"}\n",
+    "work/ios-run/QA/.qakit/do-steps-prev/": [
+      "<STAMP>.jsonl"
+    ]
+  }
+}
