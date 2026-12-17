@@ -542,6 +542,64 @@ pub fn handoff(screen: &Screen, scenario: bool) -> Handoff {
     }
 }
 
+/// 실행 출력 한 줄의 종류 (`classify_log`) — 줄마다 아이콘 · 색을 달리 그려요.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LogKind {
+    /// ✅ … (끝 줄이면 결과 폴더가 `path`에)
+    Ok,
+    /// ⚠️ …
+    Warn,
+    /// ❌ …
+    Fail,
+    /// `[qakit-note]` 같은 실행기 메모 — 흐리게
+    Note,
+    /// 들여 쓴 이어지는 줄 (힌트 · 실패 내용)
+    Detail,
+    /// 그 밖의 줄 (시나리오 실행: … · 상주 실행기로 실행 …)
+    Plain,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LogLine {
+    pub kind: LogKind,
+    pub text: String,
+    pub path: Option<String>,
+}
+
+/// `qakit run` 출력 한 줄 → 종류 · 보일 글 · 결과 폴더. 빈 줄은 `None`(줄 사이 여백으로 충분해요).
+pub fn classify_log(line: &str) -> Option<LogLine> {
+    let t = line.trim();
+    if t.is_empty() {
+        return None;
+    }
+    let strip = |p: &str| t[p.len()..].trim_start().to_string();
+    let (kind, mut text) = if t.starts_with("✅") {
+        (LogKind::Ok, strip("✅"))
+    } else if t.starts_with("⚠️") {
+        (LogKind::Warn, strip("⚠️"))
+    } else if t.starts_with("⚠") {
+        (LogKind::Warn, strip("⚠"))
+    } else if t.starts_with("❌") {
+        (LogKind::Fail, strip("❌"))
+    } else if t.starts_with("[qakit-") {
+        let rest = t.find(']').map_or(t, |i| &t[i + 1..]);
+        (LogKind::Note, rest.trim().to_string())
+    } else if line.starts_with(' ') || line.starts_with('\t') || t.starts_with('→') {
+        (LogKind::Detail, t.to_string())
+    } else {
+        (LogKind::Plain, t.to_string())
+    };
+    let mut path = None;
+    for sep in [" — 결과: ", " - 결과: "] {
+        if let Some(i) = text.find(sep) {
+            path = Some(text[i + sep.len()..].trim().to_string());
+            text.truncate(i);
+            break;
+        }
+    }
+    Some(LogLine { kind, text, path })
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -661,6 +719,29 @@ mod tests {
         let one = [&rows[0]];
         assert!(group_summary(&one).all_passed);
         assert_eq!(exit_text(0), "모두 통과");
+        let l = |s: &str| classify_log(s).unwrap();
+        assert_eq!(l("⚠️  앱 재사용은 start:가 있어야").kind, LogKind::Warn);
+        assert_eq!(
+            l("⚠️  앱 재사용은 start:가 있어야").text,
+            "앱 재사용은 start:가 있어야"
+        );
+        let n = l("  [qakit-note] 앱 다시 실행 (start: 조건이 없음)");
+        assert_eq!(
+            (n.kind, n.text.as_str()),
+            (LogKind::Note, "앱 다시 실행 (start: 조건이 없음)")
+        );
+        let done =
+            l("✅ 통과 (5.7초, 상주 실행기) — 결과: /tmp/QA/results/2026-12-18/00-56-36_run_a");
+        assert_eq!(done.kind, LogKind::Ok);
+        assert_eq!(done.text, "통과 (5.7초, 상주 실행기)");
+        assert_eq!(
+            done.path.as_deref(),
+            Some("/tmp/QA/results/2026-12-18/00-56-36_run_a")
+        );
+        assert_eq!(l("❌ 실패: tap 로그인").kind, LogKind::Fail);
+        assert_eq!(l("   → qakit init --worktree").kind, LogKind::Detail);
+        assert_eq!(l("시나리오 실행: 홈 (home.qa.yml)").kind, LogKind::Plain);
+        assert!(classify_log("   ").is_none());
         assert_eq!(exit_text(130), "멈춤");
         assert_eq!(exit_text(7), "종료 코드 7");
     }

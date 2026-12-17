@@ -27,25 +27,58 @@ use super::device::{self, amber, sky, tool_bar, tool_btn, tool_sep, Robot};
 use super::live::{dump_screen, Device};
 use super::model::Handoff;
 use super::panels::JobWatch;
-use super::{card, card_head, follow_jobs, lucide, page_header, Nav};
+use super::{card, follow_jobs, lucide, page_header, Nav};
 use crate::live::frame::Shown;
 use crate::live::select::has_id;
 use crate::state::model as app_model;
 
-pub const AI_MODELS: [(&str, &str); 4] = [
-    ("", "계정 기본"),
-    ("opus", "Opus — 가장 꼼꼼함"),
-    ("sonnet", "Sonnet — 빠르고 저렴"),
-    ("haiku", "Haiku — 가장 빠름"),
+/// (값, 메뉴 이름, 짧은 이름) — 빈 값은 Claude Code 계정에 정해 둔 것을 따라요.
+pub const AI_MODELS: [(&str, &str, &str); 4] = [
+    ("", "계정 기본값 (Claude Code 설정을 따름)", "기본 모델"),
+    ("opus", "Opus — 가장 꼼꼼함", "Opus"),
+    ("sonnet", "Sonnet — 빠르고 저렴", "Sonnet"),
+    ("haiku", "Haiku — 가장 빠름", "Haiku"),
 ];
-pub const AI_EFFORTS: [(&str, &str); 6] = [
-    ("", "추론: 기본"),
-    ("low", "추론: 낮음"),
-    ("medium", "추론: 보통"),
-    ("high", "추론: 높음"),
-    ("xhigh", "추론: 매우 높음"),
-    ("max", "추론: 최대"),
+/// `claude --effort`: 답하기 전에 얼마나 오래 생각하는지.
+pub const AI_EFFORTS: [(&str, &str, &str); 6] = [
+    ("", "계정 기본값", "기본"),
+    ("low", "낮음 — 빠름", "낮음"),
+    ("medium", "보통", "보통"),
+    ("high", "높음", "높음"),
+    ("xhigh", "매우 높음", "매우 높음"),
+    ("max", "최대 — 가장 느림", "최대"),
 ];
+
+fn short_of(opts: &[(&str, &str, &'static str)], v: &str) -> &'static str {
+    opts.iter().find(|o| o.0 == v).map_or(opts[0].2, |o| o.2)
+}
+
+/// 위쪽 설정 줄에 보이는 한 줄 (모델 · 생각 깊이 · 소스 · 누르는 방식).
+pub fn settings_line(s: &crate::state::Settings) -> String {
+    format!(
+        "{} · 생각 깊이 {} · 앱 소스 {} · {}",
+        short_of(&AI_MODELS, &s.ai_model),
+        short_of(&AI_EFFORTS, &s.ai_effort),
+        if s.ai_read_source {
+            "읽음"
+        } else {
+            "안 읽음"
+        },
+        if s.ai_direct_touch {
+            "직접 터치"
+        } else {
+            "XCUITest로 누름"
+        },
+    )
+}
+
+fn edit_settings(cx: &mut gpui::App, f: impl FnOnce(&mut crate::state::Settings)) {
+    app_model(cx).update(cx, |m, cx| {
+        f(&mut m.settings);
+        m.settings.save();
+        cx.notify();
+    });
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChatMode {
@@ -59,23 +92,34 @@ pub enum ChatMode {
 const MODES: [(ChatMode, &str, &str, &str); 3] = [
     (
         ChatMode::Scenario,
-        "시나리오로",
+        "시나리오로 남기기",
         "file-check",
-        "흐름을 말로 적으면 AI가 눌러 보며 시나리오로 저장합니다 (재생 통과해야 저장, `ai` 태그).",
+        "말한 흐름을 AI가 눌러 보고, 재생이 통과하면 저장",
     ),
     (
         ChatMode::Chat,
         "대화",
         "message-square",
-        "짧게 시키고 바로 답을 받습니다. 지금 화면에서 이어서.",
+        "묻거나 시키면 지금 화면에서 바로 답",
     ),
     (
         ChatMode::Task,
         "맡기기",
         "clipboard-list",
-        "목표와 시간을 주면 AI가 혼자 QA하고 보고서를 대화에 붙입니다.",
+        "정한 시간 동안 혼자 탐색 QA, 끝나면 보고서",
     ),
 ];
+
+/// 빈 대화에 보이는 첫 말.
+fn intro(mode: ChatMode) -> &'static str {
+    match mode {
+        ChatMode::Scenario => {
+            "어떤 흐름을 시나리오로 남길까요? 이름 · 시작 단계는 비워 두면 AI가 정해요."
+        }
+        ChatMode::Chat => "앱에 대해 묻거나 시켜 보세요. 대화는 이어져요.",
+        ChatMode::Task => "무엇을 확인할지 적고 시간을 고르세요. 끝나면 보고서가 대화에 붙어요.",
+    }
+}
 
 fn examples(mode: ChatMode) -> &'static [&'static str] {
     match mode {
@@ -543,34 +587,6 @@ impl AiChat {
         })
         .detach();
     }
-
-    fn pick(
-        id: &'static str,
-        current: &str,
-        opts: &'static [(&'static str, &'static str)],
-        disabled: bool,
-        on_pick: impl Fn(&'static str, &mut gpui::App) + 'static,
-    ) -> AnyElement {
-        let label = opts
-            .iter()
-            .find(|(v, _)| *v == current)
-            .map(|(_, l)| *l)
-            .unwrap_or(opts[0].1);
-        let on_pick = Rc::new(on_pick);
-        Button::new(id)
-            .xsmall()
-            .label(label)
-            .disabled(disabled)
-            .dropdown_menu(move |menu, _, _| {
-                let mut m = menu;
-                for (v, l) in opts {
-                    let f = on_pick.clone();
-                    m = m.item(PopupMenuItem::new(*l).on_click(move |_, _, cx| f(v, cx)));
-                }
-                m
-            })
-            .into_any_element()
-    }
 }
 
 impl Render for AiChat {
@@ -603,22 +619,12 @@ impl Render for AiChat {
             .map(|l| l.iter().map(Json::py_str).collect())
             .unwrap_or_default();
         let cost = self.job.get("result").and_then(|r| f64_of(r.get("cost")));
-        let mode_info = MODES.iter().find(|m| m.0 == self.mode).unwrap();
         let dir = self.job.get_str("dir").map(String::from);
         let chat_file = (self.job.get("chat").is_some_and(Json::truthy))
             .then(|| dir.clone())
             .flatten();
         let ws_results = self.ws.results_dir.clone();
         let weak = cx.entity().downgrade();
-        let set = |f: fn(&mut crate::state::Settings, &'static str)| {
-            move |v: &'static str, cx: &mut gpui::App| {
-                app_model(cx).update(cx, |m, cx| {
-                    f(&mut m.settings, v);
-                    m.settings.save();
-                    cx.notify();
-                });
-            }
-        };
         let bubble_user = |text: String, task: bool| {
             h_flex().justify_end().child(
                 div()
@@ -639,30 +645,58 @@ impl Render for AiChat {
         let list = v_flex()
             .id("ai-chat-list")
             .track_scroll(&self.scroll)
-            .min_h(px(288.))
-            .max_h(px(560.))
+            .min_h(px(360.))
+            .max_h(px(600.))
             .overflow_y_scroll()
-            .px_3()
-            .py_3()
-            .gap_2()
+            .px_4()
+            .py_4()
+            .gap_3()
             .text_sm()
             .when(items.is_empty(), |v| {
+                let mode_icon = MODES.iter().find(|m| m.0 == self.mode).unwrap().2;
                 v.child(
                     v_flex()
-                        .py_6()
-                        .gap_2()
+                        .py_8()
+                        .px_4()
+                        .gap_4()
                         .items_center()
-                        .text_xs()
-                        .text_color(t.muted_foreground)
                         .child(
-                            "말로 시키면 AI가 화면을 읽고 조작한 뒤 답합니다. 대화는 이어집니다.",
+                            div()
+                                .size(px(40.))
+                                .rounded_full()
+                                .bg(t.muted)
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .child(lucide(mode_icon).text_color(t.muted_foreground)),
                         )
-                        .child(h_flex().flex_wrap().justify_center().gap_1p5().children(
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_center()
+                                .text_color(t.muted_foreground)
+                                .child(intro(self.mode)),
+                        )
+                        .child(v_flex().w_full().max_w(px(460.)).gap_2().children(
                             examples(self.mode).iter().enumerate().map(|(i, x)| {
-                                Button::new(("ai-ex", i))
-                                    .xsmall()
-                                    .ghost()
-                                    .label(*x)
+                                let hover = t.muted;
+                                h_flex()
+                                    .id(("ai-ex", i))
+                                    .gap_2()
+                                    .px_3()
+                                    .py_2()
+                                    .rounded_lg()
+                                    .border_1()
+                                    .border_color(t.border)
+                                    .text_sm()
+                                    .cursor_pointer()
+                                    .hover(move |d| d.bg(hover))
+                                    .child(div().flex_1().child(*x))
+                                    .child(
+                                        Icon::new(IconName::ChevronRight)
+                                            .small()
+                                            .text_color(t.muted_foreground),
+                                    )
                                     .on_click(cx.listener(move |this, _, w, cx| {
                                         this.input.update(cx, |s, cx| s.set_value(*x, w, cx));
                                     }))
@@ -865,82 +899,172 @@ impl Render for AiChat {
                         .child(format!("마지막 응답 ${c:.2}")),
                 )
             });
-        let tabs = h_flex()
-            .gap_0p5()
-            .p_0p5()
-            .rounded_md()
-            .bg(t.muted)
-            .children(MODES.iter().map(|(m, label, icon, _)| {
+        // 모드: 카드 맨 위 세 칸 (이름 + 한 줄 설명)
+        let (muted_bg, primary) = (t.muted, t.primary);
+        let modes = h_flex()
+            .items_stretch()
+            .gap_2()
+            .p_3()
+            .border_b_1()
+            .border_color(t.border)
+            .children(MODES.iter().map(|(m, label, icon, sub)| {
                 let m = *m;
-                Button::new(SharedString::from(format!("ai-mode-{label}")))
-                    .xsmall()
-                    .icon(lucide(icon))
-                    .label(*label)
-                    .when(self.mode == m, |b| b.primary())
-                    .when(self.mode != m, |b| b.ghost())
+                let on = self.mode == m;
+                v_flex()
+                    .id(SharedString::from(format!("ai-mode-{label}")))
+                    .flex_1()
+                    .min_w_0()
+                    .gap_1()
+                    .px_3()
+                    .py_2p5()
+                    .rounded_lg()
+                    .border_1()
+                    .cursor_pointer()
+                    .when(on, |d| d.border_color(primary).bg(primary.opacity(0.06)))
+                    .when(!on, |d| {
+                        d.border_color(t.border).hover(move |d| d.bg(muted_bg))
+                    })
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.mode = m;
                         cx.notify();
                     }))
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .text_sm()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(lucide(icon).small())
+                            .child(*label),
+                    )
+                    .child(div().text_xs().text_color(t.muted_foreground).child(*sub))
             }));
-        // 대화 · 맡기기가 같이 쓰는 설정 (시나리오로는 늘 XCUITest)
-        let direct_touch = || {
-            Checkbox::new("ai-direct-touch")
-                .checked(s.ai_direct_touch)
-                .label("직접 터치 (좌표로 바로 누름, 끄면 XCUITest)")
+        // AI 설정: 모델 · 생각 깊이 · 소스 읽기 · 직접 터치를 한 메뉴에 이름과 함께
+        let settings_btn = {
+            let s2 = s.clone();
+            Button::new("ai-settings")
+                .small()
+                .ghost()
+                .icon(IconName::Settings)
+                .label("AI 설정")
                 .disabled(busy)
-                .on_click(|v: &bool, _, cx| {
-                    let v = *v;
-                    app_model(cx).update(cx, |m, cx| {
-                        m.settings.ai_direct_touch = v;
-                        m.settings.save();
-                        cx.notify();
-                    })
+                .dropdown_menu(move |menu, _, _| {
+                    let mut m = menu.min_w(px(320.)).label("모델");
+                    for &(v, l, _) in AI_MODELS.iter() {
+                        m = m.item(PopupMenuItem::new(l).checked(s2.ai_model == v).on_click(
+                            move |_, _, cx| edit_settings(cx, |s| s.ai_model = v.into()),
+                        ));
+                    }
+                    m = m
+                        .separator()
+                        .label("생각 깊이 — 높을수록 느리지만 꼼꼼해요");
+                    for &(v, l, _) in AI_EFFORTS.iter() {
+                        m = m.item(PopupMenuItem::new(l).checked(s2.ai_effort == v).on_click(
+                            move |_, _, cx| edit_settings(cx, |s| s.ai_effort = v.into()),
+                        ));
+                    }
+                    let (src, direct) = (s2.ai_read_source, s2.ai_direct_touch);
+                    m.separator()
+                        .label("허용 · 누르는 방식")
+                        .item(
+                            PopupMenuItem::new("앱 소스 코드 읽기 (비밀 파일은 막음)")
+                                .checked(src)
+                                .on_click(move |_, _, cx| {
+                                    edit_settings(cx, |s| s.ai_read_source = !src)
+                                }),
+                        )
+                        .item(
+                            PopupMenuItem::new("직접 터치 — 좌표로 바로 누름 (끄면 XCUITest)")
+                                .checked(direct)
+                                .on_click(move |_, _, cx| {
+                                    edit_settings(cx, |s| s.ai_direct_touch = !direct)
+                                }),
+                        )
                 })
+        };
+        let toolbar = h_flex()
+            .px_4()
+            .py_2()
+            .gap_1()
+            .border_b_1()
+            .border_color(t.border)
+            .child(
+                h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .gap_1p5()
+                    .text_xs()
+                    .text_color(t.muted_foreground)
+                    .child(Icon::new(IconName::Bot).small())
+                    .child(
+                        div()
+                            .truncate()
+                            .child(format!("Claude Code · {}", settings_line(&s))),
+                    ),
+            )
+            .when_some(chat_file, |h, d| {
+                h.child(
+                    Button::new("ai-chat-file")
+                        .small()
+                        .ghost()
+                        .label("기록")
+                        .tooltip("이 대화 기록(chat.md) 열기")
+                        .on_click(move |_, _, cx| {
+                            cx.open_with_system(&ws_results.join(&d).join("chat.md"));
+                        }),
+                )
+            })
+            .child(
+                Button::new("ai-new-chat")
+                    .small()
+                    .ghost()
+                    .icon(lucide("message-square-plus"))
+                    .label("새 대화")
+                    .tooltip("새 대화 (AI가 앞 대화를 잊음)")
+                    .disabled(busy || self.events.is_empty())
+                    .on_click(cx.listener(|this, _, _, cx| this.new_chat(cx))),
+            )
+            .child(settings_btn);
+        let field = |label: &'static str| {
+            div()
+                .flex_shrink_0()
+                .text_sm()
+                .text_color(t.muted_foreground)
+                .child(label)
         };
         let options = match self.mode {
             ChatMode::Task => Some(
                 h_flex()
-                    .gap_2()
+                    .gap_5()
                     .flex_wrap()
-                    .text_xs()
-                    .child({
+                    .child(h_flex().gap_2().child(field("시간")).child({
                         let cur = s.ai_minutes;
                         Button::new("ai-minutes")
-                            .xsmall()
+                            .small()
+                            .outline()
                             .label(format!("{cur}분까지"))
                             .dropdown_menu(move |menu, _, _| {
                                 let mut m = menu;
                                 for min in [3i64, 5, 10, 20, 30] {
                                     m = m.item(
-                                        PopupMenuItem::new(format!("{min}분까지")).on_click(
-                                            move |_, _, cx| {
-                                                app_model(cx).update(cx, |m, cx| {
-                                                    m.settings.ai_minutes = min;
-                                                    m.settings.save();
-                                                    cx.notify();
-                                                })
-                                            },
-                                        ),
+                                        PopupMenuItem::new(format!("{min}분까지"))
+                                            .checked(min == cur)
+                                            .on_click(move |_, _, cx| {
+                                                edit_settings(cx, |s| s.ai_minutes = min)
+                                            }),
                                     );
                                 }
                                 m
                             })
-                    })
+                    }))
                     .child(
                         Checkbox::new("ai-save")
                             .checked(s.ai_save)
                             .label("확인한 경로를 시나리오로 저장")
                             .on_click(|v: &bool, _, cx| {
                                 let v = *v;
-                                app_model(cx).update(cx, |m, cx| {
-                                    m.settings.ai_save = v;
-                                    m.settings.save();
-                                    cx.notify();
-                                })
+                                edit_settings(cx, |s| s.ai_save = v)
                             }),
                     )
-                    .child(direct_touch())
                     .into_any_element(),
             ),
             ChatMode::Scenario => {
@@ -948,45 +1072,55 @@ impl Render for AiChat {
                 let w2 = weak.clone();
                 Some(
                     h_flex()
-                        .gap_1p5()
-                        .child(div().flex_1().child(Input::new(&self.sc_name).xsmall()))
+                        .gap_5()
                         .child(
-                            Button::new("ai-sc-start")
-                                .xsmall()
-                                .label(if self.sc_start.is_empty() {
-                                    "시작 단계: AI가 고름".to_string()
-                                } else {
-                                    format!("use: {}", self.sc_start)
-                                })
-                                .tooltip("앱을 켠 뒤 먼저 밟을 공통 단계")
-                                .dropdown_menu(move |menu, _, _| {
-                                    let mut m = menu.max_h(px(300.)).scrollable(true);
-                                    for f in
-                                        std::iter::once(String::new()).chain(files.iter().cloned())
-                                    {
-                                        let w = w2.clone();
-                                        let label = if f.is_empty() {
-                                            "시작 단계: AI가 고름".to_string()
-                                        } else {
-                                            format!("use: {f}")
-                                        };
-                                        m = m.item(PopupMenuItem::new(label).on_click(
-                                            move |_, _, cx| {
-                                                let f = f.clone();
-                                                let _ = w.update(cx, |this, cx| {
-                                                    this.sc_start = f;
-                                                    cx.notify();
-                                                });
-                                            },
-                                        ));
-                                    }
-                                    m
-                                }),
+                            h_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_2()
+                                .child(field("이름"))
+                                .child(div().flex_1().child(Input::new(&self.sc_name).small())),
+                        )
+                        .child(
+                            h_flex().gap_2().child(field("시작 단계")).child(
+                                Button::new("ai-sc-start")
+                                    .small()
+                                    .outline()
+                                    .label(if self.sc_start.is_empty() {
+                                        "AI가 고름".to_string()
+                                    } else {
+                                        format!("use: {}", self.sc_start)
+                                    })
+                                    .tooltip("앱을 켠 뒤 먼저 밟을 공통 단계")
+                                    .dropdown_menu(move |menu, _, _| {
+                                        let mut m = menu.max_h(px(300.)).scrollable(true);
+                                        for f in std::iter::once(String::new())
+                                            .chain(files.iter().cloned())
+                                        {
+                                            let w = w2.clone();
+                                            let label = if f.is_empty() {
+                                                "AI가 고름".to_string()
+                                            } else {
+                                                format!("use: {f}")
+                                            };
+                                            m = m.item(PopupMenuItem::new(label).on_click(
+                                                move |_, _, cx| {
+                                                    let f = f.clone();
+                                                    let _ = w.update(cx, |this, cx| {
+                                                        this.sc_start = f;
+                                                        cx.notify();
+                                                    });
+                                                },
+                                            ));
+                                        }
+                                        m
+                                    }),
+                            ),
                         )
                         .into_any_element(),
                 )
             }
-            ChatMode::Chat => Some(h_flex().text_xs().child(direct_touch()).into_any_element()),
+            ChatMode::Chat => None,
         };
         let send_label = if running {
             "대기열에"
@@ -998,48 +1132,8 @@ impl Render for AiChat {
             }
         };
         card(cx)
-            .child(card_head(
-                h_flex().gap_1p5().child(Icon::new(IconName::Bot).small()).child("대화"),
-                vec![
-                    Self::pick("ai-model", &s.ai_model, &AI_MODELS, busy, set(|s, v| s.ai_model = v.into())),
-                    Self::pick("ai-effort", &s.ai_effort, &AI_EFFORTS, busy, set(|s, v| s.ai_effort = v.into())),
-                    Checkbox::new("ai-readsrc")
-                        .checked(s.ai_read_source)
-                        .label("소스")
-                        .disabled(busy)
-                        .on_click(|v: &bool, _, cx| {
-                            let v = *v;
-                            app_model(cx).update(cx, |m, cx| {
-                                m.settings.ai_read_source = v;
-                                m.settings.save();
-                                cx.notify();
-                            })
-                        })
-                        .into_any_element(),
-                    Button::new("ai-chat-file")
-                        .xsmall()
-                        .ghost()
-                        .label("기록")
-                        .tooltip("chat.md 열기")
-                        .when(chat_file.is_none(), |b| b.invisible())
-                        .on_click(move |_, _, cx| {
-                            if let Some(d) = &chat_file {
-                                cx.open_with_system(&ws_results.join(d).join("chat.md"));
-                            }
-                        })
-                        .into_any_element(),
-                    Button::new("ai-new-chat")
-                        .xsmall()
-                        .ghost()
-                        .icon(lucide("message-square-plus"))
-                        .label("새 대화")
-                        .tooltip("새 대화 (AI가 앞 대화를 잊음)")
-                        .disabled(busy || self.events.is_empty())
-                        .on_click(cx.listener(|this, _, _, cx| this.new_chat(cx)))
-                        .into_any_element(),
-                ],
-                cx,
-            ))
+            .child(modes)
+            .child(toolbar)
             .when_some(self.engine_note.clone(), |c, n| {
                 c.child(
                     div()
@@ -1054,23 +1148,24 @@ impl Render for AiChat {
             .child(list)
             .child(
                 v_flex()
-                    .p_3()
-                    .gap_2()
+                    .px_4()
+                    .pt_4()
+                    .pb_3()
+                    .gap_3()
                     .border_t_1()
                     .border_color(t.border)
-                    .child(tabs)
-                    .child(div().text_xs().text_color(t.muted_foreground).child(mode_info.3))
                     .children(options)
                     .when_some(self.error.clone(), |v, e| {
-                        v.child(div().text_xs().text_color(t.danger).child(e))
+                        v.child(div().text_sm().text_color(t.danger).child(e))
                     })
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(div().flex_1().child(Input::new(&self.input)))
+                            .child(div().flex_1().child(Input::new(&self.input).large()))
                             .when(running, |h| {
                                 h.child(
                                     Button::new("ai-stop")
+                                        .large()
                                         .danger()
                                         .icon(IconName::Square)
                                         .label("멈춤")
@@ -1081,6 +1176,7 @@ impl Render for AiChat {
                             .when(can_queue, |h| {
                                 h.child(
                                     Button::new("ai-interrupt")
+                                        .large()
                                         .icon(lucide("zap"))
                                         .label("끼어들기")
                                         .tooltip("지금 하던 일을 멈추고 이 말을 바로 보냄 (대화는 이어짐)")
@@ -1091,6 +1187,7 @@ impl Render for AiChat {
                             .when(!running || can_queue, |h| {
                                 h.child(
                                     Button::new("ai-send")
+                                        .large()
                                         .primary()
                                         .icon(lucide("send"))
                                         .label(send_label)
@@ -1101,7 +1198,7 @@ impl Render for AiChat {
                             }),
                     )
                     .child(div().text_xs().text_color(t.muted_foreground).child(
-                        "Claude Code 계정 사용량이 듭니다 · AI는 qakit 도구만 쓰고, 되돌릴 수 없는 일(삭제·결제 등)은 분명히 시킬 때만 합니다",
+                        "Claude Code 계정 사용량이 듭니다 · AI는 qakit 도구만 쓰고, 되돌릴 수 없는 일(삭제 · 결제 등)은 분명히 시킬 때만 합니다",
                     )),
             )
     }
@@ -1133,6 +1230,8 @@ pub struct AiView {
     bounds: Rc<Cell<Bounds<Pixels>>>,
     note: Option<(String, Instant)>,
     pub device_note: Option<String>,
+    /// 기기 칸 너비 (도구 막대 + 폰). AI 활동 칸이 이보다 넓어지지 않게 (긴 줄이 칸을 넓혀 대화를 창 밖으로 밀었어요).
+    col_w: Pixels,
 }
 
 impl EventEmitter<Nav> for AiView {}
@@ -1176,6 +1275,7 @@ impl AiView {
             bounds: Rc::new(Cell::new(Bounds::default())),
             note: None,
             device_note: Some("기기를 준비하는 중…".into()),
+            col_w: px(480.),
         }
     }
 
@@ -1272,8 +1372,8 @@ impl AiView {
         if self.robot.tick() {
             dirty = true;
         }
-        if self.cursor && !self.taps_busy && self.last_taps.elapsed() >= Duration::from_millis(150)
-        {
+        // 50ms마다 탭 기록 끝만 읽어요 (작은 파일 끝부분이라 가벼워요) → 커서가 탭을 바로 따라가요
+        if self.cursor && !self.taps_busy && self.last_taps.elapsed() >= Duration::from_millis(50) {
             self.taps_busy = true;
             self.last_taps = Instant::now();
             let first = !self.taps_started;
@@ -1391,7 +1491,9 @@ impl AiView {
             ),
             self.max_h,
         );
-        let (w, h, _) = size;
+        let (w, h, landscape) = size;
+        // 도구 막대(≈40) + 사이(16) + 폰 테두리 (device::phone 여백 두 번)
+        self.col_w = px(40.) + px(16.) + w + if landscape { px(18.) } else { px(22.) };
         let mut layers = Vec::new();
         if let (true, Some(d), Some(scr)) = (self.layer, &self.els, dump_screen) {
             let bounds = self.bounds.clone();
@@ -1564,7 +1666,7 @@ impl Render for AiView {
         v_flex()
             .child(page_header(
                 "AI로 기록",
-                "흐름을 말로 적으면 AI(Claude Code)가 qakit 도구로 앱을 직접 눌러 보며 시나리오로 남깁니다(`ai` 태그). 시나리오 없이 묻고 싶으면 대화, 오래 걸리는 탐색 QA는 맡기기를 고릅니다. 지난 세션은 결과 → AI 세션에 있습니다. 사용량은 그 AI 계정에서 씁니다.",
+                "말로 시키면 AI(Claude Code)가 앱을 직접 눌러 봅니다. 시나리오로 남기거나, 묻거나, 탐색 QA를 맡기세요. 지난 세션은 결과 → AI 세션에 있습니다.",
                 vec![],
                 cx,
             ))
@@ -1573,18 +1675,22 @@ impl Render for AiView {
                 h_flex()
                     .items_start()
                     .gap_6()
-                    .child(
+                    .w_full()
+                    .child({
+                        let device = self.render_device(cx);
                         v_flex()
                             .flex_shrink_0()
+                            .w(self.col_w)
                             .gap_4()
-                            .child(self.render_device(cx))
-                            .child(self.activity.clone()),
-                    )
+                            .child(device)
+                            .child(div().w_full().overflow_hidden().child(self.activity.clone()))
+                    })
                     .child(
                         div()
                             .flex_1()
-                            .min_w(px(320.))
-                            .max_w(px(560.))
+                            .min_w(px(420.))
+                            .max_w(px(760.))
+                            .overflow_hidden()
                             .child(self.chat.clone()),
                     ),
             )

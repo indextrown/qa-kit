@@ -138,6 +138,7 @@ pub enum BadgeTone {
     Muted,
     Warn,
     Bad,
+    Good,
 }
 
 pub fn badge(text: impl Into<SharedString>, tone: BadgeTone, cx: &App) -> impl IntoElement {
@@ -146,6 +147,7 @@ pub fn badge(text: impl Into<SharedString>, tone: BadgeTone, cx: &App) -> impl I
         BadgeTone::Muted => (t.muted_foreground, t.muted),
         BadgeTone::Warn => (t.warning, t.warning.opacity(0.15)),
         BadgeTone::Bad => (t.danger, t.danger.opacity(0.12)),
+        BadgeTone::Good => (t.success, t.success.opacity(0.12)),
     };
     div()
         .flex_shrink_0()

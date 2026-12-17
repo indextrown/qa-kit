@@ -124,6 +124,23 @@ impl ScenariosView {
     pub fn set_jobs(&mut self, jobs: Arc<Jobs>, cx: &mut Context<Self>) {
         let rx = jobs.subscribe();
         self.job = RunJob::from_json(&jobs.run_state(0));
+        // 개발용: QAKIT_APP_RUN=<시나리오>면 열자마자 그것 하나를 돌려요 (실행 칸을 손 대지 않고 보려고).
+        if let Some(name) = std::env::var("QAKIT_APP_RUN")
+            .ok()
+            .filter(|n| !n.is_empty())
+        {
+            let (j, req) = (
+                jobs.clone(),
+                RunRequest {
+                    scenarios: vec![Json::str(name)],
+                    tags: Vec::new(),
+                    options: Json::from_pairs([("reuse", Json::Bool(true))]),
+                },
+            );
+            cx.background_executor()
+                .spawn(async move { j.start_run(&req, None) })
+                .detach();
+        }
         self.jobs = Some(jobs);
         let weak = cx.entity().downgrade();
         cx.spawn(async move |_, cx| {
@@ -313,41 +330,145 @@ impl ScenariosView {
         let job = &self.job;
         let args = job.args.clone()?;
         let elapsed = job.elapsed();
+        let t = cx.theme().clone();
         let status = if job.running {
-            div()
-                .text_color(cx.theme().muted_foreground)
-                .child(format!("· 실행 중 {elapsed}s"))
+            badge(format!("실행 중 · {elapsed}초"), BadgeTone::Warn, cx)
         } else {
             let code = job.code.unwrap_or(-1);
-            div()
-                .text_color(if code == 0 {
-                    cx.theme().success
+            badge(
+                format!("{} · {elapsed}초", model::exit_text(code)),
+                if code == 0 {
+                    BadgeTone::Good
                 } else {
-                    cx.theme().danger
-                })
-                .child(format!("· 끝 ({}, {elapsed}s)", model::exit_text(code)))
+                    BadgeTone::Bad
+                },
+                cx,
+            )
         };
+        // 터미널처럼 한 덩어리가 아니라 줄마다: 아이콘 칸 + 읽기 쉬운 글. 메모는 흐리게, 결과 폴더는 버튼으로.
+        let rows = job
+            .lines
+            .iter()
+            .filter_map(|l| model::classify_log(l))
+            .enumerate()
+            .map(|(i, l)| {
+                let (icon, color) = match l.kind {
+                    model::LogKind::Ok => (Some(super::lucide("circle-check")), t.success),
+                    model::LogKind::Warn => (Some(super::lucide("triangle-alert")), t.warning),
+                    model::LogKind::Fail => (Some(Icon::new(IconName::CircleX)), t.danger),
+                    model::LogKind::Note => (None, t.muted_foreground),
+                    model::LogKind::Detail | model::LogKind::Plain => (None, t.foreground),
+                };
+                let strong = matches!(l.kind, model::LogKind::Ok | model::LogKind::Fail);
+                let quiet = matches!(l.kind, model::LogKind::Note | model::LogKind::Detail);
+                v_flex()
+                    .gap_1()
+                    .when(strong, |d| d.mt_1())
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .items_start()
+                            .child(
+                                div()
+                                    .w(px(16.))
+                                    .flex_shrink_0()
+                                    .pt(px(2.))
+                                    .flex()
+                                    .justify_center()
+                                    .when_some(icon, |d, i| d.child(i.small().text_color(color)))
+                                    .when(l.kind == model::LogKind::Note, |d| {
+                                        d.child(
+                                            div()
+                                                .mt(px(5.))
+                                                .size(px(4.))
+                                                .rounded_full()
+                                                .bg(t.muted_foreground.opacity(0.6)),
+                                        )
+                                    }),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .when(quiet, |d| d.text_xs().text_color(t.muted_foreground))
+                                    .when(!quiet, |d| d.text_sm())
+                                    .when(strong, |d| {
+                                        d.font_weight(FontWeight::SEMIBOLD).text_color(color)
+                                    })
+                                    .when(l.kind == model::LogKind::Detail, |d| d.pl_2())
+                                    .child(SharedString::from(l.text.clone())),
+                            ),
+                    )
+                    .when_some(l.path.clone(), |v, p| {
+                        let shown = p.clone();
+                        v.child(
+                            h_flex()
+                                .pl(px(24.))
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .truncate()
+                                        .text_xs()
+                                        .text_color(t.muted_foreground)
+                                        .font_family(t.mono_font_family.clone())
+                                        .child(shown),
+                                )
+                                .child(
+                                    Button::new(("run-open", i))
+                                        .xsmall()
+                                        .ghost()
+                                        .icon(super::lucide("folder-open"))
+                                        .label("결과 폴더")
+                                        .on_click(move |_, _, cx| {
+                                            cx.open_with_system(std::path::Path::new(&p))
+                                        }),
+                                ),
+                        )
+                    })
+            });
         Some(
             card(cx)
                 .mb_4()
                 .child(card_head(
                     h_flex().gap_2().child("실행").child(status),
-                    vec![super::mono(args, cx)
-                        .text_color(cx.theme().muted_foreground)
+                    vec![div()
+                        .max_w(px(520.))
+                        .truncate()
+                        .text_xs()
+                        .font_family(t.mono_font_family.clone())
+                        .text_color(t.muted_foreground)
+                        .child(args)
                         .into_any_element()],
                     cx,
                 ))
                 .child(
-                    div()
+                    v_flex()
                         .id("run-log")
-                        .max_h(px(288.))
+                        .max_h(px(320.))
                         .overflow_y_scroll()
                         .track_scroll(&self.log_scroll)
-                        .p_4()
-                        .font_family(cx.theme().mono_font_family.clone())
-                        .text_xs()
-                        .line_height(px(19.))
-                        .child(SharedString::from(job.lines.join("\n"))),
+                        .px_4()
+                        .py_3()
+                        .gap_1p5()
+                        .children(rows)
+                        .when(job.running, |v| {
+                            v.child(
+                                h_flex()
+                                    .gap_2()
+                                    .text_xs()
+                                    .text_color(t.muted_foreground)
+                                    .child(
+                                        div()
+                                            .w(px(16.))
+                                            .flex()
+                                            .justify_center()
+                                            .child(super::lucide("loader-circle").small()),
+                                    )
+                                    .child("실행 중…"),
+                            )
+                        }),
                 )
                 .into_any_element(),
         )
@@ -799,7 +920,8 @@ impl Render for ScenariosView {
                                                         cx,
                                                     ))
                                                 })
-                                                .when(sum.all_passed, |h| {
+                                                // 펼쳐 있으면 줄마다 '통과'가 보여요 — 접혔을 때만 묶음 결과를 보여요
+                                                .when(sum.all_passed && folded, |h| {
                                                     h.child(
                                                         div()
                                                             .text_xs()

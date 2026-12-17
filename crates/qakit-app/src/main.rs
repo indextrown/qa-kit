@@ -212,15 +212,27 @@ gpui_kit_assets::icon_assets!(
         Wrench,
         MonitorSmartphone,
         Clock,
-        Trash
+        Trash,
+        TriangleAlert,
+        CircleCheck,
+        FolderOpen
     ]
 );
+
+/// AI · 실행기 커서 (`device::Robot`): 채운 화살표와 그보다 조금 큰 테두리. 끝이 (3,2)예요.
+const CURSOR_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 2 L3 18.5 L7.2 14.6 L10.1 21 L12.9 19.8 L10.1 13.5 L16 13.5 Z" fill="black"/></svg>"#;
+const CURSOR_EDGE_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 2 L3 18.5 L7.2 14.6 L10.1 21 L12.9 19.8 L10.1 13.5 L16 13.5 Z" fill="black" stroke="black" stroke-width="2.6" stroke-linejoin="round"/></svg>"#;
 
 /// 기본 아이콘 + 더 담은 아이콘.
 struct AppAssets;
 
 impl gpui::AssetSource for AppAssets {
     fn load(&self, path: &str) -> gpui::Result<Option<std::borrow::Cow<'static, [u8]>>> {
+        match path {
+            "icons/qakit-cursor.svg" => return Ok(Some(CURSOR_SVG.as_bytes().into())),
+            "icons/qakit-cursor-edge.svg" => return Ok(Some(CURSOR_EDGE_SVG.as_bytes().into())),
+            _ => {}
+        }
         match ExtraIcons.load(path)? {
             Some(bytes) => Ok(Some(bytes)),
             None => gpui_kit_assets::Assets.load(path),

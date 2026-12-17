@@ -194,6 +194,8 @@ struct Move {
 pub struct Robot {
     pub offset: i64,
     started: bool,
+    /// 마지막으로 간 자리 — 커서가 숨은 뒤에도 다음 탭은 여기서 미끄러져 가요.
+    last: Option<(f32, f32)>,
     queue: Vec<(Json, Instant)>,
     robot: Option<Move>,
     ripples: Vec<Mark>,
@@ -271,7 +273,11 @@ impl Robot {
     }
 
     fn go(&mut self, p: (f32, f32), kind: &str, secs: f32) {
-        let from = self.here().unwrap_or(p);
+        let from = self.here().or(self.last).unwrap_or(p);
+        self.last = Some(p);
+        // 멀수록 조금 더 길게 (0.12 ~ 0.3초) — 가까운 탭은 바로 닿아요
+        let dist = ((p.0 - from.0).powi(2) + (p.1 - from.1).powi(2)).sqrt();
+        let secs = secs.min(0.12 + dist * 0.4).clamp(0.08, 0.3);
         self.robot = Some(Move {
             from,
             to: p,
@@ -287,12 +293,12 @@ impl Robot {
         match kind {
             "tap-done" | "press-done" => {
                 self.pending = None;
-                self.go(p, "tap", 0.2);
+                self.go(p, "tap", 0.12);
                 self.press(p);
             }
             "drag-done" => self.go(p, "drag", 0.5),
             _ => {
-                self.go(p, kind, 0.2);
+                self.go(p, kind, 0.3);
                 if kind == "tap" || kind == "press" {
                     self.pending = Some(Mark {
                         x: p.0,
@@ -331,14 +337,21 @@ impl Robot {
         {
             self.dot = None;
         }
+        // 다음 탭까지 제자리에 있어요 (AI는 탭 사이에 몇 초 생각해요). 오래 쉬면 숨겨요.
+        let had = self.robot.is_some();
         if self
             .robot
             .as_ref()
-            .is_some_and(|m| now.duration_since(m.at) > Duration::from_millis(1500))
+            .is_some_and(|m| now.duration_since(m.at) > Duration::from_secs(6))
         {
             self.robot = None;
         }
-        !due.is_empty() || self.robot.is_some() || !self.ripples.is_empty() || self.dot.is_some()
+        let expired = had && self.robot.is_none();
+        let moving = self
+            .robot
+            .as_ref()
+            .is_some_and(|m| m.at.elapsed().as_secs_f32() < m.secs + 0.05);
+        !due.is_empty() || moving || expired || !self.ripples.is_empty() || self.dot.is_some()
     }
 
     /// 화면 위에 겹쳐 그려요.
@@ -397,22 +410,33 @@ impl Robot {
                     )),
                     _ => None,
                 };
+                // 끝(왼쪽 위 3,2 / 24)이 누르는 자리에 오게. 흰 테두리 + 진한 몸통이라 밝은 앱 · 어두운 앱 둘 다 보여요.
                 d.child(
                     div()
                         .absolute()
-                        .left(x - size * 0.18)
-                        .top(y - size * 0.18)
+                        .left(x - size * (3. / 24.))
+                        .top(y - size * (2. / 24.))
+                        .size(size)
                         .child(
-                            lucide("mouse-pointer-2")
-                                .size(size)
-                                .text_color(gpui::white()),
+                            div().absolute().top_0().left_0().child(
+                                lucide("qakit-cursor-edge")
+                                    .size(size)
+                                    .text_color(gpui::white()),
+                            ),
+                        )
+                        .child(
+                            div().absolute().top_0().left_0().child(
+                                lucide("qakit-cursor")
+                                    .size(size)
+                                    .text_color(gpui::rgb(0x111111)),
+                            ),
                         )
                         .when_some(tag, |d, t| {
                             d.child(
                                 h_flex()
                                     .absolute()
-                                    .left(px(20.))
-                                    .top(px(16.))
+                                    .left(size * 0.75)
+                                    .top(size * 0.7)
                                     .px_1p5()
                                     .py_0p5()
                                     .rounded_sm()
