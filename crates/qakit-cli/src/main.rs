@@ -317,6 +317,12 @@ fn run_command_step5(ns: &Namespace, func: &str) -> Option<base::Result<i32>> {
             settle: ns.get("settle").and_then(Value::as_f64).unwrap_or(0.5),
         })),
         "cmd_update" => done(update::cmd_update(ns_bool(ns, "check"))),
+        "cmd_mcp" => done(qakit_core::mcp::cmd_mcp(&qakit_core::mcp::McpArgs {
+            workspace: ws,
+            action: ns_str(ns, "action").unwrap_or_else(|| "serve".into()),
+            claude: ns_bool(ns, "claude"),
+            codex: ns_bool(ns, "codex"),
+        })),
         _ => None,
     }
 }

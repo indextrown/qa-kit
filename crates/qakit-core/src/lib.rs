@@ -2,6 +2,7 @@
 //!
 //! 명령(`qakit-cli`)과 QA Kit 앱(`qakit-app`)이 같은 함수를 불러요. 모듈은 `fail()` 대신 [`base::Fail`]을 돌려줘요.
 
+pub mod ai;
 pub mod android;
 pub mod base;
 pub mod bench;
@@ -9,6 +10,8 @@ pub mod build;
 pub mod device;
 pub mod difflib;
 pub mod hash;
+pub mod mcp;
+pub mod mcp_text;
 pub mod py;
 pub mod results;
 pub mod run;

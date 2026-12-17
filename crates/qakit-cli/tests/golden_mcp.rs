@@ -37,7 +37,12 @@ const GIT: &str = "/usr/bin/git";
 
 /// 시각 · 걸린 시간 · 포트 · 프로세스 번호처럼 실행마다 다른 값을 고정 글자로 바꿔요.
 fn normalize_more(text: &str) -> String {
-    let rules: [(&str, &str); 16] = [
+    let rules: [(&str, &str); 17] = [
+        // 300자에서 잘린 요약 속 임시 폴더 경로는 `<TMP>`로 못 바꿔요. 맥마다 다른 앞부분만 바꿔요.
+        (
+            r"(?:/private)?/var/folders/[A-Za-z0-9_]+/[A-Za-z0-9_]+/T/",
+            "<SYSTMP>/",
+        ),
         (r"\d{4}-\d{2}-\d{2}/\d{2}-\d{2}-\d{2}_", "<DAY>/<HMS>_"),
         (r"\.video-\d+-\d+\.mp4", ".video-<N>.mp4"),
         (r"\b[0-9a-f]{40}\b", "<TOKEN>"),

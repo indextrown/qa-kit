@@ -287,7 +287,7 @@ fn dispatch(name: &str, args: &[String]) -> Result<i32> {
             }
         }
         _ => {
-            if !call_run(name, args)? {
+            if !call_run(name, args)? && !call_mcp(name, args)? {
                 eprintln!("모르는 함수: {name}");
                 return Ok(1);
             }
@@ -617,6 +617,364 @@ fn call_run(name: &str, args: &[String]) -> Result<bool> {
                     .map(|c| Json::Bool(build::screens_alike(&vec![b'x'; c[0]], &vec![b'x'; c[1]])))
                     .collect(),
             ));
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+// ─────────────────────────────── 5단계: MCP · AI · do (`py_dump.call_mcp`) ───────────────────────────────
+
+const MCP_YAML_VALUES: &str = r#"["abc", "LoginView.button", "true", "null", "yes", "a b", "1abc", "_x-y.z", "", "한글", "q\"uote",
+ true, false, 3, 2.5, null, ["a", 1, {"b": "c d"}], {"id": "x", "index": 0},
+ {"type": "button", "label": "닫기"}, {"all": [{"visible": "A"}, {"missing": {"label": "B"}}]}]"#;
+
+const FLOW_TEXT_VALUES: &str = r##"["abc", "", " a", "a ", "{x", "[x", "\"x", "'x", "&x", "*x", "!x", "|x", ">x", "%x", "@x", "`x", "#x",
+ "-x", "a,b", "a{b", "a}b", "a[b", "a]b", "a#b", "a: b", "a:b", "a\"b", true, false, 3, 2.5, null,
+ {"a": "b", "c": [1, "x y"]}, [], {}, ["a", {"b": true}]]"##;
+
+const GESTURES: &str = r#"[["long_press", {"target": "A"}], ["long_press", {"target": {"label": "B"}, "seconds": 2}],
+ ["drag", {"from": "A", "to": "B"}], ["drag", {"from": "A"}], ["drag", {"from": "A", "dir": "left", "distance": 0.5}],
+ ["drag", {"from": {"id": "A", "index": 1}, "to": null, "dir": null, "seconds": 1.5}]]"#;
+
+const TARGETS: &str = r#"["LoginViewController.loginButton", "nope", {"id": "LoginViewController.loginButton", "index": 1},
+ {"type": "button", "label": "닫기"}, {"type": "button", "label": "닫기", "index": 1},
+ {"type": "button", "label": "닫기", "index": 5}, {"label": "닫기"}, {"type": "any", "contains": "이메"},
+ {"type": "text", "label": "로그인"}, {"type": "textfield", "contains": "이메"}, {"foo": "bar"},
+ {"type": "securetextfield", "label": "비밀번호"}]"#;
+
+const FAILURE_TEXTS: [&str; 17] = [
+    "❌ 같은 대상이 2개 — 골라",
+    "❌ A가 B를 덮고 있음",
+    "❌ 누르기 전에 이미 기대 효과가 맞음",
+    "단계: tap: A\n❌ 탭 뒤 기대 효과가 나타나지 않음",
+    "❌ 화면 밖에 있음",
+    "❌ 앱이 종료됨",
+    "❌ ANR",
+    "❌ 시뮬레이터에 X가 설치되어 있지 않습니다",
+    "❌ 알 수 없는 단계: foo",
+    "❌ 글자를 넣지 못함",
+    "❌ 나타나지 않음: X (5초)",
+    "❌ 기대 조건 실패: { visible: X }",
+    "❌ 180초 안에 끝나지 않음",
+    "timeout: 2\n그냥 실패",
+    "",
+    "→ 화면 구조에 없음",
+    "알 수 없는 오류",
+];
+
+fn rows_json(rows: &[qakit_core::mcp::Row]) -> Json {
+    Json::List(
+        rows.iter()
+            .map(|r| {
+                Json::List(vec![
+                    Json::str(&r.key),
+                    Json::str(&r.line),
+                    Json::int(r.index as i64),
+                ])
+            })
+            .collect(),
+    )
+}
+
+fn opt_list(items: Option<Vec<String>>) -> Json {
+    items.map(|d| Json::strs(&d)).unwrap_or(Json::Null)
+}
+
+fn call_mcp(name: &str, args: &[String]) -> Result<bool> {
+    use qakit_core::ai::{self, AiChat, AiOptions};
+    use qakit_core::mcp;
+    use qakit_core::save;
+    use qakit_core::ui_data;
+    match name {
+        "ai_command" => {
+            let ws = base::find_workspace(None)?;
+            let d = tmp_dir()?;
+            let configs = [
+                ("claude", AiOptions::default()),
+                (
+                    "claude",
+                    AiOptions {
+                        read_source: true,
+                        direct: true,
+                        ..Default::default()
+                    },
+                ),
+                (
+                    "claude",
+                    AiOptions {
+                        chat: Some(AiChat {
+                            id: "S-1",
+                            resume: false,
+                        }),
+                        model: Some("opus"),
+                        effort: Some("high"),
+                        ..Default::default()
+                    },
+                ),
+                (
+                    "claude",
+                    AiOptions {
+                        chat: Some(AiChat {
+                            id: "S-1",
+                            resume: true,
+                        }),
+                        model: Some("gpt"),
+                        effort: Some("huge"),
+                        ..Default::default()
+                    },
+                ),
+                (
+                    "codex",
+                    AiOptions {
+                        direct: true,
+                        ..Default::default()
+                    },
+                ),
+            ];
+            let mut rows = Vec::new();
+            for (engine, opts) in &configs {
+                let cmd = ai::ai_command(engine, &ws, &d, "목표 프롬프트", 40, opts);
+                let cfg = d.join("mcp.json");
+                let mcp_cfg = qakit_core::py::read_text(&cfg)
+                    .ok()
+                    .and_then(|t| Json::loads(&t))
+                    .unwrap_or(Json::Null);
+                rows.push(Json::from_pairs([
+                    ("cmd", Json::strs(&cmd)),
+                    ("mcp", mcp_cfg),
+                ]));
+                let _ = std::fs::remove_file(&cfg);
+            }
+            out(Json::from_pairs([
+                ("rows", Json::List(rows)),
+                (
+                    "cwd",
+                    Json::List(vec![
+                        Json::str(ai::ai_cwd(&ws, false).display().to_string()),
+                        Json::str(ai::ai_cwd(&ws, true).display().to_string()),
+                    ]),
+                ),
+            ]));
+        }
+        "ai_events" => {
+            let mut res = Vec::new();
+            for (engine, text) in [("claude", &args[0]), ("codex", &args[1])] {
+                for obj in json(text).as_list().cloned().unwrap_or_default() {
+                    let (ev, r) = ai::ai_events(engine, &obj);
+                    res.push(Json::List(vec![Json::List(ev), r.unwrap_or(Json::Null)]));
+                }
+            }
+            out(Json::List(res));
+        }
+        "ai_prompts" => out(Json::strs(&[
+            ai::ai_prompt("로그인 확인", 10, true, false),
+            ai::ai_prompt("검색", 5, false, true),
+            ai::ai_scenario_prompt("홈 설정", 15, None, &[], None, None, None),
+            ai::ai_scenario_prompt(
+                "홈 설정",
+                15,
+                Some("home-03"),
+                &["smoke".to_string(), "홈".to_string()],
+                Some("open-app"),
+                Some("/app/src"),
+                Some("- 그때 목표: x"),
+            ),
+        ])),
+        "ai_workspace_context" => {
+            let ws = base::find_workspace(None)?;
+            out(Json::str(ai::ai_workspace_context(&ws)));
+        }
+        "ai_sessions" => {
+            let ws = base::find_workspace(None)?;
+            let mut res = Json::from_pairs([("list", Json::List(ai::ai_sessions(&ws)))]);
+            if let Some(stamp) = args.first() {
+                let d = ws.results_dir.join("ai").join(stamp);
+                res.set("full", ai::ai_session_info(&ws, &d, true));
+                res.set("context", Json::str(ai::ai_session_context(&ws, &d, 6000)));
+                res.set("short", Json::str(ai::ai_session_context(&ws, &d, 50)));
+            }
+            out(res);
+        }
+        "ai_engines" => out(Json::List(ai::ai_engines())),
+        "mcp_yaml" => {
+            let values = json(MCP_YAML_VALUES).as_list().cloned().unwrap_or_default();
+            let mut res: Vec<Json> = values.iter().map(|v| Json::str(mcp::mcp_yaml(v))).collect();
+            res.extend(values[values.len() - 3..].iter().map(mcp::tap_condition));
+            res.push(mcp::tap_condition(&json(
+                r#"{"hidden": "A", "exists": "B", "any": [{"visible": "C"}, "x"], "all": "no"}"#,
+            )));
+            out(Json::List(res));
+        }
+        "flow_text" => out(Json::List(
+            json(FLOW_TEXT_VALUES)
+                .as_list()
+                .into_iter()
+                .flatten()
+                .map(|v| Json::str(save::flow_text(v)))
+                .collect(),
+        )),
+        "gesture_step" => {
+            let mut res = Vec::new();
+            for g in json(GESTURES).as_list().cloned().unwrap_or_default() {
+                let pair = g.as_list().cloned().unwrap_or_default();
+                let step = mcp::gesture_step(&pair[0].py_str(), &pair[1])
+                    .map_err(|e| Fail::new(format!("{e:?}")))?;
+                res.push(Json::str(step));
+            }
+            out(Json::List(res));
+        }
+        "find_element" => {
+            let parsed = ui_data::parse_dump(&args[0]);
+            let mut res = Vec::new();
+            for t in json(TARGETS).as_list().cloned().unwrap_or_default() {
+                for strict in [false, true] {
+                    let row = match mcp::find_element(&t, &parsed, strict) {
+                        Ok(i) => {
+                            let e = &parsed.elements[i];
+                            vec![
+                                Json::from_pairs([
+                                    ("type", Json::str(&e.typ)),
+                                    ("id", Json::opt_str(e.id.clone())),
+                                    ("labelRaw", Json::opt_str(e.label_raw.clone())),
+                                    ("x", Json::int(e.x)),
+                                    ("y", Json::int(e.y)),
+                                ]),
+                                Json::Null,
+                            ]
+                        }
+                        Err(why) => vec![Json::Null, Json::str(why)],
+                    };
+                    res.push(Json::List(row));
+                }
+            }
+            let els = &parsed.elements;
+            res.push(Json::List(
+                (0..els.len())
+                    .map(|i| Json::str(mcp::describe(els, i)))
+                    .collect(),
+            ));
+            res.push(Json::List(
+                (0..els.len())
+                    .map(|i| {
+                        mcp::covered_by(els, i, parsed.screen)
+                            .map(|j| Json::int(j as i64))
+                            .unwrap_or(Json::Null)
+                    })
+                    .collect(),
+            ));
+            let scr = parsed.screen.unwrap_or((0, 0));
+            res.push(Json::List(
+                els.iter()
+                    .map(|e| {
+                        let ((x, y), rect) = mcp::center(e, scr);
+                        Json::List(vec![
+                            Json::List(vec![Json::Float(x), Json::Float(y)]),
+                            mcp::rect_json(rect),
+                        ])
+                    })
+                    .collect(),
+            ));
+            out(Json::List(res));
+        }
+        "screen_diff" => {
+            let rows: Vec<Vec<mcp::Row>> = args
+                .iter()
+                .map(|a| mcp::screen_rows(&ui_data::parse_dump(a)))
+                .collect();
+            let mut res = vec![rows_json(&rows[0])];
+            for i in 0..rows.len() {
+                for j in 0..rows.len() {
+                    let (diff, same) = mcp::screen_diff(&rows[i], &rows[j], 0.5);
+                    res.push(Json::List(vec![opt_list(diff), Json::int(same)]));
+                }
+            }
+            res.push(Json::List(vec![
+                Json::Bool(mcp::rows_same(Some(&rows[0]), Some(&rows[0]))),
+                Json::Bool(mcp::rows_same(Some(&rows[0]), Some(&rows[1]))),
+                Json::Bool(mcp::rows_same(None, Some(&rows[0]))),
+            ]));
+            let parsed = ui_data::parse_dump(&args[0]);
+            let cases: [(Option<&str>, Option<&str>); 6] = [
+                (None, None),
+                (Some("button"), None),
+                (Some("닫기"), None),
+                (None, Some("LoginViewController.view")),
+                (Some("이메"), Some("LoginViewController.view")),
+                (None, Some("nope")),
+            ];
+            for (query, under) in cases {
+                let q = query.map(Json::str);
+                let u = under.map(Json::str);
+                let (picked, note) = mcp::filter_rows(&rows[0], &parsed, q.as_ref(), u.as_ref());
+                res.push(Json::List(vec![
+                    picked.map(|p| rows_json(&p)).unwrap_or(Json::Null),
+                    Json::str(note),
+                ]));
+            }
+            out(Json::List(res));
+        }
+        "failure_code" => out(Json::List(
+            FAILURE_TEXTS
+                .iter()
+                .map(|t| Json::str(mcp::failure_code(t)))
+                .collect(),
+        )),
+        "qakit_child_args" => {
+            let ws = base::find_workspace(None)?;
+            out(Json::from_pairs([
+                ("args", Json::strs(&mcp::qakit_child_args(&ws))),
+                ("slim", Json::Bool(ws.slim)),
+                ("explicit", Json::Bool(ws.slim_explicit)),
+                ("build", Json::str(ws.build.as_str())),
+            ]));
+        }
+        "build_scenario_text" => {
+            let ws = base::find_workspace(None)?;
+            let text_json = |r: std::result::Result<save::ScenarioText, String>| match r {
+                Ok(t) => Json::List(vec![
+                    Json::str(t.text),
+                    Json::int(t.merged as i64),
+                    Json::int(t.steps as i64),
+                    Json::Bool(t.from_launch),
+                ]),
+                Err(e) => Json::str(e),
+            };
+            let tags = ["a b".to_string(), "c".to_string()];
+            let mut res = vec![
+                text_json(save::build_scenario_text(
+                    &ws,
+                    "n-01",
+                    &save::ScenarioHead::default(),
+                    None,
+                )),
+                text_json(save::build_scenario_text(
+                    &ws,
+                    "n-02",
+                    &save::ScenarioHead {
+                        title: Some("제목: 있음"),
+                        description: Some("한 줄\n\n두 줄"),
+                        tags: &tags,
+                        start: Some("open-app"),
+                    },
+                    None,
+                )),
+                text_json(save::build_scenario_text(
+                    &ws,
+                    "n-03",
+                    &save::ScenarioHead::default(),
+                    Some((vec!["tap: A".into(), "wait: B".into()], true)),
+                )),
+            ];
+            if let Err(e) = save::build_scenario_text(
+                &ws,
+                "n-04",
+                &save::ScenarioHead::default(),
+                Some((vec![], false)),
+            ) {
+                res.push(Json::str(e));
+            }
+            out(Json::List(res));
         }
         _ => return Ok(false),
     }

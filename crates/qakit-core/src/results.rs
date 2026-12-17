@@ -272,7 +272,7 @@ pub fn last_steps(xcresult: &Path, test_id: &str) -> Result<Vec<String>> {
 
 // 실패하면 "대신 이 대상" 제안: 실패 시점 화면에서 비슷하고, 그 화면에 하나만 있는 요소 (AI 없이).
 
-fn dump_type(t: &str) -> &'static str {
+pub fn dump_type(t: &str) -> &'static str {
     match t {
         "Button" => "button",
         "StaticText" | "Text" => "text",

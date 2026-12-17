@@ -89,3 +89,137 @@ pub fn parse_dump(text: &str) -> ParsedDump {
     }
     out
 }
+
+// ─────────────────────────────── 실행 기록 · 시나리오 ───────────────────────────────
+// `list_scenarios` · `ai_workspace_context`가 써서 5단계에 앞당겨 옮겼어요. 나머지 UI 데이터는 7단계예요.
+
+/// `history.jsonl`의 줄들 (`ui_history`). 깨진 줄은 건너뛰어요.
+pub fn ui_history(ws: &crate::base::Workspace, limit: usize) -> Vec<py::Json> {
+    let Ok(text) = py::read_text(&ws.root.join("history.jsonl")) else {
+        return Vec::new();
+    };
+    let lines = py::splitlines(&text);
+    let skip = lines.len().saturating_sub(limit);
+    lines[skip..]
+        .iter()
+        .filter_map(|l| py::Json::loads(l))
+        .collect()
+}
+
+/// 시나리오 목록의 한 줄 (`ui_scenarios`의 항목).
+#[derive(Clone, Debug, PartialEq)]
+pub struct UiScenario {
+    pub name: String,
+    pub title: String,
+    pub description: String,
+    pub tags: Vec<py::Json>,
+    /// 최근 10번: `pass` · `fail` · `env`(환경 실패).
+    pub recent: Vec<String>,
+    pub last: Option<py::Json>,
+    pub flaky: bool,
+}
+
+impl UiScenario {
+    pub fn to_json(&self) -> py::Json {
+        use py::Json;
+        Json::from_pairs([
+            ("name", Json::str(&self.name)),
+            ("title", Json::str(&self.title)),
+            ("description", Json::str(&self.description)),
+            ("tags", Json::List(self.tags.clone())),
+            ("recent", Json::strs(&self.recent)),
+            ("last", self.last.clone().unwrap_or(Json::Null)),
+            ("flaky", Json::Bool(self.flaky)),
+        ])
+    }
+}
+
+/// `scenarios/*.qa.yml` → 이름 · 제목 · 설명 · 태그 · 최근 결과 (`ui_scenarios`).
+pub fn ui_scenarios(ws: &crate::base::Workspace) -> Vec<UiScenario> {
+    use py::Json;
+    let mut by_test: Vec<(Json, Vec<Json>)> = Vec::new();
+    for r in ui_history(ws, 20000) {
+        if r.get_str("kind") != Some("run") {
+            continue;
+        }
+        let test = r.get("test").cloned().unwrap_or(Json::Null);
+        match by_test.iter_mut().find(|(t, _)| *t == test) {
+            Some((_, rows)) => rows.push(r),
+            None => by_test.push((test, vec![r])),
+        }
+    }
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(ws.root.join("scenarios"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().ends_with(".qa.yml"))
+        })
+        .collect();
+    files.sort();
+    let mut out = Vec::new();
+    for f in files {
+        let file_name = f.file_name().unwrap().to_string_lossy().into_owned();
+        let name = file_name[..file_name.len() - ".qa.yml".len()].to_string();
+        let (text, data) = match py::read_text(&f)
+            .ok()
+            .and_then(|t| crate::tools::scenario::parse_yaml(&t).ok().map(|d| (t, d)))
+        {
+            Some((t, d)) => (t, if d.truthy() { d } else { Json::dict() }),
+            None => (String::new(), Json::dict()),
+        };
+        let mut desc = Vec::new();
+        for line in py::splitlines(&text).into_iter().skip(1).take(3) {
+            if !line.starts_with('#') {
+                break;
+            }
+            desc.push(py::strip(line.trim_start_matches(['#', ' '])).to_string());
+        }
+        let tags = match data.get("tags") {
+            Some(Json::List(items)) => items.clone(),
+            Some(t) if t.truthy() => vec![t.clone()],
+            _ => Vec::new(),
+        };
+        let rows = by_test
+            .iter()
+            .find(|(t, _)| t.as_str() == Some(name.as_str()))
+            .map(|(_, rows)| rows.as_slice())
+            .unwrap_or_default();
+        let recent = &rows[rows.len().saturating_sub(10)..];
+        let results: Vec<String> = recent
+            .iter()
+            .map(|r| {
+                if r.get_str("result") == Some("Passed") {
+                    "pass"
+                } else if r.get_str("failure") == Some("env") {
+                    "env"
+                } else {
+                    "fail"
+                }
+                .to_string()
+            })
+            .collect();
+        let judged = results
+            .iter()
+            .filter(|x| *x != "env")
+            .collect::<std::collections::BTreeSet<_>>()
+            .len();
+        let title = data
+            .get("name")
+            .filter(|n| n.truthy())
+            .map(Json::py_str)
+            .unwrap_or_else(|| name.clone());
+        out.push(UiScenario {
+            name,
+            title,
+            description: desc.join(" "),
+            tags,
+            recent: results,
+            last: recent.last().cloned(),
+            flaky: judged > 1,
+        });
+    }
+    out
+}
