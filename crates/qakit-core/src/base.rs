@@ -1188,9 +1188,9 @@ pub fn run(cmd: &[&str], options: RunOptions) -> std::result::Result<RunOutput, 
         {
             let _ = child.kill();
             let _ = child.wait();
-            if let Some(handle) = collector {
-                let _ = handle.join();
-            }
+            // 손자 프로세스가 파이프를 쥐고 있으면 읽기 스레드가 끝나지 않아요. 파이썬 `subprocess.run`처럼
+            // 자식만 기다리고 읽기 스레드는 놓아요(D-38).
+            drop(collector);
             return Err(RunError::Timeout);
         }
         std::thread::sleep(Duration::from_millis(5));
@@ -1462,6 +1462,21 @@ mod tests {
         let started = Instant::now();
         let timed = run(
             &["/bin/sleep", "5"],
+            RunOptions {
+                timeout: Some(Duration::from_millis(200)),
+                ..RunOptions::unchecked()
+            },
+        );
+        assert!(matches!(timed, Err(RunError::Timeout)));
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn run_timeout_does_not_wait_for_grandchild() {
+        // sh가 띄운 sleep이 출력 파이프를 쥔 채 남아도 시간 제한 안에 돌아와야 해요(D-38).
+        let started = Instant::now();
+        let timed = run(
+            &["/bin/sh", "-c", "/bin/sleep 5; echo done"],
             RunOptions {
                 timeout: Some(Duration::from_millis(200)),
                 ..RunOptions::unchecked()
