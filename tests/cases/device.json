@@ -3222,6 +3222,43 @@
    "android": true
   },
   {
+   "name": "android-screen-avd-no-console",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen",
+    "--avd",
+    "qakit"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:x model:A device:a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell getprop ro.boot.qemu.avd_name",
+       "out": "qakit\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9a8b7c u0 com.example.droid/.ui.MainActivity t12}\n  topResumedActivity=ActivityRecord{a1b2c3 u0 com.example.droid/.ui.MainActivity t12}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity top",
+       "out": "TASK 12\n  ACTIVITY com.other/.Main 1a pid=10\n    #0: OtherFragment{1}\n  ACTIVITY com.example.droid/.ui.MainActivity 5f3 pid=1234\n  Added Fragments:\n    #0: ReportFragment{abc #0 tag}\n    #1: HomeFragment{def0 #1 id=0x7f}\n      #0: NestedFragment{123} state\n    #2: HomeFragment{9 #2}\n    #3: SupportRequestManagerFragment{7}\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
    "name": "android-dump",
    "kind": "cli",
    "args": [

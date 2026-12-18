@@ -289,11 +289,30 @@ pub fn emulator_avd_name(
             ..RunOptions::unchecked()
         },
     )?;
-    Ok(py::splitlines(&r.stdout)
+    let name = py::splitlines(&r.stdout)
         .into_iter()
         .map(py::strip)
         .find(|l| !l.is_empty() && *l != "OK")
-        .map(String::from))
+        .map(String::from);
+    if name.is_some() {
+        return Ok(name);
+    }
+    // 콘솔은 HOME의 `.emulator_console_auth_token`으로 인증해서, 에뮬레이터를 띄운 사용자와 HOME이 다르면
+    // 빈 값이 와요. 그러면 켜진 에뮬레이터를 못 찾고 같은 AVD를 하나 더 띄우려 해요 → 기기 속성으로 다시 물어요.
+    for prop in ["ro.boot.qemu.avd_name", "ro.kernel.qemu.avd_name"] {
+        let r = base::run(
+            &[&adb, "-s", serial, "shell", "getprop", prop],
+            RunOptions {
+                timeout,
+                ..RunOptions::unchecked()
+            },
+        )?;
+        let v = py::strip(&r.stdout);
+        if r.code == 0 && !v.is_empty() {
+            return Ok(Some(v.to_string()));
+        }
+    }
+    Ok(None)
 }
 
 /// 쓸 기기 serial (`android_serial`). ANDROID_SERIAL → 실행 중인 avd 에뮬레이터 → 연결된 기기 하나 → (boot면) avd를 띄워요.

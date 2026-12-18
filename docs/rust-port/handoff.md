@@ -53,11 +53,12 @@
    - iOS 실행기 속도를 AutoID 없는 앱 · 시범 앱에서
    - 손 조작을 시범 앱에서
 
-## 알려진 문제 (고치지 않음)
+## 알려진 문제
 
-- `adb emu avd name`이 빈 값이면(예: 다른 HOME으로 띄운 앱) 켜진 에뮬레이터를 못 찾고 같은 AVD를 하나 더 켜려고 해요. 지금은 `ANDROID_SERIAL`로 피해요.
-- 기기가 없는데 손으로 기록 상태 칸이 초록 "실시간 0 fps"로 나와요.
 - 창 제목 줄은 시스템 모양을 따라가서 앱 테마를 밝게 해도 어두울 수 있어요.
+- 고친 것 (2026-12-19)
+  - 켜진 에뮬레이터를 못 찾고 같은 AVD를 하나 더 켜려던 것: 에뮬레이터 콘솔은 HOME의 `.emulator_console_auth_token`으로 인증해서, 띄운 사용자와 HOME이 다르면 `adb emu avd name`이 빈 값이었어요. 빈 값이면 `getprop ro.boot.qemu.avd_name`(옛 이미지는 `ro.kernel.qemu.avd_name`)으로 다시 물어요. 골든 `android-screen-avd-no-console`.
+  - 기기가 없는데 손으로 기록 상태 칸이 초록 "실시간 0 fps"이던 것: 회색 "기기 없음" · "기기 준비 중", 첫 장 전에는 "화면 여는 중"(`feed_state`). 폰 안 안내 문구가 한 줄로 잘리던 것도 줄을 바꿔요.
 
 ## 이어 할 때 알아둘 것
 
@@ -65,7 +66,7 @@
 - **골든**: 이제 Rust 결과가 기준이에요(D-42). 출력을 일부러 바꿀 때만 `QAKIT_GOLDEN_RECORD=1`로 다시 기록하고 `git diff tests/golden`을 하나씩 봐요. 하나만 기록하려면 `QAKIT_GOLDEN_ONLY=<케이스 이름 일부>`예요(쉼표로 여러 개는 안 돼요).
 - **golden_mcp의 `kit`**은 진짜 도구 폴더 항목을 링크로 이어요. 임시 도구 폴더에 파일을 쓸 때는 링크가 아닌지 봐요(`.gitignore` 링크로 진짜 저장소 파일을 덮어쓴 적이 있어 지금은 뺐어요).
 - **simtouch**: HID가 막힌 부팅을 흉내 낼 때 바이너리를 같은 자리에 덮어쓰지 말아요. 서명이 깨진 파일로 보여 새로 띄운 simtouch가 바로 죽어요. 지우고 새로 복사해요(`docs/private-apis.md` 4-2).
-- **앱 · CLI를 같이 돌릴 때**는 같은 HOME으로 띄워요. HOME이 다르면 상주 실행기가 둘 떠서 서로 끊어요(`RemoteDisconnected`).
+- **앱 · CLI를 같이 돌릴 때**는 같은 HOME으로 띄워요. 다른 HOME으로 띄워도 에뮬레이터는 이제 찾아요. HOME이 다르면 상주 실행기가 둘 떠서 서로 끊어요(`RemoteDisconnected`).
 - **개발 빌드 전용 환경 변수** (눈 확인용)
   - `QAKIT_APP_PAGE=live | ai | ai:task | ai:chat | ai-session:<dir> | scenarios | coverage | edit:<kind>:<name> | runs | run:<dir>`: 처음 화면
   - `QAKIT_APP_RUN=<시나리오>`: 열자마자 그것 하나 실행

@@ -1611,20 +1611,22 @@ impl LiveView {
     fn render_status(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = cx.theme().clone();
         let (source, note, error, fps) = self.feed_info.clone();
-        let live_on = self.mode == Mode::Stream && self.streaming && source != "스크린샷";
-        let (dot, label) = if !self.streaming {
-            (t.muted_foreground, "멈춤".to_string())
-        } else if live_on {
-            (
-                t.success,
-                if source == "H.264" {
-                    "실시간 (H.264)".into()
-                } else {
-                    "실시간".into()
-                },
-            )
-        } else {
-            (t.warning, "스크린샷".into())
+        let (tone, label) = feed_state(&FeedState {
+            has_device: self.dev.is_some(),
+            preparing: self
+                .device_note
+                .as_deref()
+                .is_some_and(|n| n.contains("준비하는 중")),
+            streaming: self.streaming,
+            stream_mode: self.mode == Mode::Stream,
+            source,
+            has_frame: self.shown.is_some(),
+        });
+        let live_on = tone == Tone::Live;
+        let dot = match tone {
+            Tone::Live => t.success,
+            Tone::Shot => t.warning,
+            Tone::Off => t.muted_foreground,
         };
         let rec_secs = self
             .rec_started
@@ -2199,9 +2201,98 @@ impl Render for LiveView {
     }
 }
 
+/// 상태 칸 점 색: 실시간(초록) · 스크린샷(노랑) · 아직 화면 없음(회색).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Tone {
+    Live,
+    Shot,
+    Off,
+}
+
+/// 상태 칸을 정할 때 보는 것.
+struct FeedState {
+    has_device: bool,
+    preparing: bool,
+    streaming: bool,
+    stream_mode: bool,
+    /// `DeviceFeed::info`의 줄기 이름 (`H.264` · `스크린샷` · 아직이면 빈 값 …)
+    source: &'static str,
+    has_frame: bool,
+}
+
+/// 상태 칸 점과 말. 기기가 없거나 첫 장이 오기 전에는 초록 "실시간 0 fps"가 아니라 회색으로 그 까닭을 말해요.
+fn feed_state(f: &FeedState) -> (Tone, String) {
+    if !f.has_device {
+        let why = if f.preparing {
+            "기기 준비 중"
+        } else {
+            "기기 없음"
+        };
+        return (Tone::Off, why.into());
+    }
+    if !f.streaming {
+        return (Tone::Off, "멈춤".into());
+    }
+    if !f.stream_mode || f.source == "스크린샷" {
+        return (Tone::Shot, "스크린샷".into());
+    }
+    if !f.has_frame {
+        return (Tone::Off, "화면 여는 중".into());
+    }
+    let label = if f.source == "H.264" {
+        "실시간 (H.264)"
+    } else {
+        "실시간"
+    };
+    (Tone::Live, label.into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 기기가 없거나 첫 장이 오기 전에는 초록 실시간으로 그리지 않아요.
+    #[test]
+    fn live_status_without_device_or_frame() {
+        let f = |has_device, preparing, streaming, source, has_frame| {
+            feed_state(&FeedState {
+                has_device,
+                preparing,
+                streaming,
+                stream_mode: true,
+                source,
+                has_frame,
+            })
+        };
+        assert_eq!(
+            f(false, false, true, "", false),
+            (Tone::Off, "기기 없음".into())
+        );
+        assert_eq!(
+            f(false, true, true, "", false),
+            (Tone::Off, "기기 준비 중".into())
+        );
+        assert_eq!(
+            f(true, false, true, "H.264", false),
+            (Tone::Off, "화면 여는 중".into())
+        );
+        assert_eq!(
+            f(true, false, true, "H.264", true),
+            (Tone::Live, "실시간 (H.264)".into())
+        );
+        assert_eq!(
+            f(true, false, true, "simscreen", true),
+            (Tone::Live, "실시간".into())
+        );
+        assert_eq!(
+            f(true, false, true, "스크린샷", true),
+            (Tone::Shot, "스크린샷".into())
+        );
+        assert_eq!(
+            f(true, false, false, "H.264", true),
+            (Tone::Off, "멈춤".into())
+        );
+    }
 
     #[test]
     fn live_secret_ref() {

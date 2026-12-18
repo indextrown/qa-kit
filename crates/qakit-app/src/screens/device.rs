@@ -101,7 +101,12 @@ pub fn phone(
                         .text_sm()
                         .text_center()
                         .text_color(gpui::rgb(0xa3a3a3))
-                        .child(SharedString::from(placeholder.to_string()))
+                        // 글을 폭이 있는 칸에 넣어야 줄을 바꿔요 (긴 오류 문구가 양끝에서 잘리지 않게).
+                        .child(
+                            div()
+                                .w_full()
+                                .child(SharedString::from(placeholder.to_string())),
+                        )
                         .into_any_element(),
                 })
                 .children(layers),
