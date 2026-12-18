@@ -10,26 +10,39 @@ use std::time::{Duration, Instant};
 
 use gpui::{
     canvas, div, prelude::*, px, AnyElement, Bounds, Context, CursorStyle, Entity, EventEmitter,
-    FontWeight, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
-    SharedString, Window,
+    Focusable, FontWeight, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
+    Point, SharedString, Window,
 };
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_component::tab::{Tab, TabBar};
+use gpui_component::tooltip::Tooltip;
 use gpui_component::{h_flex, v_flex, ActiveTheme, Disableable, IconName, Sizable};
 use qakit_core::base::Workspace;
+use qakit_core::jobs::Hand;
 use qakit_core::py::Json;
 use qakit_core::record::Recorder;
+use qakit_core::run::Hid;
 use qakit_core::ui_data::{parse_dump, ParsedDump};
 
 use super::ai_activity::AiActivity;
 use super::device::{self, amber, rose, sky, tool_bar, tool_btn, tool_sep, Robot};
+use super::hand::{Finger, Gesture, HandMarks};
 use super::panels::{JobWatch, RunPanel, RunStep, SavePanel, StepsPanel};
-use super::{badge, card, card_head, empty, lucide, mono, page_header, BadgeTone, Nav};
+use super::{badge, card, card_head, empty, lucide, mono, BadgeTone, Nav};
 use crate::live::feed::{DeviceFeed, Mode};
 use crate::live::frame::Shown;
 use crate::live::select::{self, has_id, INPUTS};
+
+/// 기기 화면을 누를 때 하는 일.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tool {
+    /// 손가락처럼 바로 눌러요 (탭 · 길게 · 끌기). 요소 위면 그 단계로 기록해요.
+    Press,
+    /// 기기는 누르지 않고 요소만 골라요 (확인 · 기다리기 · 입력 단계를 만들 때).
+    Pick,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LiveTab {
@@ -73,6 +86,8 @@ pub struct LiveView {
     ws: Workspace,
     /// 폰이 들어갈 높이 (창 높이에서 머리 · 여백을 뺀 것)
     max_h: Pixels,
+    /// 폰이 들어갈 폭 (창 폭에서 사이드바 · 오른쪽 칸을 뺀 것)
+    max_w: Pixels,
     android: bool,
     dev: Option<Device>,
     watch: Option<Entity<JobWatch>>,
@@ -93,8 +108,9 @@ pub struct LiveView {
     interval_ms: u64,
     boxes: bool,
     cursor: bool,
-    click_tap: bool,
-    direct: bool,
+    tool: Tool,
+    /// 누른 것을 단계로 남기는지 (끄면 둘러보기만)
+    recording: bool,
     tab: LiveTab,
 
     els: Option<ParsedDump>,
@@ -106,8 +122,13 @@ pub struct LiveView {
     sel: Option<usize>,
     hover: Option<usize>,
     pt: Option<(f32, f32)>,
-    down: bool,
-    press: Option<(f32, f32, Instant)>,
+    /// 지금 누르고 있는 손가락 (누르기 도구)
+    finger: Option<Finger>,
+    marks: HandMarks,
+    /// 답을 기다리는 손 조작 수 (막지 않고 받은 차례대로 보내요)
+    hand_pending: usize,
+    /// 손 조작이 지금 가는 길 (HID · 이벤트 합성)
+    touch_way: Option<(&'static str, Hid)>,
     result: Option<StepResult>,
     rec_started: Option<f64>,
     cap_msg: Option<(String, Instant)>,
@@ -117,6 +138,7 @@ pub struct LiveView {
     taps_started: bool,
     last_taps: Instant,
     last_status: Instant,
+    last_auto: Instant,
     feed_info: (&'static str, Option<String>, Option<String>, f64),
     was_busy: bool,
     was_ai: bool,
@@ -169,6 +191,7 @@ impl LiveView {
         .detach();
         LiveView {
             max_h: px(10000.),
+            max_w: px(330.),
             android: ws.platform == "android",
             ws,
             dev: None,
@@ -186,10 +209,10 @@ impl LiveView {
             streaming: true,
             mode: Mode::Stream,
             interval_ms: 1000,
-            boxes: true,
+            boxes: false,
             cursor: true,
-            click_tap: false,
-            direct: false,
+            tool: Tool::Press,
+            recording: true,
             tab: LiveTab::Act,
             els: None,
             dumping: false,
@@ -200,8 +223,10 @@ impl LiveView {
             sel: None,
             hover: None,
             pt: None,
-            down: false,
-            press: None,
+            finger: None,
+            marks: HandMarks::default(),
+            hand_pending: 0,
+            touch_way: None,
             result: None,
             rec_started: None,
             cap_msg: None,
@@ -211,6 +236,7 @@ impl LiveView {
             taps_started: false,
             last_taps: Instant::now(),
             last_status: Instant::now(),
+            last_auto: Instant::now(),
             feed_info: ("", None, None, 0.),
             was_busy: false,
             was_ai: false,
@@ -268,8 +294,21 @@ impl LiveView {
             // 줄기는 AI 화면과 같이 써서, 보일 때만 맞춰요.
             self.configure();
             self.load_els(cx);
+            self.warm_touch(cx);
         }
         cx.notify();
+    }
+
+    /// 손 조작 준비 (터치 전달 로그 · simtouch를 미리 띄워 첫 누름부터 빠르게).
+    fn warm_touch(&self, cx: &mut Context<Self>) {
+        if self.dev.is_none() || self.android {
+            return;
+        }
+        let Some(w) = &self.watch else { return };
+        let jobs = w.read(cx).jobs.clone();
+        cx.background_executor()
+            .spawn(async move { jobs.warm_touch() })
+            .detach();
     }
 
     /// 화면이 보이거나 가려질 때 (작업공간이 불러요).
@@ -287,6 +326,10 @@ impl LiveView {
             if self.dev.is_some() && !self.dumping {
                 self.load_els(cx);
             }
+            self.warm_touch(cx);
+        } else {
+            self.finger = None;
+            self.marks.hover = None;
         }
     }
 
@@ -328,6 +371,33 @@ impl LiveView {
 
     fn working(&self, cx: &gpui::App) -> bool {
         self.result.as_ref().is_some_and(|r| r.running) || self.run_busy(cx) || self.ai_busy(cx)
+    }
+
+    /// 손 조작을 받을 수 있는지: 실행 · AI가 조작 중이거나 `qakit do` 단계가 도는 중이면 아니에요.
+    /// 앞선 손 조작의 답은 기다리지 않아요 (일꾼이 받은 차례대로 보내요).
+    fn hand_locked(&self, cx: &gpui::App) -> bool {
+        self.result
+            .as_ref()
+            .is_some_and(|r| r.running && self.hand_pending == 0)
+            || self.run_busy(cx)
+            || self.ai_busy(cx)
+            || self.ai_active(cx)
+    }
+
+    fn jobs(&self, cx: &gpui::App) -> Option<Arc<qakit_core::jobs::Jobs>> {
+        self.watch.as_ref().map(|w| w.read(cx).jobs.clone())
+    }
+
+    /// 화면 높이/폭 (손짓 거리 계산용).
+    fn ratio(&self) -> f64 {
+        if let Some(s) = &self.shown {
+            return s.height as f64 / s.width.max(1) as f64;
+        }
+        self.els
+            .as_ref()
+            .and_then(|d| d.screen)
+            .map(|(w, h)| h as f64 / w.max(1) as f64)
+            .unwrap_or(2.)
     }
 
     /// 실행 상태가 바뀜: 시나리오 실행이 시작되면 그 탭으로, 끝나면 화면 구조 · 기록을 다시 읽어요.
@@ -378,6 +448,9 @@ impl LiveView {
         if self.robot.tick() {
             dirty = true;
         }
+        if self.marks.tick() || self.finger.is_some() {
+            dirty = true;
+        }
         if let Some((_, at)) = &self.cap_msg {
             if self.rec_started.is_none() && at.elapsed() > Duration::from_secs(6) {
                 self.cap_msg = None;
@@ -387,8 +460,20 @@ impl LiveView {
         if self.last_status.elapsed() >= Duration::from_millis(600) {
             self.last_status = Instant::now();
             self.feed_info = dev.feed.info();
-            self.auto_dump(&dev.feed.live_status(), cx);
+            if let Some(j) = self.jobs(cx) {
+                if let Some(way) = j.touch_way() {
+                    self.touch_way = Some(way);
+                }
+            }
             dirty = true;
+        }
+        // 화면 구조가 오래됐으면 자주 봐요 (누른 뒤 빨리 다시 읽어야 다음 누름도 기록돼요).
+        let every = if self.els_fresh { 600 } else { 150 };
+        if self.last_auto.elapsed() >= Duration::from_millis(every) {
+            self.last_auto = Instant::now();
+            let was = self.els_fresh;
+            self.auto_dump(&dev.feed.live_status(), cx);
+            dirty |= was != self.els_fresh;
         }
         // 50ms마다 탭 기록 끝만 읽어요 (작은 파일 끝부분이라 가벼워요) → 커서가 탭을 바로 따라가요
         if self.cursor && !self.taps_busy && self.last_taps.elapsed() >= Duration::from_millis(50) {
@@ -440,7 +525,7 @@ impl LiveView {
         self.taps_started = true;
     }
 
-    /// 화면 구조 자동 갱신: 실시간 화면이 바뀌었다가 0.8초 멈추면(애니메이션 끝) 다시 읽어요.
+    /// 화면 구조 자동 갱신: 실시간 화면이 바뀌었다가 0.5초 멈추면(애니메이션 끝) 다시 읽어요.
     /// AI 조작 · 시나리오 실행 · 직접 실행 중엔 하지 않아요 (실행기를 같이 쓰면 그쪽이 늦어져요).
     fn auto_dump(&mut self, st: &Json, cx: &mut Context<Self>) {
         if self.mode != Mode::Stream || !self.streaming {
@@ -456,10 +541,10 @@ impl LiveView {
         if self.seen_change > 0. && c > self.seen_change {
             self.els_fresh = false;
         }
-        let can_auto = !self.working(cx) && !self.dumping && !self.ai_active(cx);
+        let can_auto = !self.hand_locked(cx) && self.finger.is_none() && !self.dumping;
         if self.seen_change == 0. {
             self.seen_change = c;
-        } else if c > self.seen_change && self.server_now - c >= 0.8 && can_auto {
+        } else if c > self.seen_change && self.server_now - c >= 0.5 && can_auto {
             self.seen_change = c;
             self.load_els(cx);
         }
@@ -633,146 +718,206 @@ impl LiveView {
         let f = self.frac(ev.position);
         self.pt = Some(f);
         self.hover = self.hit_at(f);
-        cx.notify();
-    }
-
-    fn on_down(&mut self, ev: &MouseDownEvent, cx: &mut Context<Self>) {
-        self.down = true;
-        if self.direct {
-            let (x, y) = self.frac(ev.position);
-            self.press = Some((x, y, Instant::now()));
+        self.marks.hover = Some(f);
+        let ratio = self.ratio();
+        let send = self.finger.as_mut().is_some_and(|fg| fg.moved_to(f, ratio));
+        if send {
+            if let Some(j) = self.jobs(cx) {
+                j.hand(Hand::Move {
+                    x: f.0 as f64,
+                    y: f.1 as f64,
+                });
+            }
         }
         cx.notify();
     }
 
-    fn on_up(&mut self, ev: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
-        self.down = false;
+    fn on_down(&mut self, ev: &MouseDownEvent, cx: &mut Context<Self>) {
         let f = self.frac(ev.position);
-        if self.direct {
-            self.direct_release(f, window, cx);
-        } else {
-            let Some(h) = self.hit_at(f) else {
-                cx.notify();
-                return;
-            };
-            self.sel = Some(h);
-            self.typed.update(cx, |s, cx| s.set_value("", window, cx));
-            self.tab = LiveTab::Act;
-            if self.click_tap && !self.working(cx) {
-                if let Some(s) = self.selector(h) {
-                    self.do_step(format!("tap: {s}"), true, window, cx);
+        if self.tool != Tool::Press || self.hand_locked(cx) || self.dev.is_none() {
+            cx.notify();
+            return;
+        }
+        let Some(j) = self.jobs(cx) else { return };
+        // 누른 순간의 화면 구조로 요소를 정해요 ("본 것을 누른 것").
+        let hit = self.hit_at(f);
+        let fresh = self.els.is_some() && self.els_fresh;
+        self.finger = Some(Finger::new(f, hit, fresh));
+        j.hand(Hand::Down {
+            x: f.0 as f64,
+            y: f.1 as f64,
+        });
+        cx.notify();
+    }
+
+    fn on_up(&mut self, ev: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let f = self.frac(ev.position);
+        match self.tool {
+            Tool::Press => {
+                if let Some(fg) = self.finger.as_mut() {
+                    fg.at = f;
+                }
+                self.lift(window, cx);
+            }
+            Tool::Pick => {
+                if let Some(h) = self.hit_at(f) {
+                    self.select(h, window, cx);
                 }
             }
         }
         cx.notify();
     }
 
-    /// 직접 터치: 거의 안 움직였으면 탭(0.5초 넘게 누르면 길게 누르기), 움직였으면 그 길로 끌기.
-    /// 탭이 요소 위면 그 단계로 기록해요 (시나리오로 옮길 수 있게).
-    fn direct_release(&mut self, q: (f32, f32), window: &mut Window, cx: &mut Context<Self>) {
-        let Some((px_, py_, t)) = self.press.take() else {
-            return;
-        };
-        if self.working(cx) {
-            return;
+    /// 요소를 골라요 (오른쪽 "고른 요소" · 입력칸이면 글자 입력 줄에 커서).
+    fn select(&mut self, h: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.sel = Some(h);
+        self.typed.update(cx, |s, cx| s.set_value("", window, cx));
+        self.tab = LiveTab::Act;
+        if self.sel_is_input() {
+            let fh = self.typed.read(cx).focus_handle(cx);
+            window.focus(&fh, cx);
         }
-        let Some(w) = &self.watch else { return };
-        let jobs = w.read(cx).jobs.clone();
-        let held = t.elapsed().as_secs_f64();
-        let scr = self.els.as_ref().and_then(|d| d.screen);
-        let ratio = scr.map(|(w, h)| h as f64 / w.max(1) as f64).unwrap_or(2.);
-        let (dx, dy) = ((q.0 - px_) as f64, (q.1 - py_) as f64);
-        let moved = (dx * dx + (dy * ratio) * (dy * ratio)).sqrt() > 0.03;
-        let h = self.hit_at(q);
-        let fresh = self.els.is_some() && self.els_fresh;
-        let sel = h.filter(|_| fresh).and_then(|i| self.selector(i));
-        let step = if !moved {
-            sel.map(|s| {
-                if held < 0.5 {
-                    format!("tap: {s}")
-                } else {
-                    format!("long-press: {{ on: {s}, seconds: {:.1} }}", held.min(5.))
-                }
-            })
-        } else if fresh && self.click_tap {
-            self.els
-                .as_ref()
-                .and_then(|d| select::swipe_step(d, self.android, px_ as f64, py_ as f64, dx, dy))
-        } else {
-            None
+    }
+
+    fn sel_is_input(&self) -> bool {
+        self.sel
+            .and_then(|i| self.els.as_ref().and_then(|d| d.elements.get(i)))
+            .is_some_and(|e| INPUTS.contains(&e.typ.as_str()))
+    }
+
+    /// 손을 뗌: 손짓을 정하고(탭 · 길게 · 끌기), 요소 위면 그 단계로 기록해요.
+    /// HID 줄기로 이미 기기에 들어갔으면 뗌만 보내고, 아니면 이 손짓을 한 번에 보내요 (이벤트 합성).
+    fn lift(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(fg) = self.finger.take() else { return };
+        let Some(jobs) = self.jobs(cx) else { return };
+        self.marks.lift(&fg);
+        let held = fg.held();
+        let gesture = fg.gesture();
+        let (sx, sy) = fg.start;
+        let (ex, ey) = fg.at;
+        let sel = fg
+            .hit
+            .filter(|_| fg.fresh && self.recording)
+            .and_then(|i| self.selector(i));
+        let step = match gesture {
+            Gesture::Tap => sel.map(|s| format!("tap: {s}")),
+            Gesture::Press => {
+                sel.map(|s| format!("long-press: {{ on: {s}, seconds: {:.1} }}", held.min(5.)))
+            }
+            Gesture::Swipe => (fg.fresh && self.recording)
+                .then(|| {
+                    self.els.as_ref().and_then(|d| {
+                        select::swipe_step(
+                            d,
+                            self.android,
+                            sx as f64,
+                            sy as f64,
+                            (ex - sx) as f64,
+                            (ey - sy) as f64,
+                        )
+                    })
+                })
+                .flatten(),
         };
+        // 입력칸을 눌렀으면 그 칸을 골라 글자 입력 줄을 열어요.
+        if gesture == Gesture::Tap {
+            if let Some(h) = fg.hit.filter(|_| fg.fresh) {
+                let is_input = self
+                    .els
+                    .as_ref()
+                    .and_then(|d| d.elements.get(h))
+                    .is_some_and(|e| INPUTS.contains(&e.typ.as_str()));
+                if is_input {
+                    self.select(h, window, cx);
+                }
+            }
+        }
         self.els_seq += 1;
         self.els_fresh = false;
         let step_json = step.clone().map(Json::str).unwrap_or(Json::Null);
-        let body = if moved {
-            Json::from_pairs([
+        let body = match gesture {
+            Gesture::Swipe => Json::from_pairs([
                 ("kind", Json::str("swipe")),
-                ("x", Json::Float(px_ as f64)),
-                ("y", Json::Float(py_ as f64)),
-                ("x2", Json::Float(q.0 as f64)),
-                ("y2", Json::Float(q.1 as f64)),
+                ("x", Json::Float(sx as f64)),
+                ("y", Json::Float(sy as f64)),
+                ("x2", Json::Float(ex as f64)),
+                ("y2", Json::Float(ey as f64)),
                 ("seconds", Json::Float(held.clamp(0.15, 2.))),
                 ("step", step_json),
-            ])
-        } else if held >= 0.5 {
-            Json::from_pairs([
+            ]),
+            Gesture::Press => Json::from_pairs([
                 ("kind", Json::str("press")),
-                ("x", Json::Float(px_ as f64)),
-                ("y", Json::Float(py_ as f64)),
+                ("x", Json::Float(sx as f64)),
+                ("y", Json::Float(sy as f64)),
                 ("seconds", Json::Float(held.min(5.))),
                 ("step", step_json),
-            ])
-        } else {
-            Json::from_pairs([
+            ]),
+            Gesture::Tap => Json::from_pairs([
                 ("kind", Json::str("tap")),
-                ("x", Json::Float(px_ as f64)),
-                ("y", Json::Float(py_ as f64)),
+                ("x", Json::Float(sx as f64)),
+                ("y", Json::Float(sy as f64)),
                 ("step", step_json),
-            ])
+            ]),
         };
         let label = format!(
-            "직접 터치 · {} @{:.0}%,{:.0}%{}",
-            if moved {
-                "끌기".to_string()
-            } else if held >= 0.5 {
-                format!("길게 누르기 {held:.1}초")
-            } else {
-                "탭".to_string()
+            "{} @{:.0}%,{:.0}%{}",
+            match gesture {
+                Gesture::Swipe => "끌기".to_string(),
+                Gesture::Press => format!("길게 누르기 {held:.1}초"),
+                Gesture::Tap => "탭".to_string(),
             },
-            px_ * 100.,
-            py_ * 100.,
+            sx * 100.,
+            sy * 100.,
             step.as_ref().map(|s| format!(" → {s}")).unwrap_or_default()
         );
-        if let (Some(h), false) = (h, moved) {
-            self.sel = Some(h);
-        }
         self.result = Some(StepResult {
             step: label.clone(),
             running: true,
             ok: false,
             text: String::new(),
         });
-        let click_tap = self.click_tap;
-        let task = cx
-            .background_executor()
-            .spawn(async move { jobs.touch(&body) });
+        self.hand_pending += 1;
+        let (tx, rx) = std::sync::mpsc::channel();
+        jobs.hand(Hand::Up {
+            x: ex as f64,
+            y: ey as f64,
+            gesture: body,
+            reply: tx,
+        });
+        let recording = self.recording;
+        let task = cx.background_executor().spawn(async move {
+            rx.recv_timeout(Duration::from_secs(30))
+                .unwrap_or_else(|_| Err("30초 안에 끝나지 않음".into()))
+        });
         cx.spawn_in(window, async move |this, cx| {
             let r = task.await;
             let _ = this.update(cx, |this, cx| {
+                this.hand_pending = this.hand_pending.saturating_sub(1);
                 this.result = Some(match r {
                     Ok(v) => {
                         let recorded = v.get("recorded").is_some_and(Json::truthy);
+                        let via = match v.get_str("via") {
+                            Some("hid") => "HID",
+                            Some("synth") => "이벤트 합성",
+                            Some("adb") => "adb",
+                            _ => "?",
+                        };
+                        let retried = if v.get("retried").is_some_and(Json::truthy) {
+                            " (HID가 이 부팅에서 무시돼 다시 누름)"
+                        } else {
+                            ""
+                        };
                         StepResult {
                             step: label,
                             running: false,
                             ok: true,
                             text: format!(
-                                "✅ {}ms{}",
+                                "✅ {via} {}ms{retried}{}",
                                 v.get("ms").map(Json::py_str).unwrap_or_default(),
                                 if recorded {
                                     " · 단계 기록"
-                                } else if moved && !click_tap {
-                                    " · 기록 안 함 (끌기는 기록 모드에서 swipe로)"
+                                } else if !recording {
+                                    " · 기록 멈춤"
                                 } else {
                                     " · 기록 안 함 (요소 위가 아니거나 화면 구조를 다시 읽기 전)"
                                 }
@@ -794,7 +939,7 @@ impl LiveView {
                 .timer(Duration::from_millis(1200))
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if !this.els_fresh && !this.dumping {
+                if !this.els_fresh && !this.dumping && this.finger.is_none() {
                     this.load_els(cx);
                 }
             });
@@ -896,8 +1041,16 @@ impl LiveView {
             vec![
                 tool_btn(
                     "lv-pause",
-                    if self.streaming { IconName::Pause } else { IconName::Play },
-                    if self.streaming { "화면 갱신 멈춤" } else { "화면 갱신 다시" },
+                    if self.streaming {
+                        IconName::Pause
+                    } else {
+                        IconName::Play
+                    },
+                    if self.streaming {
+                        "화면 갱신 멈춤"
+                    } else {
+                        "화면 갱신 다시"
+                    },
                     false,
                     false,
                 )
@@ -929,20 +1082,38 @@ impl LiveView {
                 }))
                 .into_any_element(),
                 tool_sep(cx),
-                tool_btn("lv-launch", lucide("rotate-ccw"), "앱 다시 켜기", false, false)
-                    .disabled(working)
-                    .on_click(cx.listener(|this, _, w, cx| {
-                        this.do_step("launch".into(), true, w, cx)
-                    }))
-                    .into_any_element(),
-                tool_btn("lv-dump", lucide("scan-line"), "화면 구조 다시 읽기", false, false)
-                    .loading(self.dumping)
-                    .on_click(cx.listener(|this, _, _, cx| this.load_els(cx)))
-                    .into_any_element(),
+                tool_btn(
+                    "lv-launch",
+                    lucide("rotate-ccw"),
+                    "앱 다시 켜기",
+                    false,
+                    false,
+                )
+                .disabled(working)
+                .on_click(cx.listener(|this, _, w, cx| this.do_step("launch".into(), true, w, cx)))
+                .into_any_element(),
+                tool_btn(
+                    "lv-dump",
+                    lucide("scan-line"),
+                    "화면 구조 다시 읽기",
+                    false,
+                    false,
+                )
+                .loading(self.dumping)
+                .on_click(cx.listener(|this, _, _, cx| this.load_els(cx)))
+                .into_any_element(),
                 tool_btn(
                     "lv-boxes",
-                    if self.boxes { IconName::Eye } else { IconName::EyeOff },
-                    if self.boxes { "요소 상자 숨기기" } else { "요소 상자 보이기" },
+                    if self.boxes {
+                        IconName::Eye
+                    } else {
+                        IconName::EyeOff
+                    },
+                    if self.boxes {
+                        "모든 요소 상자 숨기기 (누르기는 마우스 아래만)"
+                    } else {
+                        "모든 요소 상자 보이기"
+                    },
                     self.boxes,
                     false,
                 )
@@ -955,42 +1126,15 @@ impl LiveView {
                 tool_btn(
                     "lv-cursor",
                     lucide("mouse-pointer-2"),
-                    format!("커서 {} — 누르는 자리 보기", if self.cursor { "끄기" } else { "켜기" }),
+                    format!(
+                        "커서 {} — 누르는 자리 보기",
+                        if self.cursor { "끄기" } else { "켜기" }
+                    ),
                     self.cursor,
                     false,
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.cursor = !this.cursor;
-                    cx.notify();
-                }))
-                .into_any_element(),
-                tool_btn(
-                    "lv-record-mode",
-                    lucide("mouse-pointer-click"),
-                    format!(
-                        "기록 모드 {} — 누르면 바로 탭하고 단계로 기록 (직접 터치면 끌기도 swipe로)",
-                        if self.click_tap { "끄기" } else { "켜기" }
-                    ),
-                    self.click_tap,
-                    self.click_tap,
-                )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.click_tap = !this.click_tap;
-                    cx.notify();
-                }))
-                .into_any_element(),
-                tool_btn(
-                    "lv-direct",
-                    lucide("zap"),
-                    format!(
-                        "직접 터치 {} (실험) — 손가락처럼 바로: 클릭=탭, 꾹=길게, 끌기=끌기",
-                        if self.direct { "끄기" } else { "켜기" }
-                    ),
-                    self.direct,
-                    false,
-                )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.direct = !this.direct;
                     cx.notify();
                 }))
                 .into_any_element(),
@@ -1023,20 +1167,25 @@ impl LiveView {
 
     fn render_screen(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let dump_screen = self.els.as_ref().and_then(|d| d.screen);
-        let frame = self.shown.as_ref().map(|s| (s.width, s.height));
-        let size = device::fit_height(device::screen_size(frame, dump_screen), self.max_h);
+        let size = self.phone_size();
         let (w, h, _) = size;
         let mut layers: Vec<AnyElement> = Vec::new();
         let ai_active = self.ai_active(cx);
-        if let (Some(d), Some(scr), true) = (&self.els, dump_screen, self.shown.is_some()) {
+        let locked = self.hand_locked(cx);
+        if self.shown.is_some() {
             let bounds = self.bounds.clone();
+            let cursor = if locked {
+                CursorStyle::OperationNotAllowed
+            } else {
+                CursorStyle::Crosshair
+            };
             let mut overlay = div()
                 .id("live-overlay")
                 .absolute()
                 .top_0()
                 .left_0()
                 .size_full()
-                .cursor(CursorStyle::Crosshair)
+                .cursor(cursor)
                 .child(
                     canvas(move |b, _, _| bounds.set(b), |_, _, _, _| {})
                         .absolute()
@@ -1051,19 +1200,29 @@ impl LiveView {
                     MouseButton::Left,
                     cx.listener(|this, ev, w, cx| this.on_up(ev, w, cx)),
                 )
-                .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                .on_mouse_up_out(
+                    MouseButton::Left,
+                    cx.listener(|this, _, w, cx| this.lift(w, cx)),
+                )
+                .on_hover(cx.listener(|this, hovered: &bool, w, cx| {
                     if !*hovered {
                         this.hover = None;
                         this.pt = None;
-                        this.down = false;
-                        this.press = None;
+                        this.marks.hover = None;
+                        // 화면 밖으로 끌고 나가면 가장자리에서 손을 뗀 것으로 봐요.
+                        this.lift(w, cx);
                         cx.notify();
                     }
                 }));
-            if !ai_active {
+            if let (Some(d), Some(scr), false) = (&self.els, dump_screen, ai_active) {
+                let pick = self.tool == Tool::Pick;
                 for (i, e) in d.elements.iter().enumerate() {
                     let (is_sel, is_hover) = (self.sel == Some(i), self.hover == Some(i));
-                    if !(self.boxes || is_sel || is_hover) {
+                    // 누르기: 마우스 아래 요소만 (무엇으로 기록될지), 고르기: 모든 상자.
+                    if !((pick || self.boxes) || is_sel || is_hover) {
+                        continue;
+                    }
+                    if is_hover && !pick && self.finger.is_some() {
                         continue;
                     }
                     let r = (e.x, e.y, e.w, e.h);
@@ -1083,7 +1242,7 @@ impl LiveView {
                             scr,
                             (w, h),
                             sky(),
-                            Some(sky().opacity(0.15)),
+                            Some(sky().opacity(if pick { 0.15 } else { 0.08 })),
                             false,
                             false,
                         )
@@ -1094,18 +1253,29 @@ impl LiveView {
                     });
                 }
             }
-            if let (true, Some((x, y))) = (self.cursor, self.pt) {
-                let d = if self.down { px(27.) } else { px(36.) };
+            overlay = overlay.child(if locked {
+                div().into_any_element()
+            } else {
+                self.marks.render((w, h), self.finger.as_ref())
+            });
+            // 마우스 아래 요소 이름표 (무엇으로 기록 · 고를지)
+            if let (Some(tag), Some((x, y)), false) = (self.hover_tag(), self.pt, ai_active) {
+                let left = (w * x + px(18.)).min(w - px(200.)).max(px(4.));
+                let top = (h * y + px(18.)).min(h - px(28.));
                 overlay = overlay.child(
                     div()
                         .absolute()
-                        .left(w * x - d / 2.)
-                        .top(h * y - d / 2.)
-                        .size(d)
-                        .rounded_full()
-                        .border_2()
-                        .border_color(gpui::white().opacity(0.9))
-                        .bg(gpui::black().opacity(if self.down { 0.5 } else { 0.3 })),
+                        .left(left)
+                        .top(top)
+                        .max_w(px(220.))
+                        .px_2()
+                        .py_0p5()
+                        .rounded(px(4.))
+                        .bg(gpui::rgb(0x1e1e1e).opacity(0.92))
+                        .text_color(gpui::rgb(0xe5e5e5))
+                        .text_size(px(11.))
+                        .truncate()
+                        .child(tag),
                 );
             }
             layers.push(overlay.into_any_element());
@@ -1125,6 +1295,251 @@ impl LiveView {
             layers,
         )
         .into_any_element()
+    }
+
+    /// 폰 화면 크기 (창에 맞춰 가장 크게).
+    fn phone_size(&self) -> (Pixels, Pixels, bool) {
+        let dump_screen = self.els.as_ref().and_then(|d| d.screen);
+        let frame = self.shown.as_ref().map(|s| (s.width, s.height));
+        device::fit_box(
+            device::screen_size(frame, dump_screen),
+            self.max_h,
+            self.max_w,
+        )
+    }
+
+    /// 마우스 아래 요소 이름표: `Button #LoginView.login "로그인"`.
+    fn hover_tag(&self) -> Option<String> {
+        if self.finger.is_some() {
+            return None;
+        }
+        let e = self
+            .hover
+            .and_then(|i| self.els.as_ref()?.elements.get(i))?;
+        let mut tag = e.typ.clone();
+        if has_id(e) {
+            tag.push_str(&format!(" #{}", e.id.clone().unwrap_or_default()));
+        } else if let Some(l) = &e.label {
+            let l: String = l.chars().take(24).collect();
+            tag.push_str(&format!(" \"{l}\""));
+        }
+        if !self.els_fresh {
+            tag.push_str(" · 화면 구조 읽는 중");
+        }
+        Some(tag)
+    }
+
+    /// 폰 위 한 줄: 누르기 / 고르기 · 기록 중 · 터치 길.
+    fn render_strip(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let t = cx.theme().clone();
+        let tools = [
+            (Tool::Press, "누르기", "hand"),
+            (Tool::Pick, "고르기", "mouse-pointer-2"),
+        ];
+        let seg = h_flex()
+            .p_0p5()
+            .gap_0p5()
+            .rounded_lg()
+            .bg(t.muted)
+            .children(tools.into_iter().enumerate().map(|(i, (tool, label, icon))| {
+                let on = self.tool == tool;
+                Button::new(("lv-tool", i))
+                    .xsmall()
+                    .when(on, |b| b.outline())
+                    .when(!on, |b| b.ghost())
+                    .icon(lucide(icon))
+                    .label(label)
+                    .tooltip(match tool {
+                        Tool::Press => "손가락처럼 바로 눌러요 — 클릭 = 탭 · 꾹 = 길게 · 끌기 = 쓸기. 요소 위면 단계로 기록",
+                        Tool::Pick => "기기는 누르지 않고 요소만 골라요 — 확인 · 기다리기 · 입력 단계를 만들 때",
+                    })
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.tool = tool;
+                        this.finger = None;
+                        cx.notify();
+                    }))
+            }));
+        let rec = self.recording;
+        // 화면 구조를 다시 읽는 동안 누른 것은 기록하지 않아요 (틀린 요소로 남지 않게) → 그동안은 노랗게.
+        let reading = rec && !(self.els.is_some() && self.els_fresh);
+        let rec_btn = Button::new("lv-recording")
+            .xsmall()
+            .ghost()
+            .child(
+                h_flex()
+                    .gap_1p5()
+                    .child(div().size_2().rounded_full().bg(if reading {
+                        t.warning
+                    } else if rec {
+                        t.danger
+                    } else {
+                        t.muted_foreground
+                    }))
+                    .child(if reading {
+                        "화면 읽는 중"
+                    } else if rec {
+                        "기록 중"
+                    } else {
+                        "기록 멈춤"
+                    }),
+            )
+            .tooltip(if reading {
+                "화면 구조를 다시 읽는 중이에요 — 지금 누르면 기기엔 들어가지만 단계로는 남지 않아요"
+            } else if rec {
+                "누른 것을 단계로 남겨요 — 누르면 멈추고 둘러보기만"
+            } else {
+                "둘러보기만 해요 — 누르면 다시 기록"
+            })
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.recording = !this.recording;
+                cx.notify();
+            }));
+        h_flex()
+            .w_full()
+            .gap_2()
+            .child(seg)
+            .child(rec_btn)
+            .into_any_element()
+    }
+
+    /// 손 조작이 가는 길 (폰 아래 안내).
+    fn way_label(&self, cx: &gpui::App) -> Option<(&'static str, &'static str, gpui::Hsla)> {
+        let t = cx.theme();
+        Some(match self.touch_way? {
+            ("hid", Hid::Works) => (
+                "HID",
+                "시뮬레이터에 손가락 신호를 바로 넣어요 (탭 0.1초 안팎)",
+                t.success,
+            ),
+            ("hid", _) => (
+                "HID 확인 중",
+                "첫 누름이 앱에 닿는지 기기 로그로 확인해요 — 안 닿으면 이벤트 합성으로 다시 눌러요",
+                t.muted_foreground,
+            ),
+            ("synth", Hid::Ignored) => (
+                "이벤트 합성",
+                "이 부팅은 HID 신호가 무시돼요 — XCTest 이벤트 합성으로 눌러요 (탭 0.3초 안팎)",
+                t.warning,
+            ),
+            ("synth", _) => (
+                "이벤트 합성",
+                "XCTest 이벤트 합성으로 눌러요 (탭 0.3초 안팎)",
+                t.muted_foreground,
+            ),
+            ("adb", _) => ("adb", "adb input으로 눌러요", t.muted_foreground),
+            _ => return None,
+        })
+    }
+
+    /// 폰 아래: 입력칸 줄(입력칸을 눌렀을 때) · 마지막 조작 결과 · 키 안내.
+    fn render_below(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let t = cx.theme().clone();
+        let key = |k: &'static str| {
+            div()
+                .px_1()
+                .rounded(px(3.))
+                .border_1()
+                .border_color(t.border)
+                .bg(t.muted)
+                .font_family(t.mono_font_family.clone())
+                .text_size(px(10.))
+                .child(k)
+        };
+        let hint: Vec<(&'static str, &'static str)> = match self.tool {
+            Tool::Press => vec![("클릭", "탭"), ("꾹", "길게"), ("끌기", "쓸기")],
+            Tool::Pick => vec![("클릭", "요소 고르기")],
+        };
+        let input_sel = self
+            .sel_is_input()
+            .then(|| self.sel.and_then(|i| self.selector(i)))
+            .flatten();
+        let working = self.working(cx);
+        let typed_empty = self.typed.read(cx).value().is_empty();
+        v_flex()
+            .w_full()
+            .gap_1p5()
+            .when_some(input_sel, |v, sel| {
+                v.child(
+                    h_flex()
+                        .gap_1p5()
+                        .child(
+                            div()
+                                .flex_1()
+                                .child(Input::new(&self.typed).small().prefix(lucide("keyboard"))),
+                        )
+                        .child(
+                            Button::new("lv-type-below")
+                                .small()
+                                .primary()
+                                .label("입력")
+                                .disabled(working || typed_empty)
+                                .tooltip(format!("type: {{ into: {sel}, … }} — Enter"))
+                                .on_click(cx.listener(|this, _, w, cx| this.type_text(w, cx))),
+                        ),
+                )
+            })
+            .when_some(self.result.clone(), |v, r| {
+                v.child(
+                    h_flex()
+                        .gap_1p5()
+                        .text_xs()
+                        .min_w_0()
+                        .child(if r.running {
+                            lucide("loader-circle").xsmall().into_any_element()
+                        } else if r.ok {
+                            div()
+                                .size_1p5()
+                                .rounded_full()
+                                .bg(t.success)
+                                .into_any_element()
+                        } else {
+                            div()
+                                .size_1p5()
+                                .rounded_full()
+                                .bg(t.danger)
+                                .into_any_element()
+                        })
+                        .child(
+                            div()
+                                .truncate()
+                                .text_color(t.muted_foreground)
+                                .child(SharedString::from(r.step.clone())),
+                        )
+                        .when(!r.running, |h| {
+                            h.child(
+                                div()
+                                    .flex_shrink_0()
+                                    .text_color(if r.ok { t.success } else { t.danger })
+                                    .child(SharedString::from(
+                                        r.text.lines().next().unwrap_or_default().to_string(),
+                                    )),
+                            )
+                        }),
+                )
+            })
+            .child(
+                h_flex()
+                    .gap_2()
+                    .text_xs()
+                    .text_color(t.muted_foreground)
+                    .children(
+                        hint.into_iter().map(|(k, v)| {
+                            h_flex().gap_1().child(key(k)).child(v).into_any_element()
+                        }),
+                    )
+                    .child(div().flex_1())
+                    .when_some(self.way_label(cx), |h, (label, tip, color)| {
+                        h.child(
+                            div()
+                                .id("lv-way")
+                                .flex_shrink_0()
+                                .text_color(color)
+                                .child(label)
+                                .tooltip(move |w, cx| Tooltip::new(tip).build(w, cx)),
+                        )
+                    }),
+            )
+            .into_any_element()
     }
 
     fn lock_text(&self, cx: &gpui::App) -> Option<String> {
@@ -1230,26 +1645,13 @@ impl LiveView {
                             .as_ref()
                             .map(|d| format!("요소 {}개", d.elements.len()))
                             .unwrap_or_else(|| "화면 구조 없음".into()),
-                        if self.boxes { "" } else { " · 상자 숨김" }
+                        if self.boxes || self.tool == Tool::Pick {
+                            ""
+                        } else {
+                            " · 마우스 아래 상자만"
+                        }
                     )))
                     .when(self.cursor, |v| v.child(small("커서 켬".into())))
-                    .when(self.click_tap, |v| {
-                        v.child(
-                            h_flex()
-                                .gap_1p5()
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(t.danger)
-                                .child(div().size_2().rounded_full().bg(t.danger))
-                                .child("기록 모드 — 누르면 탭·기록"),
-                        )
-                    })
-                    .when(self.direct, |v| {
-                        v.child(
-                            div()
-                                .text_color(t.warning)
-                                .child("직접 터치 (실험) — 클릭=탭 · 꾹=길게 · 끌기"),
-                        )
-                    })
                     .when_some(rec_secs, |v, s| {
                         v.child(
                             h_flex()
@@ -1260,36 +1662,6 @@ impl LiveView {
                                 .child(format!("녹화 {s}s")),
                         )
                     }),
-            )
-            .when_some(
-                self.hover
-                    .and_then(|i| self.els.as_ref().and_then(|d| d.elements.get(i)).cloned()),
-                |v, e| {
-                    v.child(
-                        v_flex()
-                            .p_3()
-                            .gap_0p5()
-                            .rounded_xl()
-                            .border_1()
-                            .border_color(t.border)
-                            .child(small("마우스 아래".into()))
-                            .child(mono(
-                                format!(
-                                    "{}{}",
-                                    e.typ,
-                                    if has_id(&e) {
-                                        format!(" #{}", e.id.clone().unwrap_or_default())
-                                    } else {
-                                        String::new()
-                                    }
-                                ),
-                                cx,
-                            ))
-                            .when_some(e.label.clone(), |v, l| {
-                                v.child(div().truncate().child(format!("\"{l}\"")))
-                            }),
-                    )
-                },
             )
             .when_some(notice, |v, n| {
                 v.child(
@@ -1454,7 +1826,7 @@ impl LiveView {
                 }
                 _ => empty("화면을 눌러 요소를 고르세요", cx).into_any_element(),
             });
-        let recorded = self.click_tap.then(|| {
+        let recorded = Some(()).map(|_| {
             let list = self.steps.update(cx, |s, cx| {
                 s.disabled = working;
                 s.render_list(true, cx)
@@ -1674,7 +2046,12 @@ fn tilde(p: &std::path::Path) -> String {
 
 impl Render for LiveView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.max_h = window.viewport_size().height - px(260.);
+        let vp = window.viewport_size();
+        // 위 막대 · 폰 위 줄 · 폰 아래 줄 · 테두리 · 여백을 뺀 높이, 사이드바 · 도구 막대 · 오른쪽 칸을 뺀 폭.
+        // 화면 이름은 위 막대(경로)에 있어서 머리글을 따로 두지 않아요 — 그만큼 폰을 키워요.
+        self.max_h = vp.height - px(215.);
+        self.max_w = (vp.width - px(720.)).max(px(240.));
+        let column_w = self.phone_size().0 + px(22.);
         let t = cx.theme().clone();
         let lock = self.lock_text(cx);
         let steps_n = self.steps.read(cx).steps.len();
@@ -1689,91 +2066,90 @@ impl Render for LiveView {
             },
             LiveTab::Save => self.render_save(cx),
         };
-        v_flex()
-            .child(page_header(
-                "손으로 기록",
-                "AI 없이 기기 화면을 눌러 시나리오를 만듭니다. 요소를 고르고 실행하면(ID 우선, 없으면 라벨) 통과한 단계가 기록되고, 저장 탭에서 초안 → 재생 확인 → 게시합니다. 기록 모드(도구 막대)를 켜면 누르는 대로 바로 탭·기록됩니다.",
-                vec![],
-                cx,
-            ))
-            .child(
-                // 폰은 제 크기, 오른쪽 칸은 남는 너비를 써요. 줄바꿈(flex_wrap)을 하면 창이 조금만 좁아도
-                // 오른쪽 칸이 폰 아래로 내려가 빈자리가 크게 남아서, 줄이되 넘기지 않아요.
-                h_flex()
-                    .items_start()
-                    .gap_6()
-                    .child(
-                        h_flex()
-                            .flex_shrink_0()
-                            .items_start()
-                            .gap_4()
-                            .child(self.render_toolbar(cx))
-                            .child(self.render_screen(cx)),
-                    )
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w(px(300.))
-                            .max_w(px(520.))
-                            .gap_3()
-                            .child(self.render_status(cx))
-                            .child(
-                                TabBar::new("live-tabs")
-                                    .segmented()
-                                    .small()
-                                    .selected_index(tab_index)
-                                    .children(TABS.iter().map(|(id, label)| {
-                                        let label = match id {
-                                            LiveTab::Save if steps_n > 0 => format!("{label} {steps_n}"),
-                                            LiveTab::Run if run_busy => format!("{label} ●"),
-                                            _ => label.to_string(),
-                                        };
-                                        Tab::new().label(label)
-                                    }))
-                                    .on_click(cx.listener(|this, i: &usize, _, cx| {
-                                        this.tab = TABS[*i].0;
-                                        cx.notify();
-                                    })),
+        v_flex().child(
+            // 폰은 제 크기, 오른쪽 칸은 남는 너비를 써요. 줄바꿈(flex_wrap)을 하면 창이 조금만 좁아도
+            // 오른쪽 칸이 폰 아래로 내려가 빈자리가 크게 남아서, 줄이되 넘기지 않아요.
+            h_flex()
+                .items_start()
+                .gap_6()
+                .child(
+                    h_flex()
+                        .flex_shrink_0()
+                        .items_start()
+                        .gap_4()
+                        .child(self.render_toolbar(cx))
+                        .child(
+                            v_flex()
+                                .w(column_w)
+                                .gap_2()
+                                .child(self.render_strip(cx))
+                                .child(self.render_screen(cx))
+                                .child(self.render_below(cx)),
+                        ),
+                )
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w(px(300.))
+                        .max_w(px(520.))
+                        .gap_3()
+                        .child(self.render_status(cx))
+                        .child(
+                            TabBar::new("live-tabs")
+                                .segmented()
+                                .small()
+                                .selected_index(tab_index)
+                                .children(TABS.iter().map(|(id, label)| {
+                                    let label = match id {
+                                        LiveTab::Save if steps_n > 0 => {
+                                            format!("{label} {steps_n}")
+                                        }
+                                        LiveTab::Run if run_busy => format!("{label} ●"),
+                                        _ => label.to_string(),
+                                    };
+                                    Tab::new().label(label)
+                                }))
+                                .on_click(cx.listener(|this, i: &usize, _, cx| {
+                                    this.tab = TABS[*i].0;
+                                    cx.notify();
+                                })),
+                        )
+                        .when_some(lock, |v, l| {
+                            v.child(
+                                div()
+                                    .px_3()
+                                    .py_2()
+                                    .rounded_lg()
+                                    .bg(t.warning.opacity(0.1))
+                                    .text_xs()
+                                    .text_color(t.warning)
+                                    .child(l),
                             )
-                            .when_some(lock, |v, l| {
-                                v.child(
-                                    div()
-                                        .px_3()
-                                        .py_2()
-                                        .rounded_lg()
-                                        .bg(t.warning.opacity(0.1))
-                                        .text_xs()
-                                        .text_color(t.warning)
-                                        .child(l),
-                                )
-                            })
-                            .child(body)
-                            .when(ai_active, |v| {
-                                v.child(
-                                    v_flex()
+                        })
+                        .child(body)
+                        .when(ai_active, |v| {
+                            v.child(
+                                v_flex().gap_1().child(self.activity.clone()).child(
+                                    h_flex()
+                                        .px_1()
                                         .gap_1()
-                                        .child(self.activity.clone())
+                                        .text_xs()
+                                        .text_color(t.muted_foreground)
+                                        .child("AI가 조작 중입니다 — 대화는")
                                         .child(
-                                            h_flex()
-                                                .px_1()
-                                                .gap_1()
-                                                .text_xs()
-                                                .text_color(t.muted_foreground)
-                                                .child("AI가 조작 중입니다 — 대화는")
-                                                .child(
-                                                    Button::new("lv-go-ai")
-                                                        .xsmall()
-                                                        .ghost()
-                                                        .label("AI 화면에서")
-                                                        .on_click(cx.listener(|_, _, _, cx| {
-                                                            cx.emit(Nav::Ai(None))
-                                                        })),
-                                                ),
+                                            Button::new("lv-go-ai")
+                                                .xsmall()
+                                                .ghost()
+                                                .label("AI 화면에서")
+                                                .on_click(cx.listener(|_, _, _, cx| {
+                                                    cx.emit(Nav::Ai(None))
+                                                })),
                                         ),
-                                )
-                            }),
-                    ),
-            )
+                                ),
+                            )
+                        }),
+                ),
+        )
     }
 }
 

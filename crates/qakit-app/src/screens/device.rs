@@ -41,6 +41,23 @@ pub fn fit_height(
     (w * (f32::from(max_h) / f32::from(h)), max_h, landscape)
 }
 
+/// 창에 맞춰 가장 크게: 화면 비율 그대로, 폭은 `max_w`(세로 폰은 440px까지), 높이는 `max_h`(360px 아래로는 안 줄임)까지.
+/// 손으로 누를 때 작은 단추도 정확히 누르게 폰을 키워요.
+pub fn fit_box(
+    (w, h, landscape): (Pixels, Pixels, bool),
+    max_h: Pixels,
+    max_w: Pixels,
+) -> (Pixels, Pixels, bool) {
+    let ratio = f32::from(h) / f32::from(w).max(1.);
+    let max_h = max_h.max(px(360.));
+    let cap = if landscape { px(980.) } else { px(440.) };
+    let mut width = max_w.min(cap).max(px(200.));
+    if width * ratio > max_h {
+        width = max_h / ratio;
+    }
+    (width, width * ratio, landscape)
+}
+
 /// 폰 테두리 안에 프레임과 겹쳐 그릴 것들.
 pub fn phone(
     image: Option<Arc<RenderImage>>,
@@ -521,6 +538,21 @@ mod tests {
             ("taps", Json::List(vec![tap("swipe-up", now - 60.)])),
         ]));
         assert_eq!(r.queue.len(), 1);
+    }
+
+    #[test]
+    fn live_fit_box_grows_and_fits() {
+        let base = screen_size(Some((1206, 2622)), None);
+        // 넓고 높은 창: 세로 폰은 440px까지 커져요
+        let (w, h, _) = fit_box(base, px(2000.), px(900.));
+        assert_eq!(w, px(440.));
+        assert!((f32::from(h) - 440. * 2622. / 1206.).abs() < 0.5);
+        // 낮은 창: 높이에 맞춰 줄어요
+        let (_, h, _) = fit_box(base, px(600.), px(900.));
+        assert!((f32::from(h) - 600.).abs() < 0.5);
+        // 좁은 창: 폭에 맞춰요
+        let (w, _, _) = fit_box(base, px(2000.), px(300.));
+        assert_eq!(w, px(300.));
     }
 
     #[test]

@@ -372,6 +372,17 @@
 - core: 대화 안 맡기기(`inChat`, 앱이 쓰는 길)가 `directTouch`를 보지 않고 늘 직접 터치였어요(파이썬도 같음) → `wants_direct_touch`를 두 길이 같이 써요. 대화(`ai_chat`)도 늘 직접 터치였는데 같은 함수를 따르게 했어요. 말마다 claude를 새로 띄우므로 바꾼 설정은 다음에 보내는 말부터 적용돼요(`meta.json`의 `touch`는 대화를 처음 만들 때 값).
 - 확인: 단위 테스트(`direct_touch_defaults_on_for_qa_and_chat`, `ai_start_bodies`, 설정 왕복), 창별 스크린샷(맡기기 옵션 줄). 실제 맡기기를 꺼서 돌려 보는 것은 Claude 사용량이 들어 하지 않았어요.
 
+### 11단계 뒤: 손 조작 · 직접 터치 (사용자 요청, tapflow · Orca/Tern 참고)
+
+- 터치가 앱에 닿았는지: `landing.rs`가 기기 안 `log stream`(`Sending UIEvent type: 0; subtype: 0; to window:`)을 기기마다 하나 띄워 줄을 세요(tapflow `touchLanding.ts`). `DirectTouch`(`.watching()` — 앱 · MCP만)는 첫 누름을 HID(simtouch, 약 86ms)로 보내 1.5초 안에 줄이 오면 그 부팅 동안 HID, 안 오면 같은 손짓을 이벤트 합성으로 다시 보내고 그 부팅 동안 이벤트 합성. 안 닿은 터치는 아무 프로세스도 받지 않았으니 두 번 눌리지 않아요. `QAKIT_HID=off|on`. `qakit touch`(CLI)는 예전 순서 그대로.
+- 손 조작 줄기: simtouch에 답 없는 `sdown` · `smove` · `sup`(`TouchHelper::send_silent`). `Jobs::hand`(일꾼 스레드, 밀린 이동은 마지막 것만) · `warm_touch` · `touch_way`. 뗄 때 `touch_inner(gesture, false)`로 기록 · 다시 누르기.
+- AI: 탭마다 `DirectTouch::landed`(HID · 이벤트 합성 모두)를 적고, 화면 구조가 그대로일 때 "앱에 닿음 — 원래 안 바뀌는 자리일 수 있음" / "닿지 않음 — via: xcuitest"로 풀어 말해요 (`after_screen`, 줄기를 못 보면 예전 문구).
+- 찾아 고친 것: 실행기 `/touch`(`QASynth.perform`)가 XCTRunner의 320×480 호환 화면 크기로 좌표를 바꿔 엉뚱한 곳을 눌렀어요 → SpringBoard 크기.
+- 앱 손으로 기록(`screens/live.rs` · 새 `screens/hand.rs`): "기록 모드" · "직접 터치 (실험)" 토글 → **누르기 / 고르기**. 누르는 순간 기기에 들어가고, 흰 원 · 누르면 작아짐 · 떼면 퍼지는 고리 · 끌기 선(tapflow 값), 마우스 아래 요소 상자 + 이름표, 기록 칩(기록 중 · 화면 읽는 중 · 기록 멈춤), 폰 아래 키 안내 + 터치 길(HID · 이벤트 합성), 입력칸을 누르면 폰 아래 입력 줄. 머리글을 빼고 `device::fit_box`로 창에 맞춰 폰을 키웠어요. "마우스 아래" 카드는 이름표로 옮겨 오른쪽 칸이 흔들리지 않게 했어요.
+- 화면 구조는 누른 뒤 "오래됨"이 되고, 화면이 0.5초 멈추면 다시 읽어요(오래됐을 땐 150ms마다 봄). 그 사이 누른 것은 기기엔 들어가지만 단계로 남기지 않아요 — 틀린 요소로 남지 않게.
+- 확인 (Xcode 26.6, iPhone 17 Pro iOS 26.5 슬림 시뮬레이터, XcodeGen으로 만든 작은 UIKit 앱): `Jobs::hand`로 탭 · 끌기 `via: hid`, 터치를 버리는 simtouch 사본으로 첫 탭 1.8초 `retried: true` 뒤 0.33초 `via: synth`, `DirectTouch::tap` `landed: true`(HID 86ms · 이벤트 합성 0.34초). 맥 앱에서는 CGEvent로 마우스를 보내 새 시나리오 메뉴 → 손으로 기록 → 마우스 올리기 · 탭(스위치 5번 → 5번 들어감, 화면 읽는 중 2번은 기록 안 함) · 입력칸(입력 줄 열림) · 끌기(`swipe:` 기록)를 창별 사진으로 봤어요.
+- **아직**: 길게 누르기를 마우스로 눌러 보기, 가로 화면(이벤트 합성은 세로만), 시범 앱, AI 대화에서 "닿음/안 닿음" 문구가 실제로 쓰이는지.
+
 ### 문서 (R29)
 
 - `docs/web-ui.md` → `docs/app.md` (맥 앱 기준으로 새로 씀). README · commands · getting-started · development · gitflow · ai · android · live-screen · private-apis · reverse-engineering, `skills/qa-kit/references/cli.md` · `troubleshooting.md`에서 파이썬 · 웹 화면 · 브라우저 · 라이브 세션을 Rust · gpui 앱 기준으로. 남긴 것은 "예전 웹 화면" 측정 기록과 `--port` · `--no-open`을 받기만 한다는 안내예요.
@@ -412,6 +423,7 @@
 6. 9단계 눈 확인을 마저 해요 (위 "아직" — 누르는 동작 · 녹화 · 저장 흐름 · AI 대화 · 안드로이드). 테크 스펙에 9단계 근거 · 결정을 더해요.
 7. push 뒤 CI 두 작업(rust · mac-app)이 도는지 봐요.
 8. 11단계에서 남은 확인: 시범 앱 `qakit run`(대신 만든 앱에서는 0), 다른 맥 clone `--version`, DMG 앱 화면 8개, 머지 뒤 `release.sh patch --dry-run`.
+9. 손 조작에서 남은 것 (위 "손 조작 · 직접 터치"): 길게 누르기 · 가로 화면 · 시범 앱 확인. 다음 후보 — Orca 디자인 모드처럼 요소를 골라 AI 대화에 붙이기, 화면 전체의 상태 색 · 말 통일(실행 중 · 사람 필요 · 통과 · 실패 · 쉼), 사이드바 두 줄 행, AutoID가 `sendEvent:`에서 누른 요소를 직접 적기(tapflow app-observer).
 
 ## 주의
 
@@ -419,3 +431,4 @@
 - `docs/01_rust-port/`(커밋 안 된 스펙 사본)는 이 PR에 넣지 않았어요.
 - 파이썬은 10단계에서 지웠어요. 골든이 기준이에요(D-42). 출력을 바꾸면 `scripts/record-golden.sh` 뒤 `git diff tests/golden`을 하나씩 봐요.
 - 소스를 고쳤으면 커밋 전에 `scripts/build-cli.sh`로 `bin/qakit`을 다시 만들어요. CI가 소스 해시로 막아요.
+- HID가 막힌 부팅을 흉내 낼 때 simtouch 바이너리를 같은 자리에 덮어쓰지 말아요. 서명이 깨진 파일로 보여 새로 띄운 simtouch가 바로 죽어요. 지우고 새로 복사해요 (`docs/private-apis.md` 4-2).

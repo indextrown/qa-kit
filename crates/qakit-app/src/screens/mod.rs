@@ -10,6 +10,7 @@ pub mod ai_session;
 pub mod coverage;
 pub mod device;
 pub mod editor;
+pub mod hand;
 pub mod live;
 pub mod model;
 pub mod panels;
