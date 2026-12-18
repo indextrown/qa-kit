@@ -14,7 +14,8 @@ qakit은 시뮬레이터 화면을 실시간 영상으로 보여 주고(맥 앱�
 | 실시간 화면 (손으로 기록·AI로 기록) | `Tools/simscreen` | CoreSimulator | 화면 포트의 IOSurface + **프레임 콜백** | seed 폴링 → 스크린샷 방식 |
 | AI 문제 보고 영상 | `simscreen --encode` | (화면 읽기는 위와 같음) 인코딩은 공개 AVFoundation | `AVAssetWriter` H.264 | 영상 없이 보고 |
 | 녹화 버튼·실패 영상 | `simctl io recordVideo` | 공개 명령 (안쪽은 CoreSimulator `SimScreenCaptureService`) | — | — |
-| 직접 터치 (좌표 탭·끌기·길게 누르기) — 상주 실행기가 있을 때 | 실행기 `/touch` (`QASynth`) | XCTest 비공개 클래스 | `XCSynthesizedEventRecord` + `XCPointerEventPath` → `_XCT_synthesizeEvent:completion:` | simtouch |
+| 직접 터치 — 앱(손으로 기록) · AI QA: HID를 먼저, 닿았는지 기기 로그로 확인 ([4-2](#4-2-hid를-먼저-닿았는지-기기-로그로-확인-앱--ai-qa)) | `Tools/simtouch` + `crates/qakit-core/src/landing.rs` | SimulatorKit + IOKit SPI · 기기 안 `log stream` (공개) | `SimDeviceLegacyHIDClient` + Indigo HID 메시지, `Sending UIEvent type: 0` 줄 세기 | 이벤트 합성 |
+| 직접 터치 — HID가 막힌 부팅 · `qakit touch`에서 상주 실행기가 있을 때 | 실행기 `/touch` (`QASynth`) | XCTest 비공개 클래스 | `XCSynthesizedEventRecord` + `XCPointerEventPath` → `_XCT_synthesizeEvent:completion:` | simtouch |
 | 직접 터치 — 상주 실행기가 없을 때 | `Tools/simtouch` | SimulatorKit + IOKit SPI | `SimDeviceLegacyHIDClient` + Indigo HID 메시지 | XCUITest 탭 |
 | 자동 ID (AutoID) | `AutoID/` dylib | 비공개 API는 아님 — **공식 지원 밖 방법** | `DYLD_INSERT_LIBRARIES` + 메서드 바꿔치기 | `autoid: embedded` |
 
@@ -273,7 +274,7 @@ simtouch가 부팅에 따라 무시되는 문제(위)를 피하려고, **상주 
 
 ```text
 qakit (DirectTouch) ── POST /touch {action, x, y, …(0~1)} ──▶ 상주 실행기 (Sources/QAKit/Serve/QASynth.swift)
-  XCPointerEventPath  initForTouchAtPoint:offset:  (UIScreen 크기로 0~1 → 포인트)
+  XCPointerEventPath  initForTouchAtPoint:offset:  (SpringBoard 크기로 0~1 → 포인트)
                       moveToPoint:atOffset: (끌기) · liftUpAtOffset: (뗌)
   XCSynthesizedEventRecord  initWithName:interfaceOrientation: (1 = 세로) · addPointerEventPath:
   XCTRunnerDaemonSession.sharedSession.daemonProxy  _XCT_synthesizeEvent:completion:   → 끝날 때까지 기다림
@@ -282,6 +283,7 @@ qakit (DirectTouch) ── POST /touch {action, x, y, …(0~1)} ──▶ 상주
 - 이름은 Xcode 27의 `XCUIAutomation`·`XCTestCore`(iOS 시뮬레이터용)에서 `strings`로 확인 ([조사 방법](reverse-engineering.md) 3).
 - **완료 콜백은 `@escaping`으로** 선언해야 한다 — 빠뜨리면 첫 요청에서 `closure argument passed as @noescape to Objective-C has escaped`로 실행기가 죽는다 (실제로 겪음).
 - `DirectTouch`는 누를 때마다 고른다: 같은 실행기 코드로 떠 있으면 이벤트 합성, 실행기가 없거나 연결이 안 되면 simtouch. `qakit touch`는 어떤 방식으로 눌렀는지 보여 준다.
+- **화면 크기는 SpringBoard에서 잰다** (`XCUIApplication(bundleIdentifier: "com.apple.springboard").frame`, 처음 한 번). 실행기 앱(XCTRunner) 자신의 `UIScreen.main.bounds`는 실행 화면이 없어 **320×480 호환 모드**일 수 있다 — iPhone 17 Pro(402×874) iOS 26.5에서 `/touch`가 `"screen":[320,480]`을 돌려주고 0.862, 0.308(스위치)을 누르면 이메일 칸이 눌렸다 (2026-12-18). 재지 못하면 예전처럼 `UIScreen`.
 - 아직 세로 방향만 (가로 화면은 좌표가 돌아감).
 
 측정 (Xcode 27, 시험용 시뮬레이터, 설정 앱):
@@ -293,6 +295,36 @@ qakit (DirectTouch) ── POST /touch {action, x, y, …(0~1)} ──▶ 상주
 | 끌기 0.3초 · 길게 누르기 0.8초 | ✅ 751ms · 1103ms |
 | 새 기기를 막 만들고 켠 직후 | 첫 탭 9~23초 — 부하 평균 256(`diskimagesiod` 130%)일 때. 부하가 가라앉자 0.35~0.42초 |
 | 이벤트 합성을 한 번 보낸 뒤의 simtouch | 막혔던 부팅에서도 먹히기 시작 (두 기기에서 봄 — 첫 합성 이벤트가 옛 경로의 내장 디지타이저를 깨우는 것으로 보이나 미확인) |
+
+## 4-2. HID를 먼저, 닿았는지 기기 로그로 확인 (앱 · AI QA)
+
+tapflow(`touchLanding.ts`)에서 가져온 방법입니다. simtouch(약 90ms)가 이벤트 합성(약 350ms)보다 네 배 빠르지만 부팅에 따라 조용히 무시돼서(4), **눌러 보고 앱에 닿았는지를 기기 안 로그로 확인**합니다.
+
+```bash
+xcrun simctl spawn <udid> log stream --style ndjson --level debug \
+  --predicate 'eventMessage BEGINSWITH "Sending UIEvent type: 0; subtype: 0; to window:"'
+```
+
+- UIKit 프로세스(앱 · SpringBoard)는 터치를 창에 넘길 때마다 이 줄을 남깁니다. **HID가 무시되면 어떤 프로세스도 받지 않아 줄이 하나도 없습니다** → 다시 눌러도 두 번 눌리지 않습니다.
+- `crates/qakit-core/src/landing.rs`가 기기마다 이 줄기를 하나 띄워 줄 수를 셉니다 (시작 줄 `Filtering the log data…`가 오면 준비됨, 1~2초). `to window:`까지 맞춰야 `to windows: 1` 같은 다른 줄을 세지 않습니다.
+- `DirectTouch`(`run.rs`)는 오래 도는 쪽(앱 · MCP)에서만 지켜봅니다(`.watching()`). 처음 누를 때 판정합니다:
+  - 줄이 1.5초 안에 오면 `Works` → 이 부팅 동안 HID로.
+  - 안 오면 `Ignored` → 같은 손짓을 이벤트 합성으로 다시 보내고, 이 부팅 동안 이벤트 합성으로.
+  - 줄기가 끊기면(기기를 다시 켬) 처음부터 다시 판정.
+- `QAKIT_HID=off`면 예전 순서(상주 실행기가 있으면 이벤트 합성), `on`이면 확인 없이 HID만 써요. `qakit touch`(CLI)는 줄기를 띄우지 않고 예전 순서를 따릅니다 (한 번 쓰고 끝나는 명령이라 준비 1~2초가 더 길어요).
+
+**AI QA**: 같은 줄기로 탭마다 **앱에 닿았는지**(HID · 이벤트 합성 모두)를 `DirectTouch::landed`에 적고, 조작 전후 화면 구조가 같을 때 AI에게 풀어 말합니다 — "터치는 앱에 닿음(기기 로그) — 원래 안 바뀌는 자리면 괜찮음" / "터치가 앱에 닿지 않음 — via: xcuitest". 닿았으면 줄이 이미 와 있어 기다리지 않고, 안 닿았을 때만 0.5초 더 봅니다. 줄기를 볼 수 없으면 예전 말("반응이 없었을 수 있음")을 씁니다.
+
+**손 조작 줄기** (앱의 손으로 기록): 마우스를 누르는 순간 `sdown`, 끄는 동안 16ms마다 `smove`, 뗄 때 `sup`을 simtouch에 보냅니다. 세 명령은 답을 기다리지 않습니다(`TouchHelper::send_silent`, 실패만 `err …`). 그래서 기기 화면이 마우스를 따라 움직이고, 길게 누르기는 누르고 있는 만큼 눌립니다. 일꾼 스레드(`Jobs::hand`)가 받은 차례대로 보내고, 밀린 이동은 마지막 것만 보냅니다. HID를 쓸 수 없으면 뗄 때 손짓 전체(탭 · 길게 · 끌기)를 한 번에 이벤트 합성으로 보냅니다.
+
+| 확인 (2026-12-18, Xcode 26.6, iPhone 17 Pro iOS 26.5 슬림 시뮬레이터, UIKit 시험 앱) | 결과 |
+|---|---|
+| 손 조작 줄기 탭 2번(스위치 · 로그인) · 끌기(목록) | ✅ `via: hid`, 뗀 뒤 0~2ms에 판정 끝 (누르는 동안 이미 전달 줄이 옴) |
+| simtouch가 터치를 버리게 바꾼 사본으로 같은 순서 | 첫 탭 1.8초(1.5초 기다림 + 이벤트 합성) `retried: true` · 다음 탭 0.33초 `via: synth`, 화면 ✅ |
+| `DirectTouch::tap` 3번 (화면이 안 바뀌는 제목 자리) | HID: 86ms, `landed: true` · 버리는 사본: 첫 탭 2.4초(도우미 시작 + 1.5초 + 이벤트 합성) 뒤 0.34초씩, 모두 `landed: true` |
+
+막힌 부팅 흉내 내기: `simtouch.swift`의 `send()` 맨 앞에서 `return nil`을 하는 사본을 빌드해 `Tools/simtouch/.build/simtouch`(작업공간에서 쓰면 `~/Library/Application Support/qakit/.build/tools/simtouch/simtouch`)를 **지우고 새로 복사**합니다. 같은 자리에 덮어쓰면 서명이 깨진 파일로 보여 새로 띄운 simtouch가 바로 죽고, HID를 건너뛴 결과가 나옵니다 (실제로 겪음). 끝나면 원래 파일을 같은 방법으로 돌려놓습니다.
+| 맥 앱에서 마우스로 스위치 5번 (0.9초 간격) | 5번 모두 기기에 들어감 (화면 구조를 다시 읽기 전 2번은 단계로 기록하지 않음 — 틀린 요소로 남지 않게) |
 
 ## 5. 자동 ID (AutoID) — 비공개 API는 아니지만 공식 지원 밖
 
@@ -343,7 +375,8 @@ strings -a "$SK" | grep -E "register.*Callbacks|unregister|framebufferSurface|In
 | 프레임 콜백 (없음·형식 바뀜·끊김) | 콜백 없이 화면만 바뀜 | 세 번 쌓이면 **seed 폴링**으로 (`SIMSCREEN_POLL=1`로 처음부터) |
 | 하드웨어 JPEG | 결과가 JPEG가 아님 | CoreGraphics + ImageIO로 (`SIMSCREEN_NO_HW=1`) |
 | SimulatorKit 위치·HID 함수·메시지 구조 | simtouch 시작 실패 | AI 직접 터치가 **XCUITest 탭**으로 |
-| 터치가 조용히 무시됨 (simtouch) | 답은 `ok`인데 화면 변화 없음 | 상주 실행기가 있으면 처음부터 이벤트 합성을 씀. 없으면 AI 직접 터치: 1초 안에 변화가 없으면 경고, `expect`로 실패 처리, `via: xcuitest`. `qakit touch`: 전후 화면 비교 후 원인 안내 |
+| 터치가 조용히 무시됨 (simtouch) | 답은 `ok`인데 화면 변화 없음 | 앱 · AI QA: 첫 누름에서 기기 로그(4-2)로 확인해 이벤트 합성으로 다시 누르고 그 부팅 동안 이벤트 합성. AI 직접 터치는 1초 안에 화면 변화가 없으면 경고, `expect`로 실패 처리, `via: xcuitest`. `qakit touch`: 상주 실행기가 있으면 이벤트 합성, 전후 화면 비교 후 원인 안내 |
+| 기기 안 `log stream` 줄 모양이 바뀜 | 전달 줄이 안 와서 HID가 늘 `Ignored` | 이벤트 합성으로 눌려 동작은 그대로(약 0.35초). `QAKIT_HID=on`으로 확인 없이 HID |
 | 이벤트 합성 비공개 클래스·메서드가 바뀜 | `/touch`가 "…이 없음" | DirectTouch가 simtouch로 (연결 실패와 달리 실행기가 답한 실패는 그대로 알림 — 메서드가 없으면 메시지로 드러남) |
 | AutoID 주입 | ID가 안 붙음 | `autoid: embedded`(앱에 AutoID.swift를 넣는 방식) |
 
@@ -355,7 +388,10 @@ strings -a "$SK" | grep -E "register.*Callbacks|unregister|framebufferSurface|In
 | 파일 | 내용 |
 |---|---|
 | `Tools/simscreen/simscreen.swift` | 실시간 화면 (①~④), `--once`(한 장), `--encode`(mp4) |
-| `Tools/simtouch/simtouch.swift` | 직접 터치 (stdin 한 줄 명령: `tap`·`press`·`swipe`·`down`·`move`·`up`) |
+| `Tools/simtouch/simtouch.swift` | 직접 터치 (stdin 한 줄 명령: `tap`·`press`·`swipe`·`down`·`move`·`up`, 답 없는 손 조작 줄기 `sdown`·`smove`·`sup`) |
+| `crates/qakit-core/src/landing.rs` | 터치 전달 확인 (기기 안 `log stream` 줄 세기, 4-2) |
+| `crates/qakit-core/src/run.rs` | `DirectTouch` (HID 먼저 · 판정 · 이벤트 합성으로 다시 누르기, 손 조작 줄기) |
+| `crates/qakit-core/src/jobs.rs` | `Jobs::hand`(손 조작 일꾼) · `warm_touch` · `touch_way` |
 | `scripts/sim-probe.swift` | 포트·프로토콜·블록 형식 출력, 프레임 콜백 세기 |
 | `crates/qakit-core/src/live.rs` | `Live`(simscreen JPEG 줄기) · `H264`(안드로이드), 보는 쪽이 없으면 끄기 |
 | `crates/qakit-app/src/live/` | 앱의 기기 화면 줄기 (풀기 · 마지막 한 장 · 스크린샷으로 바꾸기 · VideoToolbox H.264) |

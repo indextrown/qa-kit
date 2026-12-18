@@ -366,6 +366,23 @@ impl TouchHelper {
                 if let Some(why) = self.start() {
                     return (false, why);
                 }
+                // 손 조작 줄기(`send_silent`)가 남긴 실패 줄을 비워 이번 답과 섞이지 않게 해요.
+                let mut ended = false;
+                while let Some(rx) = self.lines.as_ref() {
+                    match rx.try_recv() {
+                        Ok(Some(_)) => continue,
+                        Ok(None) => ended = true,
+                        Err(_) => {}
+                    }
+                    break;
+                }
+                if ended {
+                    // 줄기 사이에 도우미가 끝났어요 → 다시 띄워요.
+                    self.stop();
+                    if let Some(why) = self.start() {
+                        return (false, why);
+                    }
+                }
                 let mut why = None;
                 let wrote = self.stdin.as_mut().map(|s| {
                     s.write_all(format!("{}\n", py::strip(cmd)).as_bytes())
@@ -403,6 +420,26 @@ impl TouchHelper {
 
     pub fn tap(&mut self, x: f64, y: f64, hold_ms: u64) -> (bool, String) {
         self.send(&format!("tap {x:.4} {y:.4} {hold_ms}"), None)
+    }
+
+    /// 답을 기다리지 않는 명령 (`sdown` · `smove` · `sup`, 손 조작 줄기). 써졌으면 `true`.
+    /// 도우미가 죽어 있으면 한 번 다시 띄워요 (띄우는 동안의 줄기는 버려져요).
+    pub fn send_silent(&mut self, cmd: &str) -> bool {
+        for _ in 0..2 {
+            if self.start().is_some() {
+                return false;
+            }
+            let wrote = self.stdin.as_mut().is_some_and(|s| {
+                s.write_all(format!("{}\n", py::strip(cmd)).as_bytes())
+                    .and_then(|_| s.flush())
+                    .is_ok()
+            });
+            if wrote {
+                return true;
+            }
+            self.stop();
+        }
+        false
     }
 
     pub fn stop(&mut self) {

@@ -135,7 +135,7 @@ SimScreen(화면 포트의 descriptor)
 | 화면 메모리 | SimulatorKit의 화면 콜백 등록 (`registerScreenCallbacksWithUUID:…frameCallback:…`) — 새 프레임마다 호출됨 | 같은 프레임 콜백을 SimulatorKit 없이 CoreSimulator의 `SimScreen`에 바로 등록 (안 되면 seed 폴링) |
 | 인코딩 | H.264 (VideoToolbox 하드웨어) 기본, 안 되는 브라우저는 JPEG | 하드웨어 JPEG (VideoToolbox) — 같은 Mac의 파이프라 대역폭 걱정이 적고 디코더가 단순함 |
 | 전송 | relay 서버를 거쳐 WebSocket (원격 팀 공유) | 같은 Mac의 파이프 (도구 stdout → 앱) |
-| 터치 | SimulatorKit의 HID 신호 주입 — 좌표로 진짜 손가락처럼 | XCUITest가 **ID·라벨로** (시나리오에 이름으로 기록되는 게 핵심이라 좌표 터치는 안 씀) |
+| 터치 | SimulatorKit의 HID 신호 주입 — 좌표로 진짜 손가락처럼, 기기 로그로 닿았는지 확인 | 손 조작 · AI 직접 터치는 같은 HID 주입(simtouch)을 먼저 쓰고 기기 로그로 확인, 막힌 부팅은 XCTest 이벤트 합성([private-apis.md 4-2](private-apis.md#4-2-hid를-먼저-닿았는지-기기-로그로-확인-앱--ai-qa)). 기록은 좌표가 아니라 누른 요소의 **ID·라벨로** |
 | Xcode 27 대응 | SimulatorKit 위치 변경으로 한때 화면·터치가 안 됨 (tapflow #797) | SimulatorKit을 링크하지 않아 그 변경과 무관. CoreSimulator 위치는 그대로 |
 
 방법(어떤 포트·속성을 쓰는지)만 참고했고, 코드는 직접 작성했습니다.

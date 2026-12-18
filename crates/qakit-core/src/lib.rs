@@ -12,6 +12,7 @@ pub mod device;
 pub mod difflib;
 pub mod hash;
 pub mod jobs;
+pub mod landing;
 pub mod live;
 pub mod mcp;
 pub mod mcp_text;

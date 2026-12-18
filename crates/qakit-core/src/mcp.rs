@@ -926,6 +926,14 @@ impl Touch {
     fn tap(&mut self, x: f64, y: f64) -> (bool, String) {
         self.send(&format!("tap {x:.4} {y:.4} 60"))
     }
+
+    /// 마지막 터치가 앱에 닿았는지 (기기 로그로 확인할 수 있을 때만).
+    fn landed(&self) -> Option<bool> {
+        match self {
+            Touch::Ios(t) => t.landed,
+            Touch::Android(_) => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -962,6 +970,8 @@ pub struct McpSession {
     pub ring: Option<FrameRing>,
     pub direct: bool,
     touch: Option<Touch>,
+    /// 방금 직접 터치가 앱에 닿았는지 (`after_screen`이 "화면 그대로"를 풀어 말할 때 써요)
+    landed: Option<bool>,
     last_dump: Option<(f64, String)>,
     serve_hash_ok: Option<bool>,
     seen_rows: Option<Vec<Row>>,
@@ -981,6 +991,7 @@ impl McpSession {
             ring: None,
             direct,
             touch: None,
+            landed: None,
             last_dump: None,
             serve_hash_ok: None,
             seen_rows: None,
@@ -1337,6 +1348,8 @@ impl McpSession {
         field: Option<(&Json, &str)>,
     ) -> String {
         let (settle, limit) = (0.5, 120usize);
+        // 방금 직접 터치의 확인 결과는 이번 한 번만 써요 (다음 XCUITest 조작에 섞이지 않게).
+        let landed = self.landed.take();
         if env_is("QAKIT_AI_AUTOSCREEN", "1", "0") {
             return String::new();
         }
@@ -1382,11 +1395,17 @@ impl McpSession {
         if let Some(v) = verified {
             check.push(format!("확인됨: {v}"));
         } else if noop {
-            check.push(
-                "확인 안 됨: 조작 전후 화면 구조가 같음 — 눌러도 반응이 없었을 수 있음. \
-                 화면이 원래 안 바뀌는 조작이면 괜찮고, 아니면 screenshot으로 보거나 다른 대상·via: xcuitest (같은 조작을 그대로 반복하지 않는다)"
+            check.push(match landed {
+                Some(true) => "확인 안 됨: 조작 전후 화면 구조가 같음 — 터치는 앱에 닿음(기기 로그). \
+                     화면이 원래 안 바뀌는 자리면 괜찮고, 아니면 다른 대상·expect (같은 조작을 그대로 반복하지 않는다)"
                     .into(),
-            );
+                Some(false) => "확인 안 됨: 터치가 앱에 닿지 않음(기기 로그에 전달 기록 없음) — via: xcuitest로 \
+                     (같은 조작을 그대로 반복하지 않는다)"
+                    .into(),
+                None => "확인 안 됨: 조작 전후 화면 구조가 같음 — 눌러도 반응이 없었을 수 있음. \
+                     화면이 원래 안 바뀌는 조작이면 괜찮고, 아니면 screenshot으로 보거나 다른 대상·via: xcuitest (같은 조작을 그대로 반복하지 않는다)"
+                    .into(),
+            });
         } else if pre.is_some() {
             let n = diff
                 .as_ref()
@@ -1551,7 +1570,7 @@ impl McpSession {
             self.touch = Some(if self.ws.platform == "android" {
                 Touch::Android(android::AndroidTouch { serial: udid })
             } else {
-                Touch::Ios(Box::new(run::DirectTouch::new(&self.ws, &udid)))
+                Touch::Ios(Box::new(run::DirectTouch::new(&self.ws, &udid).watching()))
             });
         }
         self.touch.as_mut().unwrap()
@@ -1629,6 +1648,7 @@ impl McpSession {
         if !good {
             return Ok(None);
         }
+        self.landed = self.touch_helper().landed();
         self.write_touch("tap-done", rect, scr);
         self.last_dump = None;
         let mut step = Json::from_pairs([("tap", target.clone())]);
@@ -1668,7 +1688,11 @@ impl McpSession {
         if cond.is_none() && !auto {
             if let Some(ring) = self.ring.as_mut() {
                 if ring.wait_change(t0, 1.2) == Some(false) {
-                    note = "\n⚠️ 1초 안에 화면 변화 없음 — 직접 터치가 무시됐을 수 있음 (화면이 원래 안 바뀌는 탭이면 괜찮음. 확실히 하려면 expect를 주거나 via: xcuitest)".into();
+                    note = match self.landed {
+                        Some(true) => "\nℹ️ 1초 안에 화면 변화 없음 — 터치는 앱에 닿음(기기 로그). 원래 안 바뀌는 자리면 괜찮고, 아니면 다른 대상이나 expect".into(),
+                        Some(false) => "\n⚠️ 터치가 앱에 닿지 않음(기기 로그에 전달 기록 없음) — 같은 탭을 반복하지 말고 via: xcuitest".into(),
+                        None => "\n⚠️ 1초 안에 화면 변화 없음 — 직접 터치가 무시됐을 수 있음 (화면이 원래 안 바뀌는 탭이면 괜찮음. 확실히 하려면 expect를 주거나 via: xcuitest)".into(),
+                    };
                 }
             }
         }
@@ -1791,6 +1815,7 @@ impl McpSession {
         );
         save::touch_mark(&self.ws, kind, start.0, start.1);
         let (good, line) = self.touch_helper().send(&cmd);
+        self.landed = self.touch_helper().landed();
         match end_point {
             Some(q) => save::touch_mark(&self.ws, "drag-done", q.0, q.1),
             None => save::touch_mark(&self.ws, &format!("{kind}-done"), start.0, start.1),

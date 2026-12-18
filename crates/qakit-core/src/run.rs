@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::android;
@@ -814,12 +814,36 @@ fn serve_error_text(e: &ServeError) -> String {
     }
 }
 
-/// 좌표 터치 고르기 (`DirectTouch`): 상주 실행기가 같은 코드로 떠 있으면 이벤트 합성, 아니면 simtouch.
+/// 이 부팅에서 HID 터치(simtouch)가 먹히는지 (`landing` 로그로 한 번 정해요).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hid {
+    Unknown,
+    Works,
+    Ignored,
+}
+
+/// HID로 누른 뒤 전달 줄을 기다리는 시간. 보통 수 ms 안에 오고, 부하가 크면 1~2초까지 늦어요(tapflow 측정).
+/// 이 안에 안 오면 이 부팅은 HID가 무시된다고 보고 이벤트 합성으로 다시 눌러요 — 너무 짧으면 두 번 누를 수 있어요.
+const LANDING_WAIT: Duration = Duration::from_millis(1500);
+/// 터치를 보낸 뒤 앱에 닿았는지 더 기다리는 시간 (닿았으면 줄이 이미 와 있어 기다리지 않아요).
+const CONFIRM_WAIT: Duration = Duration::from_millis(500);
+
+/// 좌표 터치 고르기 (`DirectTouch`).
+///
+/// - 이 부팅에서 HID가 먹히면(로그로 확인) simtouch HID: 한 번에 약 90ms.
+/// - 모르거나 무시되면 상주 실행기가 같은 코드로 떠 있을 때 이벤트 합성(약 350ms), 아니면 simtouch.
+/// - 처음 한 번은 HID로 눌러 보고 전달 줄이 안 오면 "무시됨"으로 적고 이벤트 합성으로 다시 눌러요.
 pub struct DirectTouch {
     pub udid: String,
     pub runner: RunnerTouch,
     pub sim: Option<build::TouchHelper>,
     pub mode: Option<String>,
+    pub hid: Hid,
+    /// 마지막 터치가 앱(UIKit 프로세스)에 닿았는지 — 기기 로그로 확인할 수 있을 때만 `Some` (HID · 이벤트 합성 모두).
+    pub landed: Option<bool>,
+    /// 로그로 HID를 확인할지 (앱 · MCP처럼 오래 도는 쪽만 — 줄기가 준비되는 데 1~2초 걸려요).
+    watch: bool,
+    landing: Option<Arc<crate::landing::Landing>>,
 }
 
 impl DirectTouch {
@@ -829,10 +853,23 @@ impl DirectTouch {
             runner: RunnerTouch::new(ws, udid),
             sim: None,
             mode: None,
+            hid: Hid::Unknown,
+            landed: None,
+            watch: false,
+            landing: None,
         }
     }
 
+    /// 오래 도는 쪽(앱 · MCP): 터치 전달 로그를 지켜보며 HID를 먼저 써요 (`QAKIT_HID=off`면 예전처럼).
+    pub fn watching(mut self) -> Self {
+        self.watch = crate::landing::hid_policy() != crate::landing::HidPolicy::Off;
+        self
+    }
+
     pub fn start(&mut self) -> Option<String> {
+        if self.watch {
+            self.landing();
+        }
         // 상주 실행기를 쓸 수 있으면(이유 없음) 그것으로 끝이에요.
         self.runner.start()?;
         let udid = self.udid.clone();
@@ -841,7 +878,94 @@ impl DirectTouch {
             .start()
     }
 
+    /// 기기의 전달 로그 줄기 (끝났으면 다시 띄우고, HID 판정도 처음부터).
+    fn landing(&mut self) -> Option<Arc<crate::landing::Landing>> {
+        if !self.watch {
+            return None;
+        }
+        if self.landing.as_ref().is_none_or(|l| l.dead()) {
+            if self.landing.is_some() {
+                // 기기가 다시 켜졌을 수 있어요 → 다시 판정.
+                self.hid = Hid::Unknown;
+            }
+            self.landing = Some(crate::landing::for_device(&self.udid));
+        }
+        self.landing.clone()
+    }
+
+    /// 지금 HID를 먼저 쓸지.
+    pub fn hid_first(&mut self) -> bool {
+        if crate::landing::hid_policy() == crate::landing::HidPolicy::On {
+            return true;
+        }
+        let ready = self.landing().is_some_and(|l| l.ready());
+        match self.hid {
+            Hid::Works => true,
+            Hid::Ignored => false,
+            Hid::Unknown => ready,
+        }
+    }
+
+    /// HID 판정을 기다릴 줄기 (모를 때만).
+    fn checking(&mut self) -> Option<Arc<crate::landing::Landing>> {
+        if self.hid != Hid::Unknown {
+            return None;
+        }
+        self.landing().filter(|l| l.ready())
+    }
+
+    /// simtouch 하나 (띄우지 않았으면 띄워요).
+    pub fn sim(&mut self) -> &mut build::TouchHelper {
+        let udid = self.udid.clone();
+        self.sim
+            .get_or_insert_with(|| build::TouchHelper::new(&udid))
+    }
+
+    /// 한 번에 보내는 터치 (탭 · 길게 · 끌기). 기기 로그를 볼 수 있으면 앱에 닿았는지 [`DirectTouch::landed`]에 적어요.
     pub fn send(&mut self, cmd: &str, timeout: Option<f64>) -> (bool, String) {
+        self.landed = None;
+        let watch = self.landing().filter(|l| l.ready());
+        let mark = watch.as_ref().map(|l| l.mark());
+        let (good, line) = self.send_once(cmd, timeout);
+        if good {
+            if let (Some(l), Some(m)) = (watch, mark) {
+                // 누르는 동안 이미 전달 줄이 와 있어서 닿았으면 바로 끝나요. 안 닿았을 때만 조금 기다려요.
+                self.landed = Some(l.landed_since(m, CONFIRM_WAIT));
+            }
+        }
+        (good, line)
+    }
+
+    fn send_once(&mut self, cmd: &str, timeout: Option<f64>) -> (bool, String) {
+        if self.hid_first() {
+            let check = self.checking();
+            let mark = check.as_ref().map(|l| l.mark());
+            let (good, line) = self.sim().send(cmd, timeout);
+            if good {
+                if let (Some(l), Some(m)) = (check, mark) {
+                    if l.landed_since(m, LANDING_WAIT) {
+                        self.hid = Hid::Works;
+                    } else {
+                        // 전달 줄이 없음 = 어떤 UIKit 프로세스도 받지 않았어요 → 다시 눌러도 두 번이 되지 않아요.
+                        self.hid = Hid::Ignored;
+                        return self.send_fallback(cmd, timeout);
+                    }
+                }
+                self.mode = self.sim.as_ref().and_then(|s| s.mode.clone());
+                return (good, line);
+            }
+            if !line.starts_with("err") {
+                // 도우미를 띄우지 못함 → 이벤트 합성으로.
+                return self.send_fallback(cmd, timeout);
+            }
+            self.mode = self.sim.as_ref().and_then(|s| s.mode.clone());
+            return (good, line);
+        }
+        self.send_fallback(cmd, timeout)
+    }
+
+    /// 예전 순서: 상주 실행기 이벤트 합성 → simtouch.
+    fn send_fallback(&mut self, cmd: &str, timeout: Option<f64>) -> (bool, String) {
         if self.runner.start().is_none() && RunnerTouch::body(cmd).is_some() {
             let (good, line) = self.runner.send(cmd, timeout);
             if good || !line.starts_with("상주 실행기 연결 실패") {
@@ -849,13 +973,45 @@ impl DirectTouch {
                 return (good, line);
             }
         }
-        let udid = self.udid.clone();
-        let sim = self
-            .sim
-            .get_or_insert_with(|| build::TouchHelper::new(&udid));
+        let sim = self.sim();
         let (good, line) = sim.send(cmd, timeout);
         self.mode = sim.mode.clone();
         (good, line)
+    }
+
+    /// 손 조작 줄기를 HID로 시작해요 (누름). HID를 쓸 수 없으면 `false` → 뗄 때 [`DirectTouch::send`]로 한 번에 보내요.
+    /// 돌려받은 표시(`mark`)는 [`DirectTouch::stream_end`]에 넘겨요.
+    pub fn stream_begin(&mut self, x: f64, y: f64) -> Option<Option<u64>> {
+        if !self.hid_first() {
+            return None;
+        }
+        let mark = self.checking().map(|l| l.mark());
+        if self.sim().start().is_some() {
+            return None;
+        }
+        self.sim()
+            .send_silent(&format!("sdown {x:.4} {y:.4}"))
+            .then_some(mark)
+    }
+
+    pub fn stream_move(&mut self, x: f64, y: f64) {
+        self.sim().send_silent(&format!("smove {x:.4} {y:.4}"));
+    }
+
+    /// 뗌. HID가 먹혔으면 `true`. 이번이 HID 판정이었고 전달 줄이 없었으면 `false`(무시됨으로 적음) → 부른 쪽이 다시 보내요.
+    pub fn stream_end(&mut self, x: f64, y: f64, mark: Option<u64>) -> bool {
+        self.landed = None;
+        let sent = self.sim().send_silent(&format!("sup {x:.4} {y:.4}"));
+        if let (Some(m), Some(l)) = (mark, self.landing.clone()) {
+            if l.landed_since(m, LANDING_WAIT) {
+                self.hid = Hid::Works;
+            } else {
+                self.hid = Hid::Ignored;
+                return false;
+            }
+        }
+        self.mode = self.sim.as_ref().and_then(|s| s.mode.clone());
+        sent
     }
 
     pub fn tap(&mut self, x: f64, y: f64, hold_ms: u64) -> (bool, String) {

@@ -141,6 +141,8 @@ pub struct Jobs {
     run: Mutex<RunJob>,
     do_lock: Mutex<()>,
     touch: Mutex<Option<Toucher>>,
+    /// 손 조작 줄기 일꾼 (누름 · 이동 · 뗌을 받은 차례대로 보내요).
+    hand: Mutex<Option<Sender<Hand>>>,
     ai: Mutex<AiJob>,
     subscribers: Mutex<Vec<Sender<JobEvent>>>,
     me: Weak<Jobs>,
@@ -148,6 +150,28 @@ pub struct Jobs {
 
 enum Toucher {
     Ios(crate::run::DirectTouch),
+}
+
+/// 라이브 화면에서 사람이 누르는 한 순간. [`Jobs::hand`]로 보내면 받은 차례대로 기기에 넣어요.
+///
+/// 이 부팅에서 HID가 먹히면(또는 아직 모르면) 누르는 순간 `sdown`, 끄는 동안 `smove`, 떼면 `sup`을 simtouch로 바로 보내요
+/// (tapflow 대시보드처럼). HID를 쓸 수 없으면 뗄 때 `gesture`를 한 번에 보내요([`Jobs::touch`], 이벤트 합성).
+pub enum Hand {
+    Down {
+        x: f64,
+        y: f64,
+    },
+    Move {
+        x: f64,
+        y: f64,
+    },
+    /// `gesture`: `{kind, x, y, x2, y2, seconds, step}` — HID 줄기를 못 썼을 때 한 번에 보낼 요청이자, 기록할 단계(`step`).
+    Up {
+        x: f64,
+        y: f64,
+        gesture: Json,
+        reply: Sender<Result<Json, String>>,
+    },
 }
 
 fn now() -> f64 {
@@ -223,6 +247,7 @@ impl Jobs {
             run: Mutex::new(RunJob::default()),
             do_lock: Mutex::new(()),
             touch: Mutex::new(None),
+            hand: Mutex::new(None),
             ai: Mutex::new(AiJob::default()),
             subscribers: Mutex::new(Vec::new()),
             me: me.clone(),
@@ -527,6 +552,10 @@ impl Jobs {
     /// 라이브 화면 손 조작을 직접 터치로 (`run_touch`): 좌표(0~1)를 그대로 눌러요. `body`는 `{kind, x, y, x2, y2, seconds, step}`.
     /// `step`(그 자리 요소의 단계 글)이 오면 탭이 된 뒤 기록해요.
     pub fn touch(&self, body: &Json) -> Result<Json, String> {
+        self.touch_inner(body, true)
+    }
+
+    fn touch_inner(&self, body: &Json, marks: bool) -> Result<Json, String> {
         let Some(udid) = self.udid.clone() else {
             return Err("직접 터치는 시뮬레이터만".into());
         };
@@ -537,7 +566,11 @@ impl Jobs {
             return Err("AI QA가 조작하는 중에는 조작할 수 없습니다".into());
         }
         let t = crate::touch::TouchRequest::from_json(body)?;
-        let mark = |k: &str, x: f64, y: f64| crate::save::touch_mark(&self.ws, k, x, y);
+        let mark = |k: &str, x: f64, y: f64| {
+            if marks {
+                crate::save::touch_mark(&self.ws, k, x, y)
+            }
+        };
         mark(t.mark_kind(), t.pts[0], t.pts[1]);
         let start = Instant::now();
         let deadline = Instant::now() + Duration::from_secs(10);
@@ -550,13 +583,14 @@ impl Jobs {
             }
             std::thread::sleep(Duration::from_millis(10));
         };
-        let (good, line) = if self.ws.platform == "android" {
-            crate::android::android_touch(&udid, t.kind, &t.pts, t.secs)
-                .unwrap_or_else(|e| (false, e.msg))
+        let (good, line, via) = if self.ws.platform == "android" {
+            let (good, line) = crate::android::android_touch(&udid, t.kind, &t.pts, t.secs)
+                .unwrap_or_else(|e| (false, e.msg));
+            (good, line, "adb".to_string())
         } else {
-            let Toucher::Ios(helper) = slot
-                .get_or_insert_with(|| Toucher::Ios(crate::run::DirectTouch::new(&self.ws, &udid)));
-            helper.send(&t.command(), Some(t.secs + 10.0))
+            let helper = self.ios_toucher(&mut slot, &udid);
+            let (good, line) = helper.send(&t.command(), Some(t.secs + 10.0));
+            (good, line, via_name(helper.mode.as_deref()))
         };
         drop(slot);
         if t.kind == "swipe" {
@@ -567,6 +601,18 @@ impl Jobs {
         if !good {
             return Err(format!("직접 터치 실패: {line}"));
         }
+        let recorded = self.record_touch_step(body);
+        Ok(Json::from_pairs([
+            ("ok", Json::Bool(true)),
+            ("ms", Json::int(start.elapsed().as_millis() as i64)),
+            ("reply", Json::str(line)),
+            ("recorded", Json::Bool(recorded)),
+            ("via", Json::str(via)),
+        ]))
+    }
+
+    /// 터치가 된 뒤 그 자리 요소의 단계(`step`)를 기록해요. 기록했으면 `true`.
+    fn record_touch_step(&self, body: &Json) -> bool {
         let step = body
             .get("step")
             .filter(|s| s.truthy())
@@ -581,11 +627,104 @@ impl Jobs {
                 false,
             );
         }
+        recorded
+    }
+
+    /// iOS 직접 터치 도우미 (없으면 만들어요 — 터치 전달 로그를 지켜보며 HID를 먼저 써요).
+    fn ios_toucher<'a>(
+        &self,
+        slot: &'a mut Option<Toucher>,
+        udid: &str,
+    ) -> &'a mut crate::run::DirectTouch {
+        let Toucher::Ios(helper) = slot.get_or_insert_with(|| {
+            Toucher::Ios(crate::run::DirectTouch::new(&self.ws, udid).watching())
+        });
+        helper
+    }
+
+    /// 손 조작 준비: 터치 전달 로그 줄기와 simtouch를 미리 띄워, 첫 누름부터 빠르게 (라이브 화면이 보일 때).
+    pub fn warm_touch(&self) {
+        let Some(udid) = self.udid.clone() else {
+            return;
+        };
+        if self.ws.platform == "android" {
+            return;
+        }
+        let mut slot = self.touch.lock().unwrap();
+        let helper = self.ios_toucher(&mut slot, &udid);
+        let _ = helper.start();
+        let _ = helper.sim().start();
+    }
+
+    /// 지금 손 조작이 어떤 길로 가는지 (`hid` · `synth` · `?`) — 화면 아래 안내용.
+    pub fn touch_way(&self) -> Option<(&'static str, crate::run::Hid)> {
+        if self.ws.platform == "android" {
+            return Some(("adb", crate::run::Hid::Unknown));
+        }
+        let mut slot = self.touch.try_lock().ok()?;
+        let Some(Toucher::Ios(helper)) = slot.as_mut() else {
+            return None;
+        };
+        let way = if helper.hid_first() { "hid" } else { "synth" };
+        Some((way, helper.hid))
+    }
+
+    /// 손 조작 한 순간을 보내요 (받은 차례대로, 기다리지 않음). 뗌(`Hand::Up`)의 결과는 그 안의 `reply`로 와요.
+    pub fn hand(&self, msg: Hand) {
+        let mut slot = self.hand.lock().unwrap();
+        if slot.is_none() {
+            let (tx, rx) = mpsc::channel();
+            let me = self.me.clone();
+            let _ = std::thread::Builder::new()
+                .name("qakit-hand".into())
+                .spawn(move || hand_loop(me, rx));
+            *slot = Some(tx);
+        }
+        if let Some(tx) = slot.as_ref() {
+            let _ = tx.send(msg);
+        }
+    }
+
+    /// 누름: HID 줄기를 열 수 있으면 열어요 → `Some(판정 표시)`. 못 열면 `None`(뗄 때 한 번에).
+    fn hand_down(&self, x: f64, y: f64) -> Option<Option<u64>> {
+        let udid = self.udid.clone()?;
+        if self.ws.platform == "android" || self.run_running() || self.ai_running() {
+            return None;
+        }
+        let mut slot = self.touch.lock().unwrap();
+        self.ios_toucher(&mut slot, &udid).stream_begin(x, y)
+    }
+
+    fn hand_move(&self, x: f64, y: f64) {
+        let Some(udid) = self.udid.clone() else {
+            return;
+        };
+        let mut slot = self.touch.lock().unwrap();
+        self.ios_toucher(&mut slot, &udid).stream_move(x, y);
+    }
+
+    /// 뗌: HID 줄기를 닫고 단계를 기록해요. 이번 판정에서 HID가 무시됐으면 이벤트 합성으로 다시 눌러요.
+    /// `ms`는 뗀 뒤 끝날 때까지예요 (누르고 있던 시간은 빼요).
+    fn hand_up(&self, x: f64, y: f64, mark: Option<u64>, gesture: &Json) -> Result<Json, String> {
+        let started = Instant::now();
+        let landed = {
+            let udid = self.udid.clone().unwrap_or_default();
+            let mut slot = self.touch.lock().unwrap();
+            self.ios_toucher(&mut slot, &udid).stream_end(x, y, mark)
+        };
+        if !landed {
+            // 어떤 UIKit 프로세스도 받지 않았어요 → 같은 손짓을 이벤트 합성으로 (두 번 눌리지 않아요).
+            let mut r = self.touch_inner(gesture, false)?;
+            r.set("retried", Json::Bool(true));
+            return Ok(r);
+        }
+        let recorded = self.record_touch_step(gesture);
         Ok(Json::from_pairs([
             ("ok", Json::Bool(true)),
-            ("ms", Json::int(start.elapsed().as_millis() as i64)),
-            ("reply", Json::str(line)),
+            ("ms", Json::int(started.elapsed().as_millis() as i64)),
+            ("reply", Json::str("ok stream")),
             ("recorded", Json::Bool(recorded)),
+            ("via", Json::str("hid")),
         ]))
     }
 
@@ -1276,8 +1415,70 @@ impl Jobs {
         if self.ai_running() {
             let _ = self.ai_stop("qakit ui 종료", false);
         }
+        self.hand.lock().unwrap().take();
         if let Some(Toucher::Ios(mut h)) = self.touch.lock().unwrap().take() {
             h.stop();
+        }
+        if let Some(udid) = self.udid.as_deref() {
+            crate::landing::stop_device(udid);
+        }
+    }
+}
+
+/// 터치 길 이름 (`DirectTouch.mode` → 사람이 읽는 짧은 이름).
+fn via_name(mode: Option<&str>) -> String {
+    match mode {
+        Some("synth") => "synth".into(),
+        Some("digitizer") | Some("mouse") => "hid".into(),
+        Some(other) => other.into(),
+        None => "?".into(),
+    }
+}
+
+/// 손 조작 일꾼: 받은 차례대로 보내고, 밀린 이동은 마지막 것만 보내요.
+fn hand_loop(me: Weak<Jobs>, rx: Receiver<Hand>) {
+    // 열린 HID 줄기: 판정 표시 (HID를 판정하는 누름이면 `Some`)
+    let mut stream: Option<Option<u64>> = None;
+    let mut pending: Option<Hand> = None;
+    loop {
+        let msg = match pending.take() {
+            Some(m) => m,
+            None => match rx.recv() {
+                Ok(m) => m,
+                Err(_) => return,
+            },
+        };
+        let Some(jobs) = me.upgrade() else { return };
+        match msg {
+            Hand::Down { x, y } => {
+                stream = jobs.hand_down(x, y);
+            }
+            Hand::Move { mut x, mut y } => {
+                while let Ok(next) = rx.try_recv() {
+                    match next {
+                        Hand::Move { x: a, y: b } => (x, y) = (a, b),
+                        other => {
+                            pending = Some(other);
+                            break;
+                        }
+                    }
+                }
+                if stream.is_some() {
+                    jobs.hand_move(x, y);
+                }
+            }
+            Hand::Up {
+                x,
+                y,
+                gesture,
+                reply,
+            } => {
+                let r = match stream.take() {
+                    Some(mark) => jobs.hand_up(x, y, mark, &gesture),
+                    None => jobs.touch_inner(&gesture, false),
+                };
+                let _ = reply.send(r);
+            }
         }
     }
 }
