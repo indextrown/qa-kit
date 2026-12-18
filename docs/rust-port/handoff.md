@@ -56,6 +56,7 @@
 ## 알려진 문제
 
 - 창 제목 줄은 시스템 모양을 따라가서 앱 테마를 밝게 해도 어두울 수 있어요.
+- **앱의 멈추기가 시나리오 실행을 멈추지 못해요** (2026-12-19 발견, 원인 못 찾음). 앱이 `killpg(<실행 pid>, SIGINT)`를 보내고 성공(0)을 받는데 `qakit run`이 끝까지 돌고, 10초 뒤 SIGTERM에도 안 끝났어요. 셸에서 `kill -INT -<pgid>`로 보내면 바로 끝나고, 명령줄 `qakit run`도 SIGINT에 바로 130으로 끝나요. 자식에서 SIGINT · SIGTERM을 기본 처리로 되돌려(`pre_exec`) 봤지만 그대로였어요. 다음에 볼 곳: 앱이 띄운 자식의 신호 막기(mask) · `children::on_signal`이 앱 프로세스에서도 설치돼 있는지, 상주 실행기 HTTP 기다림 중의 동작.
 - 고친 것 (2026-12-19)
   - 켜진 에뮬레이터를 못 찾고 같은 AVD를 하나 더 켜려던 것: 에뮬레이터 콘솔은 HOME의 `.emulator_console_auth_token`으로 인증해서, 띄운 사용자와 HOME이 다르면 `adb emu avd name`이 빈 값이었어요. 빈 값이면 `getprop ro.boot.qemu.avd_name`(옛 이미지는 `ro.kernel.qemu.avd_name`)으로 다시 물어요. 골든 `android-screen-avd-no-console`.
   - 기기가 없는데 손으로 기록 상태 칸이 초록 "실시간 0 fps"이던 것: 회색 "기기 없음" · "기기 준비 중", 첫 장 전에는 "화면 여는 중"(`feed_state`). 폰 안 안내 문구가 한 줄로 잘리던 것도 줄을 바꿔요.
@@ -66,12 +67,14 @@
 - **골든**: 이제 Rust 결과가 기준이에요(D-42). 출력을 일부러 바꿀 때만 `QAKIT_GOLDEN_RECORD=1`로 다시 기록하고 `git diff tests/golden`을 하나씩 봐요. 하나만 기록하려면 `QAKIT_GOLDEN_ONLY=<케이스 이름 일부>`예요(쉼표로 여러 개는 안 돼요).
 - **golden_mcp의 `kit`**은 진짜 도구 폴더 항목을 링크로 이어요. 임시 도구 폴더에 파일을 쓸 때는 링크가 아닌지 봐요(`.gitignore` 링크로 진짜 저장소 파일을 덮어쓴 적이 있어 지금은 뺐어요).
 - **simtouch**: HID가 막힌 부팅을 흉내 낼 때 바이너리를 같은 자리에 덮어쓰지 말아요. 서명이 깨진 파일로 보여 새로 띄운 simtouch가 바로 죽어요. 지우고 새로 복사해요(`docs/private-apis.md` 4-2).
+- **시뮬레이터 하나에는 상주 실행기 하나만.** HOME이 다르면 각자 상주 실행기(XCUITest)를 띄워 같은 시뮬레이터에서 서로 끼어들어요(느려지고, 다른 쪽 화면에서는 엉뚱한 탭이 보여요). 사용자 앱이 쓰는 시뮬레이터에서 시험하지 말거나 같은 HOME을 써요. 앱이 라이브 화면을 보는 동안 명령줄 `qakit run`을 돌려도 화면 구조 읽기와 겹쳐 느려져요.
 - **앱 · CLI를 같이 돌릴 때**는 같은 HOME으로 띄워요. 다른 HOME으로 띄워도 에뮬레이터는 이제 찾아요. HOME이 다르면 상주 실행기가 둘 떠서 서로 끊어요(`RemoteDisconnected`).
 - **개발 빌드 전용 환경 변수** (눈 확인용)
   - `QAKIT_APP_PAGE=live | ai | ai:task | ai:chat | ai-session:<dir> | scenarios | coverage | edit:<kind>:<name> | runs | run:<dir>`: 처음 화면
   - `QAKIT_APP_RUN=<시나리오>`: 열자마자 그것 하나 실행
   - `QAKIT_APP_DUMP=<파일>`: `qakit do dump` 대신 그 파일로 요소 상자
   - `QAKIT_APP_QUIT_AFTER=<초>`: ⌘Q와 같은 길로 끄기
+  - `QAKIT_APP_POKE=<파일>`: 파일에 `click x y` · `move x y` · `key cmd-s` · `win <제목>` 줄을 쓰면 창 안에서 그 이벤트를 일으켜요(좌표는 창 내용 기준 점, 제목 줄 아래가 0). 바깥에서 보내는 이벤트(`CGEventPostToPid`)는 gpui 창에 누르기가 닿지 않고, 진짜 마우스는 사용자 커서를 움직여서 만들었어요. 창이 뒤에 있어도 돼요
   - `QAKIT_HID=auto | off | on` (core, 개발 빌드 아니어도 읽음): 직접 터치에서 HID를 먼저 쓸지
 - **이 맥의 시험 기기**: 안드로이드 AVD `qakit-test`(Android 15 arm64, pixel_7, 이미지 약 1.5GB)가 있어요. `emulator -avd qakit-test -no-window`로 켜요. xcodegen 2.49.1도 설치돼 있어요.
 - `docs/01_rust-port/`(커밋 안 된 스펙 사본)는 이 PR에 넣지 않아요.

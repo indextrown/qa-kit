@@ -526,7 +526,7 @@ impl LiveView {
         self.taps_started = true;
     }
 
-    /// 화면 구조 자동 갱신: 실시간 화면이 바뀌었다가 0.5초 멈추면(애니메이션 끝) 다시 읽어요.
+    /// 화면 구조 자동 갱신: 실시간 화면이 바뀌었다가 0.3초 멈추면(애니메이션 끝) 다시 읽어요.
     /// AI 조작 · 시나리오 실행 · 직접 실행 중엔 하지 않아요 (실행기를 같이 쓰면 그쪽이 늦어져요).
     fn auto_dump(&mut self, st: &Json, cx: &mut Context<Self>) {
         if self.mode != Mode::Stream || !self.streaming {
@@ -545,7 +545,7 @@ impl LiveView {
         let can_auto = !self.hand_locked(cx) && self.finger.is_none() && !self.dumping;
         if self.seen_change == 0. {
             self.seen_change = c;
-        } else if c > self.seen_change && self.server_now - c >= 0.5 && can_auto {
+        } else if c > self.seen_change && self.server_now - c >= 0.3 && can_auto {
             self.seen_change = c;
             self.load_els(cx);
         }
@@ -577,8 +577,8 @@ impl LiveView {
                                 e.id == p.id && e.label_raw == p.label_raw && e.typ == p.typ
                             })
                         });
-                        this.hover = None;
                         this.els = Some(d);
+                        this.hover = this.pt.and_then(|f| this.hit_at(f));
                         if from > 0. {
                             this.seen_change = this.seen_change.max(from);
                         }
@@ -1278,6 +1278,10 @@ impl LiveView {
                     if !((pick || self.boxes) || is_sel || is_hover) {
                         continue;
                     }
+                    // 구조가 오래됐으면(누른 뒤 화면이 바뀜) 앞 화면 상자가 새 화면의 엉뚱한 곳을 가리켜요 → 고른 것만.
+                    if !self.els_fresh && !is_sel {
+                        continue;
+                    }
                     if is_hover && !pick && self.finger.is_some() {
                         continue;
                     }
@@ -1369,6 +1373,10 @@ impl LiveView {
         if self.finger.is_some() {
             return None;
         }
+        // 누른 뒤 화면이 바뀌어 구조가 오래됐으면 앞 화면의 요소 이름을 새 화면 위에 띄우지 않아요.
+        if !self.els_fresh {
+            return self.pt.map(|_| "화면 구조 읽는 중…".to_string());
+        }
         let e = self
             .hover
             .and_then(|i| self.els.as_ref()?.elements.get(i))?;
@@ -1378,9 +1386,6 @@ impl LiveView {
         } else if let Some(l) = &e.label {
             let l: String = l.chars().take(24).collect();
             tag.push_str(&format!(" \"{l}\""));
-        }
-        if !self.els_fresh {
-            tag.push_str(" · 화면 구조 읽는 중");
         }
         Some(tag)
     }

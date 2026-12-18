@@ -7,6 +7,8 @@ mod device_card;
 mod kit;
 mod launcher;
 mod live;
+#[cfg(debug_assertions)]
+mod poke;
 mod screens;
 mod settings_view;
 mod shell;
@@ -137,6 +139,8 @@ fn main() {
             show_launcher(cx);
         }
         // 개발 빌드에서 정리 확인용: `QAKIT_APP_QUIT_AFTER=<초>`면 그만큼 뒤 ⌘Q와 같은 길로 꺼요.
+        #[cfg(debug_assertions)]
+        poke::start(cx);
         #[cfg(debug_assertions)]
         if let Some(secs) = std::env::var("QAKIT_APP_QUIT_AFTER")
             .ok()

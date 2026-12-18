@@ -291,7 +291,10 @@ public final class QAScenarioRunner {
         } else if let spec = step["type"] as? [String: Any] {
             let element = resolve(spec["into"] as Any)
             let value = text(spec["text"])
+            // 입력칸을 누르는 자리도 남긴다 — 라이브 화면의 실행기 커서가 입력칸으로 옮겨 가요 (전에는 앞 탭 자리에 머물렀음).
+            if element.exists { recordTouch(element) }
             element.clearAndType(value)
+            recordTouchDone()
             try verifyTyped(element, value)
 
         } else if let target = step["wait"] {
@@ -767,13 +770,13 @@ public final class QAScenarioRunner {
     }
 
     /// 누르기 직전: 요소 위치가 두 번 연달아 같을 때까지 기다린다 (최대 2초). 화면 전환·스크롤·애니메이션 중에
-    /// 누르면 앱이 탭을 무시하거나 다른 곳에 닿는다. 이미 멈춰 있으면 0.1초 한 번만 본다.
+    /// 누르면 앱이 탭을 무시하거나 다른 곳에 닿는다. 이미 멈춰 있으면 0.05초 한 번만 본다.
     @discardableResult
     private func waitUntilSettled(_ element: XCUIElement, maxWait: TimeInterval = 2) -> CGRect {
         let deadline = Date().addingTimeInterval(maxWait)
         var last = element.frame
         while Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
             let now = element.frame
             if now == last { return now }
             last = now
