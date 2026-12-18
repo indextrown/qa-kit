@@ -128,11 +128,21 @@ impl SettingsView {
     /// 이 앱을 가리키는 링크만 지워요 (git 설치 등 다른 곳 링크는 그대로).
     fn remove_app_links(&mut self, tab: SettingsTab, cx: &mut Context<Self>) {
         let kit = crate::kit::dir().to_path_buf();
-        for (_, p, t) in link_targets() {
-            if t == tab && link_state(&p, &kit) == LinkState::App {
-                let _ = std::fs::remove_file(&p);
+        let mut gone: Vec<&str> = Vec::new();
+        for (name, p, t) in link_targets() {
+            if t == tab
+                && link_state(&p, &kit) == LinkState::App
+                && std::fs::remove_file(&p).is_ok()
+            {
+                gone.push(name);
             }
         }
+        // 앞서 연결할 때의 "설치됨" 기록이 남아 있으면 지금 상태(없음)와 어긋나 보여요 → 푼 것을 적어요.
+        self.output = if gone.is_empty() {
+            String::new()
+        } else {
+            format!("연결을 풀었어요: {}", gone.join(", "))
+        };
         cx.notify();
     }
 
