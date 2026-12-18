@@ -174,6 +174,16 @@ pub fn stop_device(udid: &str) {
     }
 }
 
+/// 이 프로세스가 띄운 줄기를 모두 끝내요 (`qakit mcp`가 끝날 때).
+/// 목록이 전역이라 정상 종료로는 정리되지 않고(신호로 끝날 때만 `children::kill_all`), 남은 `log stream`은
+/// 기기에 다음 터치가 들어와 줄을 쓰려다 파이프가 끊긴 걸 알 때까지 살아 있어요.
+pub fn stop_all() {
+    let all: Vec<Arc<Landing>> = watchers().lock().unwrap().drain().map(|(_, l)| l).collect();
+    for l in all {
+        l.stop();
+    }
+}
+
 /// `QAKIT_HID`: `auto`(기본: 로그로 확인해 HID 먼저) · `off`(HID를 먼저 쓰지 않음, 예전 방식) · `on`(확인 없이 HID 먼저).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HidPolicy {
@@ -225,5 +235,26 @@ mod tests {
         l.feed("getpwuid_r did not find a match for uid 501");
         l.feed(r#"{"eventMessage":"Sending UIEvent type: 0; subtype: 0; to windows: 1"}"#);
         assert!(!l.landed_since(m, Duration::from_millis(5)));
+    }
+
+    #[test]
+    fn stop_all_ends_streams() {
+        let l = Arc::new(bare());
+        let child = Command::new("sleep")
+            .arg("30")
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let pid = child.id() as i32;
+        *l.child.lock().unwrap() = Some(child);
+        watchers()
+            .lock()
+            .unwrap()
+            .insert("test-stop-all".into(), l.clone());
+        stop_all();
+        assert!(l.dead());
+        assert!(!watchers().lock().unwrap().contains_key("test-stop-all"));
+        // SAFETY: 신호 0은 살아 있는지만 봐요. 끝내고 거뒀으니 없어야 해요.
+        assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
     }
 }

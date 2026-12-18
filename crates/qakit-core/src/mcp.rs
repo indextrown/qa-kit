@@ -2482,6 +2482,8 @@ pub fn cmd_mcp(args: &McpArgs) -> Result<()> {
     if let Some(ring) = session.ring.as_mut() {
         ring.stop();
     }
+    // 직접 터치가 띄운 터치 확인 줄기(`log stream`)도 끝내요 — AI 도구가 stdin을 닫아 정상 종료할 때 남지 않게.
+    crate::landing::stop_all();
     Ok(())
 }
 
