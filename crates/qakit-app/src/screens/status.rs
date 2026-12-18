@@ -13,8 +13,13 @@
 //! - 실패는 점이 아니라 X로 그려 다른 점과 헷갈리지 않게 해요 (Orca).
 //! - 글은 `상태 말 · 자세히` 꼴이에요 (예: `실행 중 · 12초`, `실패 3`). 버튼은 상태 말을 쓰지 않아요 (`멈추기`).
 
-use gpui::{div, prelude::*, AnyElement, App, Div, FontWeight, Hsla, SharedString};
-use gpui_component::{h_flex, spinner::Spinner, ActiveTheme, Icon, IconName, Sizable};
+use std::time::Duration;
+
+use gpui::{
+    div, prelude::*, svg, AnyElement, App, Div, FontWeight, Hsla, SharedString,
+    TimedTransformation, Transformation,
+};
+use gpui_component::{h_flex, ActiveTheme, Icon, IconName, IconNamed, Sizable};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
@@ -81,19 +86,29 @@ impl State {
 pub fn mark(s: State, cx: &App) -> AnyElement {
     let c = s.color(cx);
     let icon = match s {
-        State::Running => {
-            return Spinner::new()
-                .icon(Icon::new(IconName::LoaderCircle))
-                .color(c)
-                .xsmall()
-                .into_any_element()
-        }
+        State::Running => return spinning(c),
         State::NeedsYou => Icon::new(IconName::CircleAlert),
         State::Passed => Icon::new(IconName::CircleCheck),
         State::Failed => Icon::new(IconName::CircleX),
         State::Idle => super::lucide("circle"),
     };
     icon.xsmall().text_color(c).into_any_element()
+}
+
+/// 도는 원. 컴포넌트 Spinner는 도는 동안 매 프레임(120Hz) 창 전체를 다시 배치 · 그려서, 실행 중에
+/// 사이드바 · 알약에 하나만 있어도 CPU를 30% 넘게 쓰고 실행기 커서 · 실시간 화면이 버벅였어요.
+/// 이건 한 번 그린 아이콘을 GPU가 돌려요 (창은 다시 그리지 않고, 초당 30장까지만).
+fn spinning(c: Hsla) -> AnyElement {
+    svg()
+        .path(IconName::LoaderCircle.path())
+        .size_3()
+        .flex_shrink_0()
+        .text_color(c)
+        .with_timed_transformation(
+            TimedTransformation::rotation(Duration::from_millis(900), Transformation::default())
+                .with_max_fps(30.),
+        )
+        .into_any_element()
 }
 
 /// 켜져 있는 동안의 작은 점 (기록 중 · 녹화 중처럼 도는 표시가 어수선할 때).

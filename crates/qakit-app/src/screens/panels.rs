@@ -1104,7 +1104,9 @@ impl Render for SavePanel {
                                 .w_full()
                                 .icon(IconName::Play)
                                 .label("2. 재생해서 확인 (앱을 새로 켜고)")
-                                .loading(self.busy == Some("verify") || (verifying && run.running))
+                                // 재생하는 동안은 아래 기록 줄이 진행을 보여요. 버튼 도는 원은 매 프레임 창 전체를
+                                // 다시 그려서 (status::spinning 참고) 누른 직후 잠깐만 써요.
+                                .loading(self.busy == Some("verify"))
                                 .disabled(run.running || blocked)
                                 .on_click(cx.listener(|this, _, w, cx| this.verify(w, cx))),
                         )

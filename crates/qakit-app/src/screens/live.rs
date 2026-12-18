@@ -506,9 +506,12 @@ impl LiveView {
                 let r = task.await;
                 let _ = this.update(cx, |this, cx| {
                     this.taps_busy = false;
-                    this.robot.feed(&r);
+                    // 새 탭이 없으면 다시 그리지 않아요 (50ms마다 화면 전체를 그리면 실행 중 화면이 버벅여요).
+                    // 새 탭은 바로 한 번 움직여요 — 다음 tick(16ms)을 기다리지 않게.
+                    if this.robot.feed(&r) && this.robot.tick() {
+                        cx.notify();
+                    }
                     this.robot_started_set();
-                    cx.notify();
                 });
             })
             .detach();
@@ -1155,7 +1158,9 @@ impl LiveView {
                     false,
                     false,
                 )
-                .loading(self.dumping)
+                // 도는 원 대신 막아만 둬요 — 자동으로도 자주 읽어서, 버튼 도는 원이면 그동안 창 전체를
+                // 매 프레임 다시 그려요. 읽는 중은 위쪽 "화면 읽는 중"이 보여요.
+                .disabled(self.dumping)
                 .on_click(cx.listener(|this, _, _, cx| this.load_els(cx)))
                 .into_any_element(),
                 tool_btn(

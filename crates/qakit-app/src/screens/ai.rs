@@ -1527,8 +1527,10 @@ impl AiView {
                 let _ = this.update(cx, |this, cx| {
                     this.taps_busy = false;
                     this.taps_started = true;
-                    this.robot.feed(&r);
-                    cx.notify();
+                    // 새 탭이 없으면 다시 그리지 않아요 (live.rs와 같아요).
+                    if this.robot.feed(&r) && this.robot.tick() {
+                        cx.notify();
+                    }
                 });
             })
             .detach();

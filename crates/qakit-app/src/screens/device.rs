@@ -251,8 +251,8 @@ pub fn tap_at(t: &Json) -> (f32, f32) {
 }
 
 impl Robot {
-    /// `taps_since` 결과를 받아요. 처음이면 최근 몇 초 것만.
-    pub fn feed(&mut self, r: &Json) {
+    /// `taps_since` 결과를 받아요. 처음이면 최근 몇 초 것만. 새로 움직일 탭이 있으면 true.
+    pub fn feed(&mut self, r: &Json) -> bool {
         if let Some(Json::Int(o)) = r.get("offset") {
             self.offset = o.parse().unwrap_or(self.offset);
         }
@@ -272,10 +272,12 @@ impl Robot {
         self.started = true;
         let skip = fresh.len().saturating_sub(6);
         let now = Instant::now();
+        let any = !fresh.is_empty();
         for (i, t) in fresh.into_iter().skip(skip).enumerate() {
             self.queue
                 .push((t, now + Duration::from_millis(120 * i as u64)));
         }
+        any
     }
 
     fn press(&mut self, p: (f32, f32)) {
