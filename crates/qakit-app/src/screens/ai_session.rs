@@ -14,6 +14,7 @@ use qakit_core::py::Json;
 
 use super::ai::{ai_secs, ai_when};
 use super::panels::{JobWatch, SavePanel};
+use super::status::{self, State};
 use super::{badge, card, card_head, empty, lucide, mono, BadgeTone, Nav};
 use crate::state::model as app_model;
 
@@ -230,19 +231,10 @@ impl AiSessionView {
                     .child(
                         h_flex()
                             .gap_1p5()
-                            .child(
-                                Icon::new(if ok {
-                                    IconName::CircleCheck
-                                } else {
-                                    IconName::CircleX
-                                })
-                                .xsmall()
-                                .text_color(if ok {
-                                    t.success
-                                } else {
-                                    t.danger
-                                }),
-                            )
+                            .child(status::mark(
+                                if ok { State::Passed } else { State::Failed },
+                                cx,
+                            ))
                             .child(
                                 div()
                                     .flex_shrink_0()

@@ -17,7 +17,8 @@ use qakit_core::jobs::{JobEvent, Jobs, RunRequest};
 use qakit_core::py::Json;
 use qakit_core::ui_data::{self, DraftRequest, UiScenario};
 
-use super::{card, card_head, empty, follow_jobs, lucide, mono, Nav};
+use super::status::{self, State};
+use super::{card, card_head, empty, follow_jobs, lucide, model, mono, Nav};
 
 // ─────────────────────────────── 실행 상태 ───────────────────────────────
 
@@ -112,15 +113,13 @@ fn job_log(
     cx: &gpui::App,
 ) -> AnyElement {
     let t = cx.theme();
-    let (label, color) = if run.running {
-        (running_label.to_string(), t.muted_foreground)
-    } else if run.code == Some(0) {
-        (ok_label.to_string(), t.success)
-    } else {
-        (
-            format!("실패 (종료 코드 {}) — {fail_label}", run.code.unwrap_or(-1)),
-            t.danger,
-        )
+    let state = State::of_job(run.running, run.code);
+    let label = match state {
+        State::Running => running_label.to_string(),
+        State::Passed => ok_label.to_string(),
+        // 멈춤 · 실행 환경·설정 문제는 앱 실패가 아니라서 종료 코드 설명으로
+        State::Idle | State::NeedsYou => model::exit_text(run.code.unwrap_or(-1)),
+        State::Failed => format!("실패 (종료 코드 {}) — {fail_label}", run.code.unwrap_or(-1)),
     };
     let tail = run.lines[run.lines.len().saturating_sub(60)..].join("\n");
     v_flex()
@@ -132,8 +131,7 @@ fn job_log(
                 .pt_2()
                 .text_xs()
                 .font_weight(FontWeight::MEDIUM)
-                .text_color(color)
-                .child(label),
+                .child(status::line(state, label, cx).font_weight(FontWeight::MEDIUM)),
         )
         .child(
             div()
@@ -640,7 +638,7 @@ impl Render for RunPanel {
                                     .small()
                                     .danger()
                                     .icon(IconName::Square)
-                                    .label("멈춤")
+                                    .label("멈추기")
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         let jobs = this.watch.read(cx).jobs.clone();
                                         cx.background_executor()

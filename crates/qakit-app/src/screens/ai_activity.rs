@@ -8,6 +8,7 @@ use gpui_component::{h_flex, v_flex, ActiveTheme, Icon, IconName, Sizable};
 use qakit_core::base::Workspace;
 use qakit_core::py::Json;
 
+use super::status::{self, State};
 use super::{badge, card, card_head, lucide, BadgeTone};
 
 /// 도구 이름 → 사람 말.
@@ -220,22 +221,19 @@ impl Render for AiActivity {
             .child(Icon::new(IconName::Bot).xsmall())
             .child("AI 활동")
             .child(if s.active {
-                badge(
+                status::pill(
+                    State::Running,
                     if s.now.is_some() {
-                        "조작 중"
+                        "실행 중 · 조작"
                     } else {
-                        "연결됨"
+                        "실행 중 · 연결됨"
                     },
-                    BadgeTone::Warn,
                     cx,
                 )
                 .into_any_element()
             } else {
-                div()
-                    .text_xs()
-                    .text_color(t.muted_foreground)
+                status::line(State::Idle, "끝남", cx)
                     .font_weight(FontWeight::NORMAL)
-                    .child("끝남")
                     .into_any_element()
             });
         let row =
@@ -254,19 +252,10 @@ impl Render for AiActivity {
                     .child(
                         h_flex()
                             .gap_1p5()
-                            .child(
-                                Icon::new(if ok {
-                                    IconName::CircleCheck
-                                } else {
-                                    IconName::CircleX
-                                })
-                                .xsmall()
-                                .text_color(if ok {
-                                    t.success
-                                } else {
-                                    t.danger
-                                }),
-                            )
+                            .child(status::mark(
+                                if ok { State::Passed } else { State::Failed },
+                                cx,
+                            ))
                             .child(
                                 div()
                                     .flex_shrink_0()

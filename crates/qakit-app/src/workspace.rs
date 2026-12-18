@@ -40,6 +40,7 @@ use crate::screens::results::{ResultKind, ResultsView};
 use crate::screens::run_detail::RunDetailView;
 use crate::screens::runs::RunsView;
 use crate::screens::scenarios::ScenariosView;
+use crate::screens::status::{self, State};
 use crate::screens::Nav;
 use crate::state::{busy_text, model, ThemeChoice};
 use crate::{shell, OpenFolder, OpenRecent};
@@ -779,25 +780,16 @@ impl WorkspaceView {
                     SidebarMenuItem::new(page.label())
                         .icon(page.icon())
                         .active(self.page.menu_item() == page)
+                        // 상태 표시는 screens::status 한 곳의 색 · 모양 (녹화도 기계가 하는 일이라 파랑)
                         .when(spinning, |item| {
-                            item.suffix(|_, _| {
-                                gpui_component::Icon::new(IconName::LoaderCircle).small()
-                            })
+                            item.suffix(|_, cx: &mut App| status::mark(State::Running, cx))
                         })
-                        .when(recording, |item| {
-                            item.suffix(|_, cx: &mut App| {
-                                div().size_2().rounded_full().bg(cx.theme().danger)
-                            })
+                        .when(recording && !spinning, |item| {
+                            item.suffix(|_, cx: &mut App| status::dot(State::Running, cx))
                         })
                         .when_some(fails, |item, n| {
                             item.suffix(move |_, cx: &mut App| {
-                                div()
-                                    .px_1p5()
-                                    .rounded_md()
-                                    .bg(cx.theme().danger.opacity(0.12))
-                                    .text_color(cx.theme().danger)
-                                    .text_xs()
-                                    .child(format!("실패 {n}"))
+                                status::pill(State::Failed, format!("실패 {n}"), cx)
                             })
                         })
                         .on_click(cx.listener(move |this, _, _, cx| this.select(page, cx))),
@@ -1093,17 +1085,7 @@ impl WorkspaceView {
                     .ml_auto()
                     .gap_2()
                     .when_some(self.busy.clone(), |h, b| {
-                        h.child(
-                            h_flex()
-                                .gap_1p5()
-                                .px_2p5()
-                                .py_1()
-                                .rounded_full()
-                                .bg(cx.theme().muted)
-                                .text_xs()
-                                .child(div().size_2().rounded_full().bg(cx.theme().success))
-                                .child(SharedString::from(b)),
-                        )
+                        h.child(status::pill(State::Running, b, cx).px_2p5().py_1())
                     })
                     .child(
                         h_flex()

@@ -20,8 +20,9 @@ use qakit_core::jobs::{JobEvent, Jobs, RunRequest};
 use qakit_core::py::Json;
 
 use super::model::{self, MadeFilter, ScenarioRow, Tone, STOPS};
+use super::status::State;
 use super::{
-    badge, card, card_head, empty, follow_jobs, page_header, status_badge, BadgeTone, Nav,
+    badge, card, card_head, empty, follow_jobs, page_header, status, status_badge, BadgeTone, Nav,
 };
 use crate::state::model as app_model;
 
@@ -319,17 +320,14 @@ impl ScenariosView {
         let args = job.args.clone()?;
         let elapsed = job.elapsed();
         let t = cx.theme().clone();
+        let state = State::of_job(job.running, job.code);
         let status = if job.running {
-            badge(format!("실행 중 · {elapsed}초"), BadgeTone::Warn, cx)
+            status::pill(state, format!("실행 중 · {elapsed}초"), cx)
         } else {
             let code = job.code.unwrap_or(-1);
-            badge(
+            status::pill(
+                state,
                 format!("{} · {elapsed}초", model::exit_text(code)),
-                if code == 0 {
-                    BadgeTone::Good
-                } else {
-                    BadgeTone::Bad
-                },
                 cx,
             )
         };
@@ -446,13 +444,13 @@ impl ScenariosView {
                                 h_flex()
                                     .gap_2()
                                     .text_xs()
-                                    .text_color(t.muted_foreground)
+                                    .text_color(State::Running.color(cx))
                                     .child(
                                         div()
                                             .w(px(16.))
                                             .flex()
                                             .justify_center()
-                                            .child(super::lucide("loader-circle").small()),
+                                            .child(status::mark(State::Running, cx)),
                                     )
                                     .child("실행 중…"),
                             )
@@ -531,20 +529,26 @@ impl ScenariosView {
             h_flex()
                 .gap(px(3.))
                 .children(s.tones().into_iter().map(|t| {
+                    // 실행 환경 문제는 앱 실패가 아니라 사람이 고칠 일 (종료 코드 2와 같은 색)
                     let c = match t {
-                        Tone::Pass => cx.theme().success,
-                        Tone::Fail => cx.theme().danger,
-                        Tone::Env => muted.opacity(0.5),
+                        Tone::Pass => State::Passed.color(cx),
+                        Tone::Fail => State::Failed.color(cx),
+                        Tone::Env => State::NeedsYou.color(cx),
                     };
                     div().w_2().h_3().rounded(px(2.)).bg(c)
                 }))
                 .into_any_element()
         };
+        let env_last = s.last_env();
         let last = s.last.clone().map(|l| {
             let at = model::when(&l.at);
             h_flex()
                 .gap_2()
-                .child(status_badge(&l.result, cx))
+                .child(if env_last {
+                    status::pill(State::NeedsYou, "환경 문제", cx).into_any_element()
+                } else {
+                    status_badge(&l.result, cx).into_any_element()
+                })
                 .child(match l.dir {
                     Some(dir) => div()
                         .id(SharedString::from(format!("last-{name}")))
@@ -685,7 +689,7 @@ impl Render for ScenariosView {
         let running = self.job.running;
         let header = page_header(
             "시나리오",
-            "줄 끝의 ▷로 하나만 돌리거나, 체크해서 여러 개를 한 번에 돌려요. 막대는 최근 10번 결과(왼쪽이 오래된 것, 회색은 환경 실패)예요.",
+            "줄 끝의 ▷로 하나만 돌리거나, 체크해서 여러 개를 한 번에 돌려요. 막대는 최근 10번 결과(왼쪽이 오래된 것, 노랑은 환경 문제)예요.",
             vec![
                 Button::new("open-files")
                     .ghost()
@@ -724,7 +728,7 @@ impl Render for ScenariosView {
             Button::new("stop")
                 .danger()
                 .icon(IconName::Square)
-                .label("멈춤")
+                .label("멈추기")
                 .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
                 .into_any_element()
         } else {
@@ -929,20 +933,26 @@ impl Render for ScenariosView {
                                                         .child(format!("{}개", items.len())),
                                                 )
                                                 .when(sum.failed > 0, |h| {
-                                                    h.child(badge(
+                                                    h.child(status::pill(
+                                                        State::Failed,
                                                         format!("실패 {}", sum.failed),
-                                                        BadgeTone::Bad,
+                                                        cx,
+                                                    ))
+                                                })
+                                                .when(sum.env > 0, |h| {
+                                                    h.child(status::pill(
+                                                        State::NeedsYou,
+                                                        format!("환경 문제 {}", sum.env),
                                                         cx,
                                                     ))
                                                 })
                                                 // 펼쳐 있으면 줄마다 '통과'가 보여요 — 접혔을 때만 묶음 결과를 보여요
                                                 .when(sum.all_passed && folded, |h| {
-                                                    h.child(
-                                                        div()
-                                                            .text_xs()
-                                                            .text_color(cx.theme().success)
-                                                            .child("모두 통과"),
-                                                    )
+                                                    h.child(status::line(
+                                                        State::Passed,
+                                                        "모두 통과",
+                                                        cx,
+                                                    ))
                                                 }),
                                         ),
                                 )

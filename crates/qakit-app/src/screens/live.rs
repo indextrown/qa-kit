@@ -30,6 +30,7 @@ use super::ai_activity::AiActivity;
 use super::device::{self, amber, rose, sky, tool_bar, tool_btn, tool_sep, Robot};
 use super::hand::{Finger, Gesture, HandMarks};
 use super::panels::{JobWatch, RunPanel, RunStep, SavePanel, StepsPanel};
+use super::status::{self, State};
 use super::{badge, card, card_head, empty, lucide, mono, BadgeTone, Nav};
 use crate::live::feed::{DeviceFeed, Mode};
 use crate::live::frame::Shown;
@@ -1360,7 +1361,8 @@ impl LiveView {
                     }))
             }));
         let rec = self.recording;
-        // 화면 구조를 다시 읽는 동안 누른 것은 기록하지 않아요 (틀린 요소로 남지 않게) → 그동안은 노랗게.
+        // 화면 구조를 다시 읽는 동안 누른 것은 기록하지 않아요 (틀린 요소로 남지 않게) → 그동안은 도는 원.
+        // 색 · 모양은 screens::status: 기록 중 = 파랑 점, 읽는 중 = 도는 원, 멈춤 = 빈 원.
         let reading = rec && !(self.els.is_some() && self.els_fresh);
         let rec_btn = Button::new("lv-recording")
             .xsmall()
@@ -1368,13 +1370,13 @@ impl LiveView {
             .child(
                 h_flex()
                     .gap_1p5()
-                    .child(div().size_2().rounded_full().bg(if reading {
-                        t.warning
+                    .child(if reading {
+                        status::mark(State::Running, cx)
                     } else if rec {
-                        t.danger
+                        status::dot(State::Running, cx).into_any_element()
                     } else {
-                        t.muted_foreground
-                    }))
+                        status::mark(State::Idle, cx)
+                    })
                     .child(if reading {
                         "화면 읽는 중"
                     } else if rec {
@@ -1484,21 +1486,16 @@ impl LiveView {
                         .gap_1p5()
                         .text_xs()
                         .min_w_0()
-                        .child(if r.running {
-                            lucide("loader-circle").xsmall().into_any_element()
-                        } else if r.ok {
-                            div()
-                                .size_1p5()
-                                .rounded_full()
-                                .bg(t.success)
-                                .into_any_element()
-                        } else {
-                            div()
-                                .size_1p5()
-                                .rounded_full()
-                                .bg(t.danger)
-                                .into_any_element()
-                        })
+                        .child(status::mark(
+                            if r.running {
+                                State::Running
+                            } else if r.ok {
+                                State::Passed
+                            } else {
+                                State::Failed
+                            },
+                            cx,
+                        ))
                         .child(
                             div()
                                 .truncate()
@@ -1546,11 +1543,11 @@ impl LiveView {
         if self.ai_busy(cx) {
             let client = self.activity.read(cx).state.client.clone();
             Some(format!(
-                "AI({}) 조작 중 — 조작 잠김",
+                "실행 중 · AI({})가 조작 — 손 조작은 잠겨요",
                 client.unwrap_or_else(|| "MCP".into())
             ))
         } else if self.run_busy(cx) {
-            Some("시나리오 실행 중 — 조작 잠김".into())
+            Some("실행 중 · 시나리오 — 손 조작은 잠겨요".into())
         } else {
             None
         }
@@ -1654,11 +1651,12 @@ impl LiveView {
                     .when(self.cursor, |v| v.child(small("커서 켬".into())))
                     .when_some(rec_secs, |v, s| {
                         v.child(
+                            // 녹화도 기계가 하는 일 — 빨강은 실패에만 (screens::status)
                             h_flex()
                                 .gap_1p5()
                                 .font_weight(FontWeight::MEDIUM)
-                                .text_color(t.danger)
-                                .child(div().size_2().rounded_full().bg(t.danger))
+                                .text_color(State::Running.color(cx))
+                                .child(status::dot(State::Running, cx))
                                 .child(format!("녹화 {s}s")),
                         )
                     }),
@@ -1835,7 +1833,7 @@ impl LiveView {
                 .child(card_head(
                     h_flex()
                         .gap_1p5()
-                        .child(div().size_2().rounded_full().bg(t.danger))
+                        .child(status::dot(State::Running, cx))
                         .child("기록 중인 단계"),
                     vec![Button::new("lv-go-save")
                         .xsmall()
@@ -1883,12 +1881,7 @@ impl LiveView {
                         .text_xs()
                         .child(mono(r.step.clone(), cx).text_color(t.muted_foreground))
                         .child(if r.running {
-                            h_flex()
-                                .gap_1p5()
-                                .text_color(t.muted_foreground)
-                                .child(lucide("loader-circle").xsmall())
-                                .child("실행 중…")
-                                .into_any_element()
+                            status::line(State::Running, "실행 중…", cx).into_any_element()
                         } else {
                             div()
                                 .id("lv-result")
@@ -2115,15 +2108,13 @@ impl Render for LiveView {
                                 })),
                         )
                         .when_some(lock, |v, l| {
+                            // 기계가 조작하는 동안이라 실행 중 색 (사람 필요가 아님)
                             v.child(
-                                div()
+                                status::line(State::Running, l, cx)
                                     .px_3()
                                     .py_2()
                                     .rounded_lg()
-                                    .bg(t.warning.opacity(0.1))
-                                    .text_xs()
-                                    .text_color(t.warning)
-                                    .child(l),
+                                    .bg(State::Running.color(cx).opacity(0.1)),
                             )
                         })
                         .child(body)

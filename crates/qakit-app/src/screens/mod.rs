@@ -19,6 +19,7 @@ pub mod results;
 pub mod run_detail;
 pub mod runs;
 pub mod scenarios;
+pub mod status;
 
 use std::sync::mpsc::Receiver;
 
@@ -135,12 +136,13 @@ pub fn empty(text: impl Into<SharedString>, cx: &App) -> impl IntoElement {
         .child(text.into())
 }
 
+/// 글 배지 색: `Warn` · `Bad`는 [`status`]의 사람 필요 · 실패 색이라 그 뜻으로만 써요
+/// (상태를 보이는 배지는 [`status::pill`]).
 #[derive(Clone, Copy, PartialEq)]
 pub enum BadgeTone {
     Muted,
     Warn,
     Bad,
-    Good,
 }
 
 pub fn badge(text: impl Into<SharedString>, tone: BadgeTone, cx: &App) -> impl IntoElement {
@@ -149,7 +151,6 @@ pub fn badge(text: impl Into<SharedString>, tone: BadgeTone, cx: &App) -> impl I
         BadgeTone::Muted => (t.muted_foreground, t.muted),
         BadgeTone::Warn => (t.warning, t.warning.opacity(0.15)),
         BadgeTone::Bad => (t.danger, t.danger.opacity(0.12)),
-        BadgeTone::Good => (t.success, t.success.opacity(0.12)),
     };
     div()
         .flex_shrink_0()
@@ -165,27 +166,15 @@ pub fn badge(text: impl Into<SharedString>, tone: BadgeTone, cx: &App) -> impl I
         .child(text.into())
 }
 
-/// 통과 · 실패 · 알 수 없음 배지.
+/// 통과 · 실패 · 알 수 없음 배지 ([`status`]의 색 · 표시).
 pub fn status_badge(result: &str, cx: &App) -> impl IntoElement {
-    let t = cx.theme();
-    let (label, color): (String, Hsla) = match result {
-        "Passed" => ("통과".into(), t.success),
-        "Failed" => ("실패".into(), t.danger),
-        "unknown" => ("알 수 없음".into(), t.muted_foreground),
-        other => (other.to_string(), t.muted_foreground),
+    let label = match result {
+        "Passed" => "통과".to_string(),
+        "Failed" => "실패".to_string(),
+        "unknown" => "알 수 없음".to_string(),
+        other => other.to_string(),
     };
-    h_flex()
-        .flex_shrink_0()
-        .gap_1p5()
-        .px_2()
-        .py_0p5()
-        .rounded_full()
-        .text_xs()
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(color)
-        .bg(color.opacity(0.1))
-        .child(div().size_1p5().rounded_full().bg(color))
-        .child(label)
+    status::pill(status::State::of_result(result), label, cx)
 }
 
 /// 고정폭 글 상자 (로그 · 요약 · 파일).

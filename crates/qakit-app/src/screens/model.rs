@@ -103,6 +103,12 @@ impl ScenarioRow {
         }
     }
 
+    /// 마지막 실행이 실행 환경 문제로 실패했나 (앱 판정 실패가 아니라 사람이 고칠 일 — 사이드바 '실패 N'도 빼고 세요).
+    pub fn last_env(&self) -> bool {
+        self.last.as_ref().is_some_and(|l| l.result == "Failed")
+            && self.recent.last().map(String::as_str) == Some("env")
+    }
+
     pub fn tones(&self) -> Vec<Tone> {
         self.recent
             .iter()
@@ -144,7 +150,9 @@ pub fn all_tags(rows: &[ScenarioRow]) -> Vec<String> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GroupSummary {
     pub passed: usize,
+    /// 앱 판정 실패 (실행 환경 문제는 `env`로 따로)
     pub failed: usize,
+    pub env: usize,
     pub all_passed: bool,
 }
 
@@ -154,14 +162,17 @@ pub fn group_summary(items: &[&ScenarioRow]) -> GroupSummary {
         .iter()
         .filter(|r| result(r).as_deref() == Some("Passed"))
         .count();
+    let env = items.iter().filter(|r| r.last_env()).count();
     let failed = items
         .iter()
         .filter(|r| result(r).as_deref() == Some("Failed"))
-        .count();
+        .count()
+        - env;
     GroupSummary {
         passed,
         failed,
-        all_passed: failed == 0 && passed == items.len(),
+        env,
+        all_passed: passed == items.len(),
     }
 }
 
@@ -704,6 +715,7 @@ mod tests {
             GroupSummary {
                 passed: 1,
                 failed: 1,
+                env: 0,
                 all_passed: false
             }
         );
@@ -713,11 +725,20 @@ mod tests {
             GroupSummary {
                 passed: 0,
                 failed: 0,
+                env: 0,
                 all_passed: false
             }
         );
         let one = [&rows[0]];
         assert!(group_summary(&one).all_passed);
+        // 마지막이 실행 환경 문제면 실패가 아니라 따로 (사이드바 '실패 N'과 같은 셈)
+        let mut env_last = rows[0].clone();
+        env_last.recent.push("env".into());
+        env_last.last.as_mut().unwrap().result = "Failed".into();
+        assert!(env_last.last_env());
+        assert!(!rows[0].last_env());
+        let s = group_summary(&[&env_last, &rows[1]]);
+        assert_eq!((s.failed, s.env, s.all_passed), (1, 1, false));
         assert_eq!(exit_text(0), "모두 통과");
         let l = |s: &str| classify_log(s).unwrap();
         assert_eq!(l("⚠️  앱 재사용은 start:가 있어야").kind, LogKind::Warn);

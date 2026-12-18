@@ -28,6 +28,7 @@ use super::live::{dump_screen, Device};
 use super::model::Handoff;
 use super::panels::JobWatch;
 use super::pick::{self, Pick};
+use super::status::{self, State};
 use super::{card, follow_jobs, lucide, page_header, Nav};
 use crate::live::frame::Shown;
 use crate::live::select::has_id;
@@ -654,9 +655,9 @@ impl Render for AiChat {
         };
         let run_kind = self.job.get_str("run").unwrap_or_default().to_string();
         let run_label = match run_kind.as_str() {
-            "qa" => "맡긴 일 하는 중",
-            "scenario" => "시나리오 만드는 중",
-            _ => "AI가 하는 중",
+            "qa" => "실행 중 · 맡긴 일",
+            "scenario" => "실행 중 · 시나리오로 남기기",
+            _ => "실행 중 · 대화",
         };
         let limit = f64_of(self.job.get("limit"));
         let queue: Vec<String> = self
@@ -699,20 +700,16 @@ impl Render for AiChat {
             .gap_3()
             .text_sm()
             .when(items.is_empty(), |v| {
+                // 모드는 상태가 아니라서 상태 색(초록 · 노랑)을 쓰지 않아요 (screens::status)
                 let tag = |m: ChatMode| {
-                    let (fg, bg) = match m {
-                        ChatMode::Chat => (t.muted_foreground, t.muted),
-                        ChatMode::Scenario => (t.success, t.success.opacity(0.12)),
-                        ChatMode::Task => (t.warning, t.warning.opacity(0.15)),
-                    };
                     div()
                         .flex_shrink_0()
                         .px_1p5()
                         .py_0p5()
                         .rounded_sm()
                         .text_xs()
-                        .text_color(fg)
-                        .bg(bg)
+                        .text_color(t.muted_foreground)
+                        .bg(t.muted)
                         .child(action_label(m))
                 };
                 let how = |icon: &'static str, title: &'static str, body: &'static str| {
@@ -873,7 +870,8 @@ impl Render for AiChat {
                             match split_tag(said) {
                             (Some(tag), body) => {
                                 let scenario = tag.starts_with("시나리오");
-                                let c = if scenario { t.success } else { t.warning };
+                                // 모드 꼬리표는 아이콘 · 글로 가르고 상태 색은 쓰지 않아요
+                                let c = t.muted_foreground;
                                 h_flex()
                                     .justify_end()
                                     .child(
@@ -883,9 +881,9 @@ impl Render for AiChat {
                                             .px_3()
                                             .py_2()
                                             .rounded_2xl()
-                                            .bg(c.opacity(0.1))
+                                            .bg(t.muted)
                                             .border_1()
-                                            .border_color(c.opacity(0.3))
+                                            .border_color(t.border)
                                             .child(
                                                 h_flex()
                                                     .gap_1()
@@ -960,13 +958,9 @@ impl Render for AiChat {
             }))
             .when(running, |v| {
                 v.child(
-                    h_flex()
-                        .gap_1p5()
-                        .pl_1()
-                        .text_xs()
-                        .text_color(t.muted_foreground)
-                        .child(lucide("loader-circle").xsmall())
-                        .child(format!(
+                    status::line(
+                        State::Running,
+                        format!(
                             "{run_label}{}",
                             match limit {
                                 Some(l) if run_kind != "chat" => format!(
@@ -977,7 +971,10 @@ impl Render for AiChat {
                                 ),
                                 _ => String::new(),
                             }
-                        )),
+                        ),
+                        cx,
+                    )
+                    .pl_1(),
                 )
             })
             .when(!self.saved.is_empty() && !running, |v| {
@@ -1203,13 +1200,10 @@ impl Render for AiChat {
             .child(toolbar)
             .when_some(self.engine_note.clone(), |c, n| {
                 c.child(
-                    div()
+                    status::line(State::NeedsYou, format!("사람 필요 · Claude Code: {n}"), cx)
                         .px_4()
                         .py_2()
-                        .bg(t.warning.opacity(0.1))
-                        .text_xs()
-                        .text_color(t.warning)
-                        .child(format!("Claude Code: {n}")),
+                        .bg(State::NeedsYou.color(cx).opacity(0.1)),
                 )
             })
             .child(list)
@@ -1301,8 +1295,8 @@ impl Render for AiChat {
                                         .large()
                                         .danger()
                                         .icon(IconName::Square)
-                                        .label("멈춤")
-                                        .tooltip("멈춤 (기다리는 말도 보내지 않음)")
+                                        .label("멈추기")
+                                        .tooltip("멈추기 (기다리는 말도 보내지 않음)")
                                         .on_click(cx.listener(|this, _, _, cx| this.stop(cx))),
                                 )
                             })
