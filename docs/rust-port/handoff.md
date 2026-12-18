@@ -32,9 +32,9 @@
 1. **11단계**
    - 시범 앱에서 `qakit run` (대신 만든 작은 UIKit 앱에서는 0)
    - 다른 맥에서 clone 뒤 `bin/qakit --version` (이 맥의 새 clone에서만 봄)
-   - DMG로 설치한 앱에서 화면 8개 열기 (디버그 앱으로 `QAKIT_APP_PAGE` 화면별 시작만 봄)
+   - DMG로 설치한 앱에서 화면 8개 열기 (디버그 앱으로 `QAKIT_APP_PAGE` 화면별 시작만 봄). 최적화 빌드는 `QAKIT_APP_PAGE` · `QAKIT_APP_POKE`를 읽지 않아서(`cfg(debug_assertions)`) 마우스로 눌러야 해요. `.app`의 첫 화면 · `check-bundle.sh`는 2026-12-19에 봄
    - 머지 뒤 develop에서 `scripts/release.sh patch --dry-run`
-2. **7단계 앱 셸**: QA 브랜치 창(worktree 작업공간에서), 실제 `.app`에서 `qakit ui`, DMG 업데이트 실설치. 설정 일반 · 명령줄 · 스킬 탭과 연결 · 연결 풀기는 2026-12-19에 시험 HOME으로 눌러 봄
+2. **7단계 앱 셸**: QA 브랜치 창(worktree 작업공간에서), DMG 업데이트 실설치. 실제 `.app`(작업 폴더에 둔 `dist/QA Kit.app` 복사본) 안의 `qakit ui`는 2026-12-19에 봄 — 그 번들이 새로 떠서 작업공간 창을 열어요. 설정 일반 · 명령줄 · 스킬 탭과 연결 · 연결 풀기는 2026-12-19에 시험 HOME으로 눌러 봄
 3. **8단계 화면**: 영상 · 스크린샷 열기 (다른 앱 창이 떠서 하지 않았어요). 실행 → 로그 · 멈추기, ⌘S 저장 · 충돌(다시 열기 · 덮어쓰기), ID 눌러 넣기, 커버리지 펼치기는 2026-12-19에 `QAKIT_APP_POKE`로 눌러 봄
 4. **9단계 · 손 조작**
    - 녹화 · 사진 · 시나리오 실행 · 저장 → 재생 확인 → 게시 (탭 · 끌기 · 입력칸은 CGEvent로 봄)
