@@ -16,6 +16,9 @@ use qakit_core::base::{self, BuildMode, RunOptions, Workspace};
 use qakit_core::{timing, yaml};
 
 fn main() {
+    // 앱(gpui)의 백그라운드 스레드처럼 신호를 다 막아 둔 곳에서 띄워져도 Ctrl-C · 멈추기(SIGINT · SIGTERM)를 받게요.
+    // 막힘은 exec 뒤에도 남아서, 풀지 않으면 우리가 띄우는 xcodebuild · simctl까지 물려받아요.
+    qakit_core::base::children::unblock();
     // 파이썬은 UTF-8이 아닌 바이트를 surrogateescape로 받았어요. macOS 파일 이름은 늘 UTF-8이라 바꿔 읽어요.
     let args: Vec<String> = std::env::args_os()
         .skip(1)

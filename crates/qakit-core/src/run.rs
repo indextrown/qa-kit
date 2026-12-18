@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::android;
-use crate::base::{self, info, kit_dir, ok, sh, sh_ok, warn, Fail, Result, Workspace};
+use crate::base::{self, children, info, kit_dir, ok, sh, sh_ok, warn, Fail, Result, Workspace};
 use crate::bench;
 use crate::build::{self, OnLine};
 use crate::device;
@@ -248,6 +248,7 @@ pub fn spawn_session(cmd: &[&str], env: Option<&[(String, String)]>, log: &Path)
         .stderr(out)
         .stdin(Stdio::null())
         .process_group(0);
+    children::fresh(&mut command);
     if let Some(env) = env {
         command.env_clear().envs(env.iter().map(|(k, v)| (k, v)));
     }
@@ -1059,6 +1060,59 @@ pub fn serve_stop(udid: &str, reason: Option<&str>, quiet: bool, force: bool) ->
     true
 }
 
+/// `ps -Ao pid=,pgid=,command=` 출력에서 이 시뮬레이터에 떠 있는 상주 실행기(`xcodebuild … test_serve`)의 프로세스 그룹.
+/// HOME이 다른 qakit(앱 · 다른 터미널)이 띄웠거나 상태 파일을 잃은 실행기도 잡혀요.
+pub fn runner_groups(ps: &str, udid: &str) -> Vec<u32> {
+    let dest = format!("id={udid}");
+    let mut out: Vec<u32> = ps
+        .lines()
+        .filter_map(|line| {
+            let mut it = line.split_whitespace();
+            let (_pid, pgid) = (it.next()?, it.next()?.parse::<u32>().ok()?);
+            let words: Vec<&str> = it.collect();
+            let is_runner = words.first()?.ends_with("xcodebuild")
+                && words.contains(&"test-without-building")
+                && words.contains(&dest.as_str())
+                && words.iter().any(|w| w.ends_with("/test_serve"));
+            (is_runner && pgid > 1).then_some(pgid)
+        })
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// 새 상주 실행기를 띄우기 전에 같은 시뮬레이터의 다른 실행기를 멈춰요. 한 시뮬레이터에 XCUITest 실행기가 둘이면
+/// 서로의 탭 · 화면 읽기에 끼어들어 느려지고, 다른 쪽 화면에선 엉뚱한 곳을 누르는 것처럼 보여요.
+fn stop_other_runners(udid: &str) {
+    let ps = Command::new("ps")
+        .args(["-Ao", "pid=,pgid=,command="])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default();
+    let groups = runner_groups(&ps, udid);
+    if groups.is_empty() {
+        return;
+    }
+    info("같은 시뮬레이터에 다른 상주 실행기가 떠 있어 멈춥니다 (둘이면 서로 끼어들어 느려져요)");
+    for &g in &groups {
+        killpg(g);
+    }
+    let gone = |g: u32| unsafe { libc::killpg(g as i32, 0) } != 0;
+    for _ in 0..30 {
+        if groups.iter().all(|&g| gone(g)) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    for &g in &groups {
+        // SAFETY: 위에서 찾은 실행기 프로세스 그룹이에요 (SIGTERM에 3초 안에 안 끝남).
+        unsafe {
+            libc::killpg(g as i32, libc::SIGKILL);
+        }
+    }
+}
+
 /// `test_serve`를 뒤에서 띄우고 포트 · 토큰을 받을 때까지 기다려요 (`serve_start`).
 pub fn serve_start(ws: &mut Workspace, udid: &str, idle: i64, launch: bool) -> Result<Json> {
     if ws.platform == "android" {
@@ -1114,6 +1168,7 @@ pub fn serve_start(ws: &mut Workspace, udid: &str, idle: i64, launch: bool) -> R
             .hint("qakit build-app"));
         }
         xctestrun = ensure_scenario_runner(udid)?;
+        stop_other_runners(udid);
         extra.push(("SERVE_STATE".into(), ready_file.display().to_string()));
         if let Some(prefs) = app_prefs_path(udid, &ws.bundle_id_str()) {
             extra.push(("APP_PREFS".into(), prefs));
@@ -3105,6 +3160,20 @@ pub fn mergeable_tap_waits(node: &Json) -> usize {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn runner_groups_finds_other_runners_on_this_simulator() {
+        let ps = "\
+  101   101 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /a/b.xctestrun -destination id=AAA -resultBundlePath /h1/.qakit/serve/AAA.xcresult -only-testing ScenarioTests/ScenarioTests/test_serve
+  102   101 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /a/b.xctestrun -destination id=AAA -only-testing ScenarioTests/ScenarioTests/test_serve
+  201   201 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /a/b.xctestrun -destination id=BBB -only-testing ScenarioTests/ScenarioTests/test_serve
+  301   301 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /a/b.xctestrun -destination id=AAA -only-testing ScenarioTests/ScenarioTests/test_scenario
+  401   401 grep xcodebuild test-without-building id=AAA test_serve";
+        assert_eq!(runner_groups(ps, "AAA"), vec![101]);
+        assert_eq!(runner_groups(ps, "BBB"), vec![201]);
+        assert!(runner_groups(ps, "CCC").is_empty());
+    }
+
     use super::*;
 
     #[test]

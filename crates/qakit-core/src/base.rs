@@ -1190,6 +1190,7 @@ pub fn run(cmd: &[&str], options: RunOptions) -> std::result::Result<RunOutput, 
         None
     };
     command.stdin(Stdio::inherit());
+    children::fresh(&mut command);
     let mut child = command.spawn().map_err(RunError::Spawn)?;
     // 파이프의 쓰기 쪽은 Command가 들고 있어서 spawn 뒤 Command를 버려야 읽기가 끝나요.
     drop(command);
@@ -1280,6 +1281,7 @@ pub fn capture(
     } else {
         Stdio::inherit()
     });
+    children::fresh(&mut command);
     let mut child = command.spawn().map_err(RunError::Spawn)?;
     let _guard = children::track(child.id());
     let writer = input.map(|text| {
@@ -1472,6 +1474,43 @@ pub mod children {
         unsafe {
             libc::signal(signal, libc::SIG_DFL);
             libc::raise(signal);
+        }
+    }
+
+    /// 이 스레드의 신호 막힘을 모두 풀어요. 앱(gpui)의 백그라운드 스레드는 GCD 작업 스레드라 모든 신호를 막아 두는데,
+    /// 거기서 띄운 프로세스는 exec 뒤에도 그 막힘을 물려받아 SIGINT · SIGTERM을 끝내 받지 못해요
+    /// (앱의 멈추기를 눌러도 `qakit run`이 끝까지 돌던 원인). CLI는 시작하자마자 이것을 불러요.
+    pub fn unblock() {
+        // SAFETY: 빈 집합으로 이 스레드의 막힘만 바꿔요. 신호 처리기 안에서도 불러도 되는 함수들이에요.
+        unsafe {
+            let mut set: libc::sigset_t = std::mem::zeroed();
+            libc::sigemptyset(&mut set);
+            libc::pthread_sigmask(libc::SIG_SETMASK, &set, std::ptr::null_mut());
+        }
+    }
+
+    /// 자식이 exec하기 전에 신호 막힘을 풀고 SIGINT · SIGTERM을 기본 처리로 되돌려요 (앱 · 백그라운드 스레드에서 띄울 때).
+    pub fn fresh(cmd: &mut std::process::Command) -> &mut std::process::Command {
+        use std::os::unix::process::CommandExt;
+        // SAFETY: fork 뒤 exec 전에는 신호 안전 함수만 불러야 해요 — sigemptyset · pthread_sigmask · signal만 써요.
+        unsafe {
+            cmd.pre_exec(|| {
+                unblock();
+                libc::signal(libc::SIGINT, libc::SIG_DFL);
+                libc::signal(libc::SIGTERM, libc::SIG_DFL);
+                Ok(())
+            })
+        }
+    }
+
+    /// 줄 잇기로 쓰는 [`fresh`]: `Command::new(..).arg(..).fresh_signals().spawn()`.
+    pub trait FreshSignals {
+        fn fresh_signals(&mut self) -> &mut Self;
+    }
+
+    impl FreshSignals for std::process::Command {
+        fn fresh_signals(&mut self) -> &mut Self {
+            fresh(self)
         }
     }
 

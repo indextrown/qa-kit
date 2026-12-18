@@ -8,6 +8,7 @@
 //! 로그 줄기는 기기마다 하나(`xcrun simctl spawn <udid> log stream`)를 이 프로세스 안에서 나눠 써요.
 //! 기기가 꺼지면 줄기가 끝나고, 다음에 물을 때 다시 띄워요.
 
+use crate::base::children::FreshSignals;
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
 use std::os::unix::process::CommandExt;
@@ -51,6 +52,7 @@ impl Landing {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .process_group(0)
+            .fresh_signals()
             .spawn();
         let mut child = match spawned {
             Ok(c) => c,

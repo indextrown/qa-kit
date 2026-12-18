@@ -353,6 +353,8 @@ impl Jobs {
         let mut cmd = self.qakit();
         cmd.arg("run").args(&names).args(&opts);
         use std::os::unix::process::CommandExt;
+        // 앱의 백그라운드 스레드(GCD)는 모든 신호를 막아 둬요 — 그대로 물려주면 멈추기(SIGINT · SIGTERM)가 닿지 않아요.
+        children::fresh(&mut cmd);
         let mut child = cmd
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -1554,6 +1556,7 @@ impl Drop for Jobs {
 /// 자식을 띄워 stdout 뒤에 stderr를 붙인 글과 종료 코드를 받아요 (`subprocess.run(capture_output=True)`).
 /// 시간을 넘기면 끝내고 `None`이에요.
 fn run_capture(mut cmd: Command, timeout: Duration) -> Option<(i32, String)> {
+    children::fresh(&mut cmd);
     let mut child = cmd
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

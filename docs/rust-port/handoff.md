@@ -56,7 +56,6 @@
 ## 알려진 문제
 
 - 창 제목 줄은 시스템 모양을 따라가서 앱 테마를 밝게 해도 어두울 수 있어요.
-- **앱의 멈추기가 시나리오 실행을 멈추지 못해요** (2026-12-19 발견, 원인 못 찾음). 앱이 `killpg(<실행 pid>, SIGINT)`를 보내고 성공(0)을 받는데 `qakit run`이 끝까지 돌고, 10초 뒤 SIGTERM에도 안 끝났어요. 셸에서 `kill -INT -<pgid>`로 보내면 바로 끝나고, 명령줄 `qakit run`도 SIGINT에 바로 130으로 끝나요. 자식에서 SIGINT · SIGTERM을 기본 처리로 되돌려(`pre_exec`) 봤지만 그대로였어요. 다음에 볼 곳: 앱이 띄운 자식의 신호 막기(mask) · `children::on_signal`이 앱 프로세스에서도 설치돼 있는지, 상주 실행기 HTTP 기다림 중의 동작.
 - 고친 것 (2026-12-19)
   - 켜진 에뮬레이터를 못 찾고 같은 AVD를 하나 더 켜려던 것: 에뮬레이터 콘솔은 HOME의 `.emulator_console_auth_token`으로 인증해서, 띄운 사용자와 HOME이 다르면 `adb emu avd name`이 빈 값이었어요. 빈 값이면 `getprop ro.boot.qemu.avd_name`(옛 이미지는 `ro.kernel.qemu.avd_name`)으로 다시 물어요. 골든 `android-screen-avd-no-console`.
   - 기기가 없는데 손으로 기록 상태 칸이 초록 "실시간 0 fps"이던 것: 회색 "기기 없음" · "기기 준비 중", 첫 장 전에는 "화면 여는 중"(`feed_state`). 폰 안 안내 문구가 한 줄로 잘리던 것도 줄을 바꿔요.
@@ -67,7 +66,10 @@
 - **골든**: 이제 Rust 결과가 기준이에요(D-42). 출력을 일부러 바꿀 때만 `QAKIT_GOLDEN_RECORD=1`로 다시 기록하고 `git diff tests/golden`을 하나씩 봐요. 하나만 기록하려면 `QAKIT_GOLDEN_ONLY=<케이스 이름 일부>`예요(쉼표로 여러 개는 안 돼요).
 - **golden_mcp의 `kit`**은 진짜 도구 폴더 항목을 링크로 이어요. 임시 도구 폴더에 파일을 쓸 때는 링크가 아닌지 봐요(`.gitignore` 링크로 진짜 저장소 파일을 덮어쓴 적이 있어 지금은 뺐어요).
 - **simtouch**: HID가 막힌 부팅을 흉내 낼 때 바이너리를 같은 자리에 덮어쓰지 말아요. 서명이 깨진 파일로 보여 새로 띄운 simtouch가 바로 죽어요. 지우고 새로 복사해요(`docs/private-apis.md` 4-2).
-- **시뮬레이터 하나에는 상주 실행기 하나만.** HOME이 다르면 각자 상주 실행기(XCUITest)를 띄워 같은 시뮬레이터에서 서로 끼어들어요(느려지고, 다른 쪽 화면에서는 엉뚱한 탭이 보여요). 사용자 앱이 쓰는 시뮬레이터에서 시험하지 말거나 같은 HOME을 써요. 앱이 라이브 화면을 보는 동안 명령줄 `qakit run`을 돌려도 화면 구조 읽기와 겹쳐 느려져요.
+- **시뮬레이터 하나에는 상주 실행기 하나만.** 새 실행기를 띄울 때 같은 시뮬레이터의 다른 실행기(HOME이 다른 qakit · 상태 파일을 잃은 것)를 먼저 멈춰요(`run.rs` `stop_other_runners`). 그래서 HOME이 다른 둘이 같은 시뮬레이터를 번갈아 쓰면 실행기를 서로 껐다 켜요(약 3초씩) — 사용자 앱이 쓰는 시뮬레이터에서 시험하지 말거나 같은 HOME을 써요.
+- **앱에서 띄우는 자식은 `children::fresh`로.** gpui 백그라운드 스레드(GCD)는 모든 신호를 막아 두고, 그 막힘이 exec 뒤에도 자식에게 남아요(앱 멈추기가 안 먹던 원인). 새로 띄우는 곳에는 `children::fresh(&mut cmd)` / `.fresh_signals()`를 붙여요. CLI는 `main`에서 `children::unblock()`을 불러요.
+- **셸에서 `&`로 앱을 띄우지 말아요.** zsh는 백그라운드 작업을 nice +5로 돌려서(`BG_NICE`) 앱과 앱이 띄우는 화면 스트림 · 터치 · 실행기까지 느려져요. `python3 -c "subprocess.Popen(..., start_new_session=True)"`처럼 띄워요.
+- **실행기는 요청을 보낸 쪽이 끊기면 하던 시나리오를 그만둬요** (`QACancel`, 기다리는 곳과 단계 시작에서 봄). 멈춘 뒤 다음 명령이 34초 기다리던 것이 약 3초. 앱이 라이브 화면을 보는 동안 명령줄 `qakit run`을 돌려도 화면 구조 읽기와 겹쳐 느려져요.
 - **앱 · CLI를 같이 돌릴 때**는 같은 HOME으로 띄워요. 다른 HOME으로 띄워도 에뮬레이터는 이제 찾아요. HOME이 다르면 상주 실행기가 둘 떠서 서로 끊어요(`RemoteDisconnected`).
 - **개발 빌드 전용 환경 변수** (눈 확인용)
   - `QAKIT_APP_PAGE=live | ai | ai:task | ai:chat | ai-session:<dir> | scenarios | coverage | edit:<kind>:<name> | runs | run:<dir>`: 처음 화면

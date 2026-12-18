@@ -21,6 +21,7 @@ fn now() -> f64 {
 }
 
 fn spawn_tracked(mut cmd: Command, stderr: bool) -> std::io::Result<(Child, children::Tracked)> {
+    children::fresh(&mut cmd);
     let child = cmd
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

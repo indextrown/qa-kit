@@ -161,6 +161,7 @@ public final class QAScenarioRunner {
     }
 
     private func runStep(_ raw: Any) throws {
+        if QACancel.requested { throw fail("멈춤: 실행을 보낸 쪽이 끊김 (멈추기 · Ctrl-C)") }
         guard let step = raw as? [String: Any] else { throw fail("단계 형식 오류: \(raw)") }
         let started = Date()
         var interruptSeconds = 0.0
@@ -199,6 +200,7 @@ public final class QAScenarioRunner {
     /// 단계가 기다리는 동안(wait·tap·wait-any·timeout 있는 조건) 1초에 한 번씩 interrupt를 다시 확인한다.
     /// 기다리는 사이에 늦게 뜬 팝업이 화면을 막아 단계가 시간 초과로 실패하지 않게.
     private func pollInterrupts() throws {
+        if QACancel.requested { throw fail("멈춤: 실행을 보낸 쪽이 끊김 (멈추기 · Ctrl-C)") }
         guard !interrupts.isEmpty, !handlingInterrupt, Date().timeIntervalSince(lastInterruptPoll) >= 1 else { return }
         lastInterruptPoll = Date()
         try handleInterrupts(before: currentStep)

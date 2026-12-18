@@ -3,6 +3,7 @@
 //! Android Studio 없이 명령줄 도구(JDK 17 + cmdline-tools)만 써요. 화면 읽기는 adb + uiautomator dump이고, 결과는
 //! iOS dump-ui와 같은 줄 형식이에요. 상주 실행기(AndroidRunner) · 앱 빌드는 4단계에서 옮겨요.
 
+use crate::base::children::FreshSignals;
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -413,6 +414,7 @@ pub fn android_boot(avd: &str, headless: bool, timeout_secs: u64) -> Result<Stri
             .stderr(err)
             .stdin(std::process::Stdio::null())
             .process_group(0)
+            .fresh_signals()
             .spawn()
             .map_err(|e| Fail::new(e.to_string()))?;
     }

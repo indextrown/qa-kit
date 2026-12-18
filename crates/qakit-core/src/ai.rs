@@ -3,6 +3,7 @@
 //! qakit은 토큰을 다루지 않고 Claude Code · Codex CLI를 불러요. 그 CLI에 qakit MCP 서버만 쓰게 하고,
 //! 활동 기록(`results/ai/<시각>/`)을 읽어 목록 · 상세 · 시나리오 만들기 바탕을 만들어요.
 
+use crate::base::children::FreshSignals;
 use std::collections::BTreeSet;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
@@ -917,6 +918,7 @@ impl AiRun {
             .stdout(std::process::Stdio::piped())
             .stderr(err_file)
             .process_group(0) // 에이전트와 그 아래 MCP 서버까지 한 번에 멈추려고요 (start_new_session).
+            .fresh_signals()
             .spawn()
             .map_err(|e| format!("실행하지 못함: {e}"))?;
         let secrets = ws.secrets();
