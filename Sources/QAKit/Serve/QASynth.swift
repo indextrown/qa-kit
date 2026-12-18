@@ -24,7 +24,7 @@ public enum QASynth {
             guard let v = (body[key] as? NSNumber)?.doubleValue else { throw Failure(description: "\(key) 없음 (화면 대비 0~1)") }
             return v
         }
-        let size = UIScreen.main.bounds.size   // 세로 기준 (기기 회전은 아직 다루지 않음)
+        let size = screenSize()
         func point(_ x: Double, _ y: Double) -> CGPoint {
             CGPoint(x: min(max(x, 0), 1) * Double(size.width), y: min(max(y, 0), 1) * Double(size.height))
         }
@@ -53,6 +53,20 @@ public enum QASynth {
         try add(path, to: record)
         try synthesize(record, timeout: total + 10)
         return ["screen": [Double(size.width), Double(size.height)], "points": points.map { [Double($0.x), Double($0.y)] }]
+    }
+
+    /// 기기 화면 크기(포인트). 실행기 앱(XCTRunner) 자신의 UIScreen은 실행 화면이 없어 320×480 호환 모드라
+    /// (iPhone 17 Pro iOS 26.5에서 0.862, 0.308을 누르면 이메일 칸이 눌렸다) SpringBoard 크기로 잰다. 처음 한 번만 잰다.
+    private static var measured: CGSize?
+    static func screenSize() -> CGSize {
+        if let measured { return measured }
+        var size = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame.size
+        if size.width < 1 || size.height < 1 {
+            size = UIScreen.main.bounds.size   // 못 재면 예전처럼 (세로 기준, 기기 회전은 아직 다루지 않음)
+        } else {
+            measured = size
+        }
+        return size
     }
 
     /// 화면 좌표(포인트) 한 점을 바로 누른다 — 시나리오 tap 단계 (요소 frame이 이미 포인트라 화면 크기 변환이 없다).
