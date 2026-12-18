@@ -114,14 +114,6 @@ pub fn boot(ws: &Workspace) -> Result<String, String> {
     qakit_core::device::ensure_booted(&mut ws).map_err(|e| e.msg)
 }
 
-/// 재현 결과 배지: 마지막 실행이 실패한 시나리오 수.
-pub fn failing_scenarios(ws: &Workspace) -> usize {
-    qakit_core::ui_data::ui_scenarios(ws)
-        .iter()
-        .filter(|s| s.recent.last().map(String::as_str) == Some("fail"))
-        .count()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

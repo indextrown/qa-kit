@@ -45,6 +45,8 @@ pub struct Last {
     pub result: String,
     pub at: String,
     pub dir: Option<String>,
+    /// 걸린 초
+    pub seconds: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -75,6 +77,7 @@ impl ScenarioRow {
             result: text(l, "result"),
             at: text(l, "at"),
             dir: opt_text(l, "dir"),
+            seconds: num(l.get("seconds")),
         });
         Some(ScenarioRow {
             title: text(v, "title"),

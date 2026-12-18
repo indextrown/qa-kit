@@ -19,6 +19,7 @@ pub mod results;
 pub mod run_detail;
 pub mod runs;
 pub mod scenarios;
+pub mod side;
 pub mod status;
 
 use std::sync::mpsc::Receiver;

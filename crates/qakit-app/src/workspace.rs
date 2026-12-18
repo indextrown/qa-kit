@@ -13,16 +13,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    div, prelude::*, px, App, Context, Entity, FontWeight, PromptLevel, SharedString, WeakEntity,
-    Window, WindowId,
+    div, prelude::*, px, App, Context, ElementId, Entity, FontWeight, PromptLevel, SharedString,
+    WeakEntity, Window, WindowId,
 };
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::{Input, InputState};
 use gpui_component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_component::sidebar::{
-    Sidebar, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuItem,
+    Sidebar, SidebarFooter, SidebarGroup, SidebarHeader, SidebarItem, SidebarMenu, SidebarMenuItem,
 };
-use gpui_component::{h_flex, v_flex, ActiveTheme, Disableable, IconName, Sizable, WindowExt};
+use gpui_component::{
+    h_flex, v_flex, ActiveTheme, Collapsible, Disableable, IconName, Sizable, WindowExt,
+};
 use qakit_core::base::{Overrides, Workspace};
 use qakit_core::jobs::Jobs;
 use qakit_core::py::Json;
@@ -35,11 +37,13 @@ use crate::screens::ai_session::AiSessionView;
 use crate::screens::coverage::CoverageView;
 use crate::screens::editor::EditorView;
 use crate::screens::live::{Device, LiveView};
+use crate::screens::model::ScenarioRow;
 use crate::screens::panels::JobWatch;
 use crate::screens::results::{ResultKind, ResultsView};
 use crate::screens::run_detail::RunDetailView;
 use crate::screens::runs::RunsView;
 use crate::screens::scenarios::ScenariosView;
+use crate::screens::side::{self, SideTree};
 use crate::screens::status::{self, State};
 use crate::screens::Nav;
 use crate::state::{busy_text, model, ThemeChoice};
@@ -94,6 +98,52 @@ impl Page {
 
 /// 사이드바: 시나리오가 중심이에요. 손으로 · AI로 · 코드로 기록은 시나리오의 "새 시나리오"에서 들어가고,
 /// 만든 방법은 태그로 남아요 (사용자 결정 — 재현 / AI로 나누지 않음).
+/// 사이드바 목록 한 칸: 메뉴 묶음 또는 시나리오 묶음 칸 (`Sidebar`는 한 종류만 받아서 묶어요).
+#[derive(Clone)]
+enum SideItem {
+    Menu(SidebarGroup<SidebarMenu>),
+    Tree(SideTree),
+}
+
+impl Collapsible for SideItem {
+    fn collapsed(self, collapsed: bool) -> Self {
+        match self {
+            SideItem::Menu(g) => SideItem::Menu(g.collapsed(collapsed)),
+            SideItem::Tree(t) => SideItem::Tree(t.collapsed(collapsed)),
+        }
+    }
+
+    fn is_collapsed(&self) -> bool {
+        match self {
+            SideItem::Menu(g) => g.is_collapsed(),
+            SideItem::Tree(t) => t.is_collapsed(),
+        }
+    }
+}
+
+impl SidebarItem for SideItem {
+    fn render(
+        self,
+        id: impl Into<ElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
+        match self {
+            SideItem::Menu(g) => SidebarItem::render(g, id, window, cx).into_any_element(),
+            SideItem::Tree(t) => SidebarItem::render(t, id, window, cx).into_any_element(),
+        }
+    }
+}
+
+/// 시나리오 목록 (사이드바 묶음 · 실패 수).
+fn scenario_rows(ws: &Workspace) -> Vec<ScenarioRow> {
+    let list: Vec<Json> = qakit_core::ui_data::ui_scenarios(ws)
+        .iter()
+        .map(|s| s.to_json())
+        .collect();
+    crate::screens::model::parse_scenarios(&list)
+}
+
 const GROUPS: [(&str, &[Page]); 2] = [
     ("QA", &[Page::Scenarios, Page::Runs]),
     ("분석", &[Page::Coverage]),
@@ -144,8 +194,14 @@ pub struct WorkspaceView {
     dev_state: Option<DevState>,
     real_devices: Vec<RealDevice>,
     booting: bool,
-    /// 재현 결과 배지: 마지막 실행이 실패한 시나리오 수
+    /// 재현 결과 배지: 마지막 실행이 실패한 시나리오 수 (실행 환경 문제는 빼요)
     failing: usize,
+    /// 사이드바 시나리오 묶음 (5초마다 · 실행이 끝나면 다시 읽어요)
+    side_rows: Vec<ScenarioRow>,
+    /// 사람이 펼치거나 접은 사이드바 묶음
+    side_open: HashMap<String, bool>,
+    /// 지금 도는 실행의 시나리오 이름
+    run_names: Vec<String>,
     /// 다시 열 때마다 올려요 (옛 주기 일을 멈추려고).
     load_gen: u64,
 }
@@ -189,6 +245,9 @@ impl WorkspaceView {
             real_devices: Vec::new(),
             booting: false,
             failing: 0,
+            side_rows: Vec::new(),
+            side_open: HashMap::new(),
+            run_names: Vec::new(),
             load_gen: 0,
         };
         view.start_load(window, cx);
@@ -554,27 +613,52 @@ impl WorkspaceView {
         let ios = ws.platform != "android";
         let task = cx.background_executor().spawn(async move {
             let state = device_card::device_state(&ws, udid.as_deref());
-            let slow = slow.then(|| {
-                let real = if ios {
-                    device_card::real_devices()
-                } else {
-                    Vec::new()
-                };
-                (device_card::failing_scenarios(&ws), real)
-            });
-            (state, slow)
+            let rows = scenario_rows(&ws);
+            let real = (slow && ios).then(device_card::real_devices);
+            (state, rows, slow.then(|| real.unwrap_or_default()))
         });
         cx.spawn(async move |this, cx| {
-            let (state, slow) = task.await;
+            let (state, rows, real) = task.await;
             let _ = this.update(cx, |this, cx| {
                 let mut changed = this.dev_state.as_ref() != Some(&state);
                 this.dev_state = Some(state);
-                if let Some((failing, real)) = slow {
-                    changed |= this.failing != failing || this.real_devices != real;
-                    this.failing = failing;
+                changed |= this.set_rows(rows);
+                if let Some(real) = real {
+                    changed |= this.real_devices != real;
                     this.real_devices = real;
                 }
                 if changed {
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// 시나리오 목록을 바꾸고 실패 수를 다시 세요. 바뀌었으면 true.
+    fn set_rows(&mut self, rows: Vec<ScenarioRow>) -> bool {
+        if rows == self.side_rows {
+            return false;
+        }
+        // 사이드바 '실패 N'은 앱 판정 실패만 (실행 환경 문제는 묶음에서 노랑으로 따로)
+        self.failing = rows
+            .iter()
+            .filter(|r| r.recent.last().map(String::as_str) == Some("fail"))
+            .count();
+        self.side_rows = rows;
+        true
+    }
+
+    /// 실행이 끝나면 바로 결과를 다시 읽어요 (5초를 기다리지 않게).
+    fn refresh_rows(&mut self, cx: &mut Context<Self>) {
+        let Some(ws) = self.ws.clone() else { return };
+        let task = cx
+            .background_executor()
+            .spawn(async move { scenario_rows(&ws) });
+        cx.spawn(async move |this, cx| {
+            let rows = task.await;
+            let _ = this.update(cx, |this, cx| {
+                if this.set_rows(rows) {
                     cx.notify();
                 }
             });
@@ -652,7 +736,17 @@ impl WorkspaceView {
     fn refresh_busy(&mut self, cx: &mut Context<Self>) {
         let Some(jobs) = &self.jobs else { return };
         let recording = self.device.as_ref().is_some_and(|d| d.rec.recording());
-        let text = busy_text(&jobs.busy(recording));
+        let busy = jobs.busy(recording);
+        let names = side::running_names(&busy);
+        if names != self.run_names {
+            let ended = names.len() < self.run_names.len();
+            self.run_names = names;
+            if ended {
+                self.refresh_rows(cx);
+            }
+            cx.notify();
+        }
+        let text = busy_text(&busy);
         if text != self.busy {
             self.busy = text.clone();
             let path = self.path.clone();
@@ -765,7 +859,7 @@ impl WorkspaceView {
         // 메뉴 옆 표시: 도는 중(시나리오 실행 · AI) · 녹화 중 · 최근 실패
         let busy = self.busy.clone().unwrap_or_default();
         let failing = self.failing;
-        let mut sidebar = Sidebar::new("workspace-sidebar")
+        let mut sidebar = Sidebar::<SideItem>::new("workspace-sidebar")
             .collapsed(collapsed)
             .header(header);
         for (label, pages) in GROUPS {
@@ -795,7 +889,38 @@ impl WorkspaceView {
                         .on_click(cx.listener(move |this, _, _, cx| this.select(page, cx))),
                 );
             }
-            sidebar = sidebar.child(SidebarGroup::new(label).child(menu));
+            sidebar = sidebar.child(SideItem::Menu(SidebarGroup::new(label).child(menu)));
+        }
+        // 시나리오 묶음 · 두 줄 행 (Tern · Orca): 손볼 것이 있는 묶음만 펼쳐 둬요.
+        if !self.side_rows.is_empty() {
+            let groups = side::side_groups(
+                &self.side_rows,
+                &self.run_names,
+                &qakit_core::base::iso_now(),
+            );
+            let (w1, w2) = (cx.entity().downgrade(), cx.entity().downgrade());
+            sidebar = sidebar.child(SideItem::Tree(SideTree::new(
+                groups,
+                self.side_open.clone(),
+                move |name, open, _, cx| {
+                    let name = name.to_string();
+                    let _ = w1.update(cx, |this, cx| {
+                        this.side_open.insert(name, !open);
+                        cx.notify();
+                    });
+                },
+                move |row, window, cx| {
+                    // 마지막 실행 결과로, 기록이 없으면 편집기로
+                    let nav = match &row.dir {
+                        Some(dir) => Nav::Run(dir.clone()),
+                        None => Nav::Edit {
+                            kind: "scenario",
+                            name: row.name.clone(),
+                        },
+                    };
+                    let _ = w2.update(cx, |this, cx| this.go(nav, window, cx));
+                },
+            )));
         }
         sidebar.footer(SidebarFooter::new().child(self.render_footer(collapsed, cx)))
     }
