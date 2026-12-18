@@ -432,6 +432,14 @@ pub struct H264Viewer<'a> {
     last: Option<u64>,
 }
 
+/// 다음 시작 코드를 기다리며 들고 있는 마지막 NAL (시작 코드를 뗀 것). 시작 코드뿐이면 None.
+fn held_nal(buf: &[u8]) -> Option<Vec<u8>> {
+    let body = buf
+        .strip_prefix(&START_CODE[..])
+        .or_else(|| buf.strip_prefix(&START_CODE[1..]))?;
+    (!body.is_empty()).then(|| body.to_vec())
+}
+
 const START_CODE: [u8; 4] = [0, 0, 0, 1];
 
 impl H264 {
@@ -506,8 +514,8 @@ impl H264 {
         let me = Arc::clone(self);
         std::thread::spawn(move || {
             let _tracked = tracked;
-            let mut out = child.stdout.take().unwrap();
-            me.read_nals(&mut out);
+            let out = child.stdout.take().unwrap();
+            me.read_nals(out);
             // 기기 쪽 screenrecord를 먼저 끝내요 (그 뒤에 새로 띄운 것을 죽이지 않게).
             (me.source.cleanup)();
             let _ = child.kill();
@@ -542,48 +550,82 @@ impl H264 {
         Ok(())
     }
 
-    fn read_nals(&self, out: &mut impl Read) {
-        let mut buf = Vec::new();
-        let mut chunk = vec![0u8; 1 << 16];
-        loop {
-            let n = match out.read(&mut chunk) {
-                Ok(0) | Err(_) => return,
-                Ok(n) => n,
-            };
-            buf.extend_from_slice(&chunk[..n]);
-            let (nals, rest) = crate::android::h264_nals(&buf);
-            buf = rest;
-            if nals.is_empty() {
-                continue;
-            }
-            let mut st = self.lock();
-            for nal in nals {
-                match nal[0] & 31 {
-                    7 => st.sps = Some(nal),
-                    8 => st.pps = Some(nal),
-                    t @ (1 | 5) => {
-                        if t == 5 {
-                            st.gop.clear();
-                        }
-                        st.seq += 1;
-                        let seq = st.seq;
-                        st.gop.push((seq, Arc::new(nal)));
-                        // 키 프레임 없이 너무 길면 버려요 (새로 붙는 쪽은 다음 IDR부터).
-                        let n = st.gop.len();
-                        if n > 1500 {
-                            st.gop.drain(..n - 1);
+    fn read_nals(&self, mut out: impl Read + Send + 'static) {
+        // 마지막 NAL은 다음 시작 코드가 와야 끝난 줄 알아요. 화면이 가만히 있으면 screenrecord가 그 뒤로 아무것도
+        // 보내지 않아서 첫 장(IDR)조차 넘기지 못했어요(보는 쪽은 "첫 프레임이 오지 않음"). screenrecord는 장 하나를
+        // 한 번에 써서, 줄기가 FLUSH_AFTER만큼 쉬면 들고 있던 것을 한 장으로 넘겨요.
+        const FLUSH_AFTER: Duration = Duration::from_millis(300);
+        let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(64);
+        // 읽는 스레드는 막혀 있을 수 있어 기다리지 않아요 — 부른 쪽이 자식을 끝내면 read가 끝나 함께 끝나요.
+        std::thread::spawn(move || {
+            let mut chunk = vec![0u8; 1 << 16];
+            loop {
+                match out.read(&mut chunk) {
+                    Ok(0) | Err(_) => return,
+                    Ok(n) => {
+                        if tx.send(chunk[..n].to_vec()).is_err() {
+                            return;
                         }
                     }
-                    _ => {}
                 }
             }
-            let idle = st.clients == 0 && now() - st.idle_since > self.idle.as_secs_f64();
-            drop(st);
-            self.cond.notify_all();
-            if idle {
-                return;
+        });
+        {
+            let mut buf = Vec::new();
+            loop {
+                let nals = match rx.recv_timeout(FLUSH_AFTER) {
+                    Ok(data) => {
+                        buf.extend_from_slice(&data);
+                        let (nals, rest) = crate::android::h264_nals(&buf);
+                        buf = rest;
+                        nals
+                    }
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => match held_nal(&buf) {
+                        Some(nal) => {
+                            buf.clear();
+                            vec![nal]
+                        }
+                        None => continue,
+                    },
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+                };
+                if nals.is_empty() {
+                    continue;
+                }
+                if !self.take_nals(nals) {
+                    return; // 보는 쪽이 없어 끝냄
+                }
             }
         }
+    }
+
+    /// 받은 NAL을 상태에 넣어요. 보는 쪽 없이 오래 쉬었으면 false (끝내요).
+    fn take_nals(&self, nals: Vec<Vec<u8>>) -> bool {
+        let mut st = self.lock();
+        for nal in nals {
+            match nal[0] & 31 {
+                7 => st.sps = Some(nal),
+                8 => st.pps = Some(nal),
+                t @ (1 | 5) => {
+                    if t == 5 {
+                        st.gop.clear();
+                    }
+                    st.seq += 1;
+                    let seq = st.seq;
+                    st.gop.push((seq, Arc::new(nal)));
+                    // 키 프레임 없이 너무 길면 버려요 (새로 붙는 쪽은 다음 IDR부터).
+                    let n = st.gop.len();
+                    if n > 1500 {
+                        st.gop.drain(..n - 1);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let idle = st.clients == 0 && now() - st.idle_since > self.idle.as_secs_f64();
+        drop(st);
+        self.cond.notify_all();
+        !idle
     }
 
     /// 첫 프레임까지 기다린 뒤 보기 시작해요 (`/api/stream.h264`). 안 오면 까닭이에요.
@@ -780,6 +822,15 @@ mod tests {
     }
 
     #[test]
+    fn held_nal_strips_start_code() {
+        assert_eq!(held_nal(&[0, 0, 0, 1, 0x65, 9]), Some(vec![0x65, 9]));
+        assert_eq!(held_nal(&[0, 0, 1, 0x41]), Some(vec![0x41]));
+        assert_eq!(held_nal(&[0, 0, 0, 1]), None);
+        assert_eq!(held_nal(&[]), None);
+        assert_eq!(held_nal(&[0, 0]), None);
+    }
+
+    #[test]
     fn h264_new_viewer_starts_from_sps_pps_and_last_idr() {
         let dir = base::mkdtemp().unwrap();
         let nal = |t: u8, b: u8| [vec![0, 0, 0, 1, t, b, b]].concat();
@@ -809,11 +860,18 @@ mod tests {
         h.start().unwrap();
         {
             let mut v = h.watch(Duration::from_secs(5)).unwrap();
-            // 마지막 NAL(1,7)은 다음 시작 코드가 와야 끝난 줄 알아요 → 6까지.
-            let got = v.next(Duration::from_secs(5)).unwrap();
-            assert_eq!(got, [nal(7, 1), nal(8, 2), nal(5, 5), nal(1, 6)].concat());
+            // 마지막 NAL(1,7)은 다음 시작 코드가 오지 않아도, 줄기가 0.3초 쉬면 끝난 것으로 넘겨요
+            // (화면이 가만히 있으면 screenrecord가 다음 장을 보내지 않아요).
+            let mut got = v.next(Duration::from_secs(5)).unwrap();
+            if !got.ends_with(&nal(1, 7)) {
+                got.extend(v.next(Duration::from_secs(5)).unwrap());
+            }
             assert_eq!(
-                v.next(Duration::from_millis(100)).unwrap(),
+                got,
+                [nal(7, 1), nal(8, 2), nal(5, 5), nal(1, 6), nal(1, 7)].concat()
+            );
+            assert_eq!(
+                v.next(Duration::from_millis(500)).unwrap(),
                 Vec::<u8>::new()
             );
         }

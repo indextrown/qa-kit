@@ -37,7 +37,7 @@ pub fn ui_udid(ws: &mut Workspace) -> base::Result<Option<String>> {
     }
     if ws.platform == "android" {
         return crate::android::android_serial(Some(&ws.emulator.clone()), true, false, None)
-            .map_err(|e| base::Fail::new(format!("{e:?}")));
+            .map_err(base::Fail::from);
     }
     if ws.slim {
         return crate::device::ensure_booted(ws).map(Some);

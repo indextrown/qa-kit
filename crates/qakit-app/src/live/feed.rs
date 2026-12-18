@@ -8,6 +8,7 @@
 //! 보는 화면이 없으면 일꾼이 끝나고, core가 30초 뒤 프레임 도구를 꺼요.
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -233,36 +234,68 @@ impl DeviceFeed {
     }
 
     /// 안드로이드: H.264 → VideoToolbox. 안 되면 JPEG 줄기로 (D-11).
-    fn stream_h264(&self, gen: u64) {
+    fn stream_h264(self: &Arc<Self>, gen: u64) {
         let Some(h) = self.h264.clone() else {
             return self.stream_jpeg(gen);
         };
         // 화면 바뀜 감지는 JPEG 줄기로 (요소 자동 다시 읽기) — 보는 쪽으로 붙어 있어 쉬지 않아요.
-        let _ = self.live.start();
-        let _jpeg_viewer = self.live.watch();
+        // 따로 띄워요: 그 줄기는 안드로이드 실행기가 필요해서 처음이면 Gradle 빌드로 몇 분 걸리는데,
+        // 여기서 기다리면 그동안 H.264 화면도 시작하지 못하고 "화면 불러오는 중"에 머물렀어요.
+        let done = Arc::new(AtomicBool::new(false));
+        struct Done(Arc<AtomicBool>);
+        impl Drop for Done {
+            fn drop(&mut self) {
+                self.0.store(true, Ordering::Relaxed);
+            }
+        }
+        let _done = Done(done.clone());
+        {
+            let me = self.clone();
+            std::thread::spawn(move || {
+                let _ = me.live.start();
+                let _viewer = me.live.watch();
+                while me.alive(gen) && !done.load(Ordering::Relaxed) {
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+            });
+        }
         let fallback = |why: String| {
             self.set_note(gen, format!("{why} — JPEG 화면으로 봅니다"));
         };
         if let Err(e) = h.start() {
             fallback(format!("H.264 화면을 띄우지 못함 ({e})"));
-            drop(_jpeg_viewer);
             return self.stream_jpeg(gen);
         }
         let mut viewer = match h.watch(Duration::from_secs(10)) {
             Ok(v) => v,
             Err(e) => {
                 fallback(e);
-                drop(_jpeg_viewer);
                 return self.stream_jpeg(gen);
             }
         };
         let mut decoder = H264Decoder::new();
         let mut restarts = 0;
+        // 마지막으로 받은 장을 아직 안 풀었는지. 화면이 가만히 있으면 screenrecord가 그 장 뒤로 아무것도 보내지 않아서
+        // (다음 시작 코드가 안 와서) 디코더가 끝을 모르고 붙잡고 있어요 → 줄기가 잠깐 쉬면 그 장까지 풀어 그려요.
+        let mut unflushed = false;
         while self.alive(gen) {
             match viewer.next(Duration::from_millis(500)) {
-                Ok(bytes) if bytes.is_empty() => {}
+                Ok(bytes) if bytes.is_empty() => {
+                    if unflushed {
+                        unflushed = false;
+                        if let Some(s) = decoder
+                            .finish()
+                            .ok()
+                            .and_then(|f| f.into_iter().last())
+                            .and_then(frame::from_decoded)
+                        {
+                            self.publish(gen, s, "H.264");
+                        }
+                    }
+                }
                 Ok(bytes) => match decoder.push(&bytes) {
                     Ok(frames) => {
+                        unflushed = true;
                         if let Some(s) = frames.into_iter().last().and_then(frame::from_decoded) {
                             self.publish(gen, s, "H.264");
                         }
@@ -270,7 +303,6 @@ impl DeviceFeed {
                     Err(e) => {
                         fallback(format!("H.264를 풀지 못함 ({e})"));
                         drop(viewer);
-                        drop(_jpeg_viewer);
                         return self.stream_jpeg(gen);
                     }
                 },
@@ -289,7 +321,6 @@ impl DeviceFeed {
                     if restarts > 3 || h.start().is_err() {
                         fallback("H.264 화면이 끝남".into());
                         drop(viewer);
-                        drop(_jpeg_viewer);
                         return self.stream_jpeg(gen);
                     }
                     viewer.restart();

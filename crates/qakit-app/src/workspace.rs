@@ -332,7 +332,11 @@ impl WorkspaceView {
                         u
                     }
                     Err(e) => {
-                        this.device_note = Some(format!("기기를 준비하지 못했습니다: {}", e.msg));
+                        // 힌트(예: qakit android setup)까지 — 예전엔 오류 구조체가 그대로 보였어요
+                        this.device_note = Some(match &e.hint {
+                            Some(h) => format!("기기를 준비하지 못했습니다: {} → {h}", e.msg),
+                            None => format!("기기를 준비하지 못했습니다: {}", e.msg),
+                        });
                         None
                     }
                 };
