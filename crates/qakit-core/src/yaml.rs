@@ -107,6 +107,26 @@ enum Slot {
 }
 
 /// `qakit.yml` 본문을 읽어요. 읽을 수 없는 줄이 있으면 파이썬과 같은 오류 문구를 돌려줘요.
+/// YAML 값: 그대로 써도 되면 그대로, 아니면 JSON 문자열로 감싸요 (단계 대상 · 앱 손으로 기록이 써요).
+pub fn yq(v: &str) -> String {
+    let mut chars = v.chars();
+    let plain = match chars.next() {
+        Some(first) => {
+            !first.is_whitespace()
+                && !"\"'{}[],:#&*!|>%@`-".contains(first)
+                && chars.all(|c| !"{}[],:#\"".contains(c))
+                && !v.ends_with(char::is_whitespace)
+                && !v.contains(": ")
+        }
+        None => false,
+    };
+    if plain {
+        v.to_string()
+    } else {
+        serde_json::to_string(v).unwrap_or_default()
+    }
+}
+
 pub fn parse_yaml(text: &str) -> Result<Map, String> {
     let mut maps: Vec<Vec<(String, Slot)>> = vec![Vec::new()];
     let mut stack: Vec<(i64, usize)> = vec![(-1, 0)];

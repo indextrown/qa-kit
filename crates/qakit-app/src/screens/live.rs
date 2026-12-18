@@ -709,6 +709,43 @@ impl LiveView {
         )
     }
 
+    /// 누른 자리 아래 요소들 → `[{id, label, frame: [x, y, w, h], sel}]` (core `touched::Cand`).
+    fn cands_at(&self, (fx, fy): (f32, f32)) -> Json {
+        let Some((d, (sw, sh))) = self.els.as_ref().and_then(|d| Some((d, d.screen?))) else {
+            return Json::List(Vec::new());
+        };
+        let under = select::under(d, fx as f64 * sw as f64, fy as f64 * sh as f64);
+        Json::List(
+            under
+                .into_iter()
+                .map(|i| {
+                    let e = &d.elements[i];
+                    let id = e.id.clone().filter(|_| select::has_id(e));
+                    Json::from_pairs([
+                        ("id", Json::opt_str(id)),
+                        (
+                            "label",
+                            Json::opt_str(e.label_raw.clone().or(e.label.clone())),
+                        ),
+                        (
+                            "frame",
+                            Json::List(
+                                [e.x, e.y, e.w, e.h]
+                                    .into_iter()
+                                    .map(|n| Json::Float(n as f64))
+                                    .collect(),
+                            ),
+                        ),
+                        (
+                            "sel",
+                            Json::str(select::selector_for(i, &d.elements, self.android)),
+                        ),
+                    ])
+                })
+                .collect(),
+        )
+    }
+
     fn hit_at(&self, (fx, fy): (f32, f32)) -> Option<usize> {
         let d = self.els.as_ref()?;
         let (sw, sh) = d.screen?;
@@ -833,6 +870,12 @@ impl LiveView {
                 }
             }
         }
+        // 누른 자리 아래 요소들과 그 단계 대상: core가 AutoID 보고(앱이 실제로 받은 요소)와 맞춰 골라요.
+        let cands = if fg.fresh && self.recording && gesture != Gesture::Swipe {
+            self.cands_at(fg.start)
+        } else {
+            Json::List(Vec::new())
+        };
         self.els_seq += 1;
         self.els_fresh = false;
         let step_json = step.clone().map(Json::str).unwrap_or(Json::Null);
@@ -852,12 +895,16 @@ impl LiveView {
                 ("y", Json::Float(sy as f64)),
                 ("seconds", Json::Float(held.min(5.))),
                 ("step", step_json),
+                ("record", Json::Bool(self.recording)),
+                ("cands", cands),
             ]),
             Gesture::Tap => Json::from_pairs([
                 ("kind", Json::str("tap")),
                 ("x", Json::Float(sx as f64)),
                 ("y", Json::Float(sy as f64)),
                 ("step", step_json),
+                ("record", Json::Bool(self.recording)),
+                ("cands", cands),
             ]),
         };
         let label = format!(
@@ -897,6 +944,12 @@ impl LiveView {
                 this.result = Some(match r {
                     Ok(v) => {
                         let recorded = v.get("recorded").is_some_and(Json::truthy);
+                        let by_app = v.get_str("by") == Some("app");
+                        // 앱이 받은 요소로 정했으면 실제로 남은 단계를 보여 줘요.
+                        let label = match v.get_str("step").filter(|_| by_app) {
+                            Some(s) => format!("{} → {s}", label.split(" → ").next().unwrap_or("")),
+                            None => label,
+                        };
                         let via = match v.get_str("via") {
                             Some("hid") => "HID",
                             Some("synth") => "이벤트 합성",
@@ -915,7 +968,9 @@ impl LiveView {
                             text: format!(
                                 "✅ {via} {}ms{retried}{}",
                                 v.get("ms").map(Json::py_str).unwrap_or_default(),
-                                if recorded {
+                                if recorded && by_app {
+                                    " · 단계 기록 (앱이 받은 요소)"
+                                } else if recorded {
                                     " · 단계 기록"
                                 } else if !recording {
                                     " · 기록 멈춤"

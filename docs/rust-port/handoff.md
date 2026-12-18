@@ -409,6 +409,27 @@
 - 2줄은 Tern처럼 모노로 했다가 한글이 고정폭 글꼴에서 벌어져 보여서 보통 글꼴로 바꿨어요.
 - 확인: 단위 테스트 4개, 가짜 `history.jsonl` 작업공간에서 창을 뒤에 띄워 찍기만 함(누르지 않음) — first · login 펼침, home · settings 접힘, 두 줄 행 · 지난 시간 · 색. **묶음 접기/펼치기 · 행 눌러 이동 · 실행 중 행은 눌러 보지 못했어요**(사용자가 다른 작업 중이라 창을 앞으로 올리지 않음).
 
+### AutoID가 누른 요소 적기 (사용자 요청, tapflow app-observer 참고)
+
+- AutoID(`AutoID.swift` "누른 요소 적기"): 시뮬레이터(`SIMULATOR_UDID`)에서 `UIApplication.sendEvent:`를 바꿔 끼워요.
+  - 손가락이 닿으면(두 개까지) 넘기기 전에 UIKit이 고른 뷰(`UITouch.view`)를 잡아요. 넘긴 뒤 다음 차례에 그 뷰에서 위로 가장 가까운 요소(ID · 접근성 요소 · `UIControl` · 셀)를 `/tmp/qakit-touch-<udid>/touch-<pid>-<n>.json`(0600, 다 쓴 뒤 이름 바꿈)으로 적어요.
+  - 적는 것: `at` · `x` · `y`(세로 화면 대비 0~1) · `frame`(점) · `cls` · `id` · `same`(같은 창 같은 ID 수) · `label`(입력칸은 뺌).
+  - 폴더가 내 것인 0700 진짜 폴더이고 `on` 파일이 있을 때만 적어요.
+- core `touched.rs`: `enable`(폴더 0700 · `on`, 30초 지난 보고 지움) · `disable` · `wait`(누른 때 뒤, 0.06 안 자리) · `choose` · `step_for`.
+  - `Jobs`는 `warm_touch` · `hand_down` · `touch_inner`에서 켜고 `shutdown`에서 꺼요.
+  - 뗀 뒤 `record_touch_step`이 본문의 `record`가 참이면 보고를 기다려요. 받은 적이 있으면 250ms, 없으면 60ms예요(AutoID가 없을 때 손 조작이 늦지 않게).
+  - 앱이 보낸 `cands`(누른 자리 아래 화면 구조 요소와 그 단계 대상, `select::under`)에서 고르는 순서: ID가 같은 것 → 라벨이 같은 것. 같은 것이 여럿이면 테두리가 가까운 것.
+  - 후보가 없으면(화면 구조를 다시 읽기 전) ID가 하나뿐일 때만 그 ID로 남겨요. 못 고르면 앱의 짐작(`step`)이에요.
+  - 답에 `step` · `by`(`app` · `screen`)를 붙이고, 앱은 결과 줄에 "단계 기록 (앱이 받은 요소)"와 실제 단계를 보여 줘요. `yq`는 core `yaml::yq`로 옮겼어요(앱은 다시 내보냄).
+- 접근성이 꺼진 앱(XCUITest 없이 `simctl launch`)은 `UIButton.isAccessibilityElement`가 거짓이라 처음엔 ID 없는 단추를 못 잡았어요 → 컨트롤 · 셀에서도 멈추고, 라벨이 비면 단추 제목을 써요.
+  - 뷰 순서는 화면 순서가 아니라서(목록 셀이 뒤섞임) 같은 ID 안의 차례는 적지 않아요. 순서 번호는 화면 구조가 붙여요.
+- 확인 (iPhone 17 Pro iOS 26.5 시험 시뮬레이터, 화면 없이 켬 — 사용자 시뮬레이터는 건드리지 않음; swiftc로 만든 작은 UIKit 앱에 새 dylib 주입, simtouch HID 탭):
+  - 단추 → `LoginViewController.loginButton`. 구매 단추를 덮은 팝업 → `CoverView.closeButton`(화면 구조로 짐작했다면 더 작은 구매 단추). 입력칸 → ID만(`input`). ID 없는 단추 → 라벨 "확인". 셀 → `ShipCell`(`same` 4).
+  - 작은 Rust 프로그램으로 core `wait` · `choose`를 실제 보고에 돌림: 팝업 → `tap: CoverView.closeButton`, 셀 → `tap: { id: ShipCell, index: 1 }`, 화면 구조 없이 로그인 → 기록, 화면 구조 없이 셀 → 기록 안 함, 보고는 0ms 안에 있었음.
+  - `on`이 없을 때는 아무것도 적지 않음. 끈 뒤 폴더가 빔. 실기기용 dylib도 빌드됨.
+  - 단위 테스트 5개(`touched` 4, `select::under` 1).
+  - **맥 앱 손으로 기록에서 마우스로 눌러 보는 것은 하지 않았어요**(사용자가 다른 작업 중이라 창을 앞으로 올리지 않음). 상주 실행기(XCUITest)가 켠 앱에서 같은 결과인지도 아직이에요.
+
 ### 문서 (R29)
 
 - `docs/web-ui.md` → `docs/app.md` (맥 앱 기준으로 새로 씀). README · commands · getting-started · development · gitflow · ai · android · live-screen · private-apis · reverse-engineering, `skills/qa-kit/references/cli.md` · `troubleshooting.md`에서 파이썬 · 웹 화면 · 브라우저 · 라이브 세션을 Rust · gpui 앱 기준으로. 남긴 것은 "예전 웹 화면" 측정 기록과 `--port` · `--no-open`을 받기만 한다는 안내예요.
@@ -449,7 +470,7 @@
 6. 9단계 눈 확인을 마저 해요 (위 "아직" — 누르는 동작 · 녹화 · 저장 흐름 · AI 대화 · 안드로이드). 테크 스펙에 9단계 근거 · 결정을 더해요.
 7. push 뒤 CI 두 작업(rust · mac-app)이 도는지 봐요.
 8. 11단계에서 남은 확인: 시범 앱 `qakit run`(대신 만든 앱에서는 0), 다른 맥 clone `--version`, DMG 앱 화면 8개, 머지 뒤 `release.sh patch --dry-run`.
-9. 손 조작에서 남은 것 (위 "손 조작 · 직접 터치"): 길게 누르기 · 가로 화면 · 시범 앱 확인. 요소를 골라 AI 대화에 붙이기는 위 "요소 골라 AI 대화에 붙이기"에서 했어요(실제로 AI에게 보내 답을 받는 것은 확인 전). 화면 전체의 상태 색 · 말 통일은 위 "상태 색과 말 통일", 사이드바 두 줄 행은 위 "사이드바 시나리오 묶음 · 두 줄 행"에서 했어요. 다음 후보 — AutoID가 `sendEvent:`에서 누른 요소를 직접 적기(tapflow app-observer).
+9. 손 조작에서 남은 것 (위 "손 조작 · 직접 터치"): 길게 누르기 · 가로 화면 · 시범 앱 확인. 요소를 골라 AI 대화에 붙이기는 위 "요소 골라 AI 대화에 붙이기"에서 했어요(실제로 AI에게 보내 답을 받는 것은 확인 전). 화면 전체의 상태 색 · 말 통일은 위 "상태 색과 말 통일", 사이드바 두 줄 행은 위 "사이드바 시나리오 묶음 · 두 줄 행", AutoID가 누른 요소를 직접 적기는 위 "AutoID가 누른 요소 적기"에서 했어요. 이 항목에서 남은 것은 길게 누르기 · 가로 화면 · 시범 앱 확인이에요.
 
 ## 주의
 

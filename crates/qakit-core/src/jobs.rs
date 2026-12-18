@@ -165,7 +165,8 @@ pub enum Hand {
         x: f64,
         y: f64,
     },
-    /// `gesture`: `{kind, x, y, x2, y2, seconds, step}` — HID 줄기를 못 썼을 때 한 번에 보낼 요청이자, 기록할 단계(`step`).
+    /// `gesture`: `{kind, x, y, x2, y2, seconds, step, record, cands}` — HID 줄기를 못 썼을 때 한 번에 보낼 요청이자,
+    /// 기록할 단계: 앱의 짐작(`step`)과 AutoID 보고에 맞출 후보(`cands`, [`crate::touched::Cand`]).
     Up {
         x: f64,
         y: f64,
@@ -572,6 +573,10 @@ impl Jobs {
             }
         };
         mark(t.mark_kind(), t.pts[0], t.pts[1]);
+        if self.ws.platform != "android" {
+            crate::touched::enable(&udid);
+        }
+        let since = base::unix_now() * 1000.0;
         let start = Instant::now();
         let deadline = Instant::now() + Duration::from_secs(10);
         let mut slot = loop {
@@ -601,33 +606,67 @@ impl Jobs {
         if !good {
             return Err(format!("직접 터치 실패: {line}"));
         }
-        let recorded = self.record_touch_step(body);
-        Ok(Json::from_pairs([
+        let mut r = Json::from_pairs([
             ("ok", Json::Bool(true)),
             ("ms", Json::int(start.elapsed().as_millis() as i64)),
             ("reply", Json::str(line)),
-            ("recorded", Json::Bool(recorded)),
             ("via", Json::str(via)),
-        ]))
+        ]);
+        self.record_touch_step(body, since, &mut r);
+        Ok(r)
     }
 
-    /// 터치가 된 뒤 그 자리 요소의 단계(`step`)를 기록해요. 기록했으면 `true`.
-    fn record_touch_step(&self, body: &Json) -> bool {
-        let step = body
+    /// 터치가 된 뒤 단계를 기록해요. 기록 중(`record`)이면 AutoID가 적은 "앱이 받은 요소"(`touched`)를 먼저 따르고,
+    /// 못 고르면 앱이 화면 구조로 짐작한 단계(`step`)예요. 답 `r`에 `recorded` · `step` · `by`(`app` · `screen`)를 붙여요.
+    /// `since`는 누른 때(벽시계 ms)예요.
+    fn record_touch_step(&self, body: &Json, since: f64, r: &mut Json) {
+        let guess = body
             .get("step")
             .filter(|s| s.truthy())
             .map(Json::py_str)
             .unwrap_or_default();
-        let step = py::strip(&step);
+        let guess = py::strip(&guess).to_string();
+        let (step, by) = match self.touched_step(body, since) {
+            Some(s) => (s, "app"),
+            None => (guess, "screen"),
+        };
         let recorded = !step.is_empty() && step.chars().count() < 500;
         if recorded {
             crate::save::do_log_write(
                 &self.ws,
-                Json::from_pairs([("step", Json::str(step))]),
+                Json::from_pairs([("step", Json::str(step.clone()))]),
                 false,
             );
         }
-        recorded
+        r.set("recorded", Json::Bool(recorded));
+        if recorded {
+            r.set("step", Json::str(step));
+            r.set("by", Json::str(by));
+        }
+    }
+
+    /// AutoID가 적은 보고로 단계를 정해요 (탭 · 길게 누르기). 앱이 보낸 후보(`cands`)와 맞춰요 ([`crate::touched::choose`]).
+    /// 보고를 본 적이 없으면(AutoID가 없거나 예전 것) 오래 기다리지 않아요.
+    fn touched_step(&self, body: &Json, since: f64) -> Option<String> {
+        if !body.get_truthy("record") || self.ws.platform == "android" {
+            return None;
+        }
+        let udid = self.udid.as_deref()?;
+        let kind = body.get_str("kind").unwrap_or("tap");
+        if kind == "swipe" {
+            return None;
+        }
+        let x = body.get("x").and_then(Json::as_f64)?;
+        let y = body.get("y").and_then(Json::as_f64)?;
+        let wait = if crate::touched::seen() {
+            Duration::from_millis(250)
+        } else {
+            Duration::from_millis(60)
+        };
+        let t = crate::touched::wait(udid, since, x, y, wait)?;
+        let sel = crate::touched::choose(&t, &crate::touched::Cand::list(body))?;
+        let secs = body.get("seconds").and_then(Json::as_f64).unwrap_or(1.0);
+        crate::touched::step_for(kind, &sel, secs)
     }
 
     /// iOS 직접 터치 도우미 (없으면 만들어요 — 터치 전달 로그를 지켜보며 HID를 먼저 써요).
@@ -650,6 +689,7 @@ impl Jobs {
         if self.ws.platform == "android" {
             return;
         }
+        crate::touched::enable(&udid);
         let mut slot = self.touch.lock().unwrap();
         let helper = self.ios_toucher(&mut slot, &udid);
         let _ = helper.start();
@@ -691,6 +731,7 @@ impl Jobs {
         if self.ws.platform == "android" || self.run_running() || self.ai_running() {
             return None;
         }
+        crate::touched::enable(&udid);
         let mut slot = self.touch.lock().unwrap();
         self.ios_toucher(&mut slot, &udid).stream_begin(x, y)
     }
@@ -705,7 +746,15 @@ impl Jobs {
 
     /// 뗌: HID 줄기를 닫고 단계를 기록해요. 이번 판정에서 HID가 무시됐으면 이벤트 합성으로 다시 눌러요.
     /// `ms`는 뗀 뒤 끝날 때까지예요 (누르고 있던 시간은 빼요).
-    fn hand_up(&self, x: f64, y: f64, mark: Option<u64>, gesture: &Json) -> Result<Json, String> {
+    /// `since`는 누른 때(벽시계 ms)예요.
+    fn hand_up(
+        &self,
+        x: f64,
+        y: f64,
+        mark: Option<u64>,
+        gesture: &Json,
+        since: f64,
+    ) -> Result<Json, String> {
         let started = Instant::now();
         let landed = {
             let udid = self.udid.clone().unwrap_or_default();
@@ -718,14 +767,14 @@ impl Jobs {
             r.set("retried", Json::Bool(true));
             return Ok(r);
         }
-        let recorded = self.record_touch_step(gesture);
-        Ok(Json::from_pairs([
+        let mut r = Json::from_pairs([
             ("ok", Json::Bool(true)),
             ("ms", Json::int(started.elapsed().as_millis() as i64)),
             ("reply", Json::str("ok stream")),
-            ("recorded", Json::Bool(recorded)),
             ("via", Json::str("hid")),
-        ]))
+        ]);
+        self.record_touch_step(gesture, since, &mut r);
+        Ok(r)
     }
 
     // ─────────────── 초안 · QA 브랜치 ───────────────
@@ -1421,6 +1470,7 @@ impl Jobs {
         }
         if let Some(udid) = self.udid.as_deref() {
             crate::landing::stop_device(udid);
+            crate::touched::disable(udid);
         }
     }
 }
@@ -1439,6 +1489,8 @@ fn via_name(mode: Option<&str>) -> String {
 fn hand_loop(me: Weak<Jobs>, rx: Receiver<Hand>) {
     // 열린 HID 줄기: 판정 표시 (HID를 판정하는 누름이면 `Some`)
     let mut stream: Option<Option<u64>> = None;
+    // 누른 때 (벽시계 ms): AutoID 보고를 이 누름의 것으로 골라요
+    let mut down_at = 0.0;
     let mut pending: Option<Hand> = None;
     loop {
         let msg = match pending.take() {
@@ -1451,6 +1503,7 @@ fn hand_loop(me: Weak<Jobs>, rx: Receiver<Hand>) {
         let Some(jobs) = me.upgrade() else { return };
         match msg {
             Hand::Down { x, y } => {
+                down_at = base::unix_now() * 1000.0;
                 stream = jobs.hand_down(x, y);
             }
             Hand::Move { mut x, mut y } => {
@@ -1474,7 +1527,7 @@ fn hand_loop(me: Weak<Jobs>, rx: Receiver<Hand>) {
                 reply,
             } => {
                 let r = match stream.take() {
-                    Some(mark) => jobs.hand_up(x, y, mark, &gesture),
+                    Some(mark) => jobs.hand_up(x, y, mark, &gesture, down_at),
                     None => jobs.touch_inner(&gesture, false),
                 };
                 let _ = reply.send(r);

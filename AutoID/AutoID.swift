@@ -55,6 +55,7 @@ public final class QAAutoID: NSObject {
         if ProcessInfo.processInfo.environment["QAKIT_PREFS_ELEMENT"] == "1" {
             DispatchQueue.main.async { startPrefsElement() }
         }
+        startTouchReports()
     }
 
     // MARK: - 한가한지 알려 주기 (시나리오 tap 뒤)
@@ -169,6 +170,123 @@ public final class QAAutoID: NSObject {
            let json = String(data: data, encoding: .utf8), view.accessibilityValue != json {
             view.accessibilityValue = json
         }
+    }
+
+    // MARK: - 누른 요소 적기 (손으로 기록, 시뮬레이터)
+    // qakit이 /tmp/qakit-touch-<udid>/on 파일을 두면, 손가락이 닿을 때마다(UIApplication.sendEvent:) UIKit이 터치를 보낸
+    // 뷰에서 위로 가장 가까운 요소(ID가 있거나 접근성 요소인 뷰)를 touch-<pid>-<n>.json으로 적는다. qakit은 단계로 남길
+    // 요소를 화면 구조의 좌표로 짐작하지 않고 앱이 실제로 받은 요소로 정한다 (tapflow app-observer.m, MIT와 같은 방식).
+    // - 폴더는 qakit이 만든다(0700). 내 것인 진짜 폴더(링크 아님, 남이 못 씀)일 때만 쓴다. 파일은 0600, 다 쓴 뒤 이름을 바꿔 둔다.
+    // - 값은 적지 않는다: 입력칸은 라벨 없이 ID만.
+    // - 무엇이 눌렸는지는 넘기기 전에 UIKit이 고른 뷰(UITouch.view)로 정한다. 누르는 순간 화면이 바뀌어도 그 뷰예요.
+    //   같은 ID를 가진 뷰 수(같은 창, 보이는 것)는 넘긴 뒤 다음 차례에 센다 — 터치 전달을 늦추지 않게.
+    private static var touchDir: String?
+    private static var touchSeq = 0
+
+    fileprivate struct Touch {
+        let view: UIView?
+        let window: UIWindow
+        let point: CGPoint
+        let at: Double
+    }
+
+    private static func startTouchReports() {
+        guard let udid = ProcessInfo.processInfo.environment["SIMULATOR_UDID"],
+              !udid.isEmpty, udid.count <= 64, !udid.contains("/") else { return }
+        touchDir = "/tmp/qakit-touch-\(udid)"
+        swizzle(UIApplication.self,
+                #selector(UIApplication.sendEvent(_:)),
+                #selector(UIApplication.qa_sendEvent(_:)))
+    }
+
+    /// 적기가 켜져 있나: 폴더가 내 것인 진짜 폴더(링크 아님, 남이 못 씀)이고 그 안에 `on` 파일이 있을 때.
+    fileprivate static func touchesOn() -> Bool {
+        guard let dir = touchDir else { return false }
+        var st = stat()
+        guard lstat(dir, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR,
+              st.st_uid == getuid(), (st.st_mode & 0o077) == 0 else { return false }
+        return lstat(dir + "/on", &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG
+    }
+
+    /// 이벤트를 앱에 넘기기 전에: 이번에 닿은 손가락(두 개까지)과 UIKit이 고른 뷰.
+    fileprivate static func touchesBegan(_ event: UIEvent) -> [Touch] {
+        guard touchDir != nil, event.type == .touches, let all = event.allTouches else { return [] }
+        let downs = all.filter { $0.phase == .began }
+        guard !downs.isEmpty, touchesOn() else { return [] }
+        let at = Date().timeIntervalSince1970 * 1000
+        return downs.prefix(2).compactMap { t in
+            guard let window = t.window else { return nil }
+            return Touch(view: t.view, window: window, point: t.location(in: window), at: at)
+        }
+    }
+
+    /// 넘긴 뒤: 닿은 요소를 적는다. 좌표는 기기 세로 화면 대비 0~1, 테두리는 같은 공간의 점.
+    fileprivate static func report(_ touches: [Touch]) {
+        guard let dir = touchDir else { return }
+        for t in touches {
+            touchSeq += 1
+            var out: [String: Any] = ["seq": touchSeq, "at": t.at, "pid": Int(getpid())]
+            let space = t.window.screen.fixedCoordinateSpace
+            let size = space.bounds.size
+            guard size.width > 0, size.height > 0 else { continue }
+            let p = t.window.convert(t.point, to: space)
+            out["x"] = p.x / size.width
+            out["y"] = p.y / size.height
+            if let e = element(from: t.view ?? t.window.hitTest(t.point, with: nil)) {
+                let f = e.convert(e.bounds, to: space)
+                out["frame"] = [f.origin.x, f.origin.y, f.size.width, f.size.height]
+                out["cls"] = NSStringFromClass(type(of: e))
+                let input = e is UITextField || e is UITextView
+                if input { out["input"] = true }
+                if let id = e.accessibilityIdentifier, !id.isEmpty {
+                    out["id"] = id
+                    out["same"] = sameID(id, in: e.window ?? t.window)
+                }
+                // 접근성이 꺼진 앱(XCUITest 없이 켬)은 단추 라벨이 비어 있어 제목으로
+                if !input, let label = e.accessibilityLabel ?? (e as? UIButton)?.currentTitle, !label.isEmpty {
+                    out["label"] = String(label.prefix(200))
+                }
+            }
+            guard let json = try? JSONSerialization.data(withJSONObject: out) else { continue }
+            let path = "\(dir)/touch-\(getpid())-\(touchSeq).json"
+            DispatchQueue.global(qos: .utility).async {
+                guard touchesOn() else { return }   // 그 사이 끈 기록이면 남기지 않아요
+                let tmp = path + ".tmp"
+                let fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0o600)
+                guard fd >= 0 else { return }
+                let whole = json.withUnsafeBytes { Darwin.write(fd, $0.baseAddress, json.count) } == json.count
+                close(fd)
+                if whole { rename(tmp, path) } else { unlink(tmp) }
+            }
+        }
+    }
+
+    /// 닿은 뷰에서 위로: ID가 있거나, 접근성 요소 · 컨트롤 · 셀인 첫 뷰 (12단계까지, 창에서 멈춤).
+    /// 셀 안 글자는 터치를 받지 않아(userInteractionEnabled 꺼짐) 셀이나 그 안 단추가 닿은 뷰예요.
+    /// 접근성이 꺼진 앱(XCUITest 없이 켬)에서는 단추도 접근성 요소가 아니라서 컨트롤 · 셀로도 멈춰요.
+    private static func element(from view: UIView?) -> UIView? {
+        var v = view
+        for _ in 0..<12 {
+            guard let cur = v, !(cur is UIWindow) else { return nil }
+            if let id = cur.accessibilityIdentifier, !id.isEmpty { return cur }
+            if cur.isAccessibilityElement || cur is UIControl
+                || cur is UITableViewCell || cur is UICollectionViewCell { return cur }
+            v = cur.superview
+        }
+        return nil
+    }
+
+    /// 창 안에서 같은 ID를 가진 보이는 뷰 수 (5000개까지). 차례는 적지 않아요: 뷰 순서가 화면 순서가 아니에요(목록 셀).
+    private static func sameID(_ id: String, in window: UIWindow) -> Int {
+        var count = 0, budget = 5000
+        func walk(_ v: UIView) {
+            budget -= 1
+            if budget < 0 || v.isHidden || v.alpha < 0.01 { return }
+            if v.accessibilityIdentifier == id { count += 1 }
+            v.subviews.forEach(walk)
+        }
+        walk(window)
+        return count
     }
 
     // MARK: - Entry points
@@ -468,6 +586,14 @@ extension UIViewController {
     @objc func qa_viewDidLayoutSubviews() {
         qa_viewDidLayoutSubviews() // 원래 구현 호출
         QAAutoID.handleLayout(viewController: self)
+    }
+}
+
+extension UIApplication {
+    @objc func qa_sendEvent(_ event: UIEvent) {
+        let began = QAAutoID.touchesBegan(event)
+        qa_sendEvent(event) // 원래 구현 호출
+        if !began.isEmpty { DispatchQueue.main.async { QAAutoID.report(began) } }
     }
 }
 

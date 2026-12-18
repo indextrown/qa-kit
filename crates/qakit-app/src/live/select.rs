@@ -39,25 +39,7 @@ pub fn has_id(e: &DumpElement) -> bool {
     e.id.as_deref().is_some_and(|i| !i.starts_with("_Tt"))
 }
 
-/// YAML 값: 그대로 써도 되면 그대로, 아니면 JSON 문자열로 감싸요 (`yq`).
-pub fn yq(v: &str) -> String {
-    let mut chars = v.chars();
-    let plain = match chars.next() {
-        Some(first) => {
-            !first.is_whitespace()
-                && !"\"'{}[],:#&*!|>%@`-".contains(first)
-                && chars.all(|c| !"{}[],:#\"".contains(c))
-                && !v.ends_with(char::is_whitespace)
-                && !v.contains(": ")
-        }
-        None => false,
-    };
-    if plain {
-        v.to_string()
-    } else {
-        serde_json::to_string(v).unwrap_or_default()
-    }
-}
+pub use qakit_core::yaml::yq;
 
 fn label_raw(e: &DumpElement) -> &str {
     e.label_raw.as_deref().unwrap_or("")
@@ -158,6 +140,19 @@ pub fn selector_basis(sel: &str) -> (&'static str, bool) {
     (if idx { "라벨 + 순서" } else { "라벨" }, idx)
 }
 
+/// 기기 좌표(점) 아래의 요소 모두, 작은 것부터 12개까지 — 앱이 실제로 받은 요소(AutoID 보고)와 맞출 후보.
+pub fn under(dump: &ParsedDump, x: f64, y: f64) -> Vec<usize> {
+    let mut inside: Vec<usize> = (0..dump.elements.len())
+        .filter(|&i| {
+            let e = &dump.elements[i];
+            x >= e.x as f64 && x <= (e.x + e.w) as f64 && y >= e.y as f64 && y <= (e.y + e.h) as f64
+        })
+        .collect();
+    inside.sort_by_key(|&i| dump.elements[i].w * dump.elements[i].h);
+    inside.truncate(12);
+    inside
+}
+
 /// 기기 좌표(점) 아래의 요소: 누르기 좋은 종류를 먼저, 그중 가장 작은 것 (`hit`).
 pub fn hit(dump: &ParsedDump, x: f64, y: f64) -> Option<usize> {
     let inside: Vec<usize> = (0..dump.elements.len())
@@ -255,6 +250,25 @@ mod tests {
             enabled: true,
             selected: false,
         }
+    }
+
+    #[test]
+    fn under_lists_everything_below_smallest_first() {
+        let dump = ParsedDump {
+            screen: Some((400, 800)),
+            elements: vec![
+                el("Other", Some("Popup"), None, (20, 180, 340, 90)),
+                el("Button", Some("buy"), Some("구매"), (40, 200, 300, 50)),
+                el("Button", Some("close"), Some("닫기"), (20, 180, 340, 90)),
+                el("Button", Some("far"), None, (0, 600, 10, 10)),
+            ],
+        };
+        let u = under(&dump, 190.0, 225.0);
+        assert_eq!(u[0], 1);
+        assert_eq!(u.len(), 3);
+        assert!(!u.contains(&3));
+        // 짐작(`hit`)은 가장 작은 "구매" — 앱이 실제로 받은 것(닫기)은 후보에 있어 core가 고를 수 있어요
+        assert_eq!(hit(&dump, 190.0, 225.0), Some(1));
     }
 
     #[test]

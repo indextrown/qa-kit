@@ -184,6 +184,14 @@ for child in Mirror(reflecting: loginView).children {       // LoginView의 저�
   grep -n "enum LoginView " -A30 Runner/UITests/Generated/QAIDs.swift
   ```
 
+### 손으로 기록할 때 누른 요소 적기
+
+맥 앱 **손으로 기록**에서 기기를 누르면 같은 AutoID가 `UIApplication.sendEvent:`를 거쳐 가는 터치를 봐요.
+- 손가락이 닿을 때 UIKit이 터치를 보낸 뷰에서 위로 가장 가까운 요소(ID가 있거나, 접근성 요소 · 컨트롤 · 셀)를 `/tmp/qakit-touch-<기기 UDID>/`에 적어요. 적는 것은 ID · 라벨 · 테두리 · 같은 ID 수예요. 입력칸은 라벨 없이 ID만 적어요.
+- qakit은 단계를 남길 때 화면 구조로 짐작한 요소보다 이것을 먼저 따라요(tapflow app-observer와 같은 방식).
+- 그 폴더에 `on` 파일이 있을 때만 적어요. 맥 앱이 손 조작을 쓸 때 켜고, 창을 닫을 때 끄고 지워요. 시나리오 실행 · AI에는 쓰지 않아요.
+- 시뮬레이터에서만 동작해요.
+
 ### SwiftUI 화면의 ID
 
 SwiftUI는 실행 중에 읽을 프로퍼티 이름이 없습니다. 그래서:

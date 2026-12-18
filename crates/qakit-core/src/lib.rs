@@ -25,6 +25,7 @@ pub mod setup;
 pub mod timing;
 pub mod tools;
 pub mod touch;
+pub mod touched;
 pub mod ui_data;
 pub mod update;
 pub mod yaml;
