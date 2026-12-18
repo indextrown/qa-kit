@@ -197,6 +197,7 @@ gpui_kit_assets::icon_assets!(
         ScanLine,
         MousePointer2,
         MousePointerClick,
+        SquareMousePointer,
         Zap,
         Circle,
         Hand,

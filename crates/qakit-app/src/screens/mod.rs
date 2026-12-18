@@ -14,6 +14,7 @@ pub mod hand;
 pub mod live;
 pub mod model;
 pub mod panels;
+pub mod pick;
 pub mod results;
 pub mod run_detail;
 pub mod runs;

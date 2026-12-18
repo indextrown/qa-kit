@@ -9,8 +9,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    canvas, div, prelude::*, px, AnyElement, Bounds, Context, Entity, EventEmitter, FontWeight,
-    MouseMoveEvent, Pixels, ScrollHandle, SharedString, Window,
+    canvas, div, prelude::*, px, AnyElement, Bounds, Context, CursorStyle, Entity, EventEmitter,
+    Focusable, FontWeight, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point,
+    ScrollHandle, SharedString, Window,
 };
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::{Input, InputEvent, InputState};
@@ -26,6 +27,7 @@ use super::device::{self, amber, sky, tool_bar, tool_btn, tool_sep, Robot};
 use super::live::{dump_screen, Device};
 use super::model::Handoff;
 use super::panels::JobWatch;
+use super::pick::{self, Pick};
 use super::{card, follow_jobs, lucide, page_header, Nav};
 use crate::live::frame::Shown;
 use crate::live::select::has_id;
@@ -236,6 +238,20 @@ pub fn ai_secs(s: Option<f64>) -> String {
 
 // ─────────────────────────────── 대화 ───────────────────────────────
 
+/// 말풍선 안의 고른 요소 (보낸 글의 덩어리를 뗀 칩 이름들).
+fn sent_picks(chips: Vec<String>, fg: gpui::Hsla) -> gpui::Div {
+    v_flex()
+        .gap_0p5()
+        .children(chips.into_iter().enumerate().map(move |(i, c)| {
+            h_flex()
+                .gap_1()
+                .text_xs()
+                .text_color(fg)
+                .child(lucide("square-mouse-pointer").xsmall())
+                .child(format!("{} {c}", i + 1))
+        }))
+}
+
 pub struct AiChat {
     ws: Workspace,
     watch: Option<Entity<JobWatch>>,
@@ -254,9 +270,15 @@ pub struct AiChat {
     open_tools: HashMap<usize, bool>,
     engine_note: Option<String>,
     polling: bool,
+    /// 기기 화면에서 고른 요소 — 다음에 보내는 말에 붙어요 (`pick::compose`).
+    picks: Vec<Pick>,
 }
 
 impl EventEmitter<Nav> for AiChat {}
+
+/// 입력 줄의 「요소 고르기」: 기기 칸이 레이어를 켜고 고를 수 있게 해요.
+pub struct PickReq;
+impl EventEmitter<PickReq> for AiChat {}
 
 impl AiChat {
     pub fn new(ws: Workspace, window: &mut Window, cx: &mut Context<Self>) -> AiChat {
@@ -312,7 +334,36 @@ impl AiChat {
             open_tools: HashMap::new(),
             engine_note: None,
             polling: false,
+            picks: Vec::new(),
         }
+    }
+
+    pub fn picks(&self) -> &[Pick] {
+        &self.picks
+    }
+
+    /// 고른 요소를 붙여요. 이미 붙어 있으면 떼요. 붙이면 입력칸에 커서를 둬 바로 말을 적게 해요.
+    pub fn toggle_pick(&mut self, p: Pick, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(i) = self.picks.iter().position(|q| q.el == p.el) {
+            self.picks.remove(i);
+        } else if self.picks.len() >= pick::MAX_PICKS {
+            self.error = Some(format!(
+                "요소는 한 말에 {}개까지 붙일 수 있습니다",
+                pick::MAX_PICKS
+            ));
+        } else {
+            self.picks.push(p);
+            let fh = self.input.read(cx).focus_handle(cx);
+            window.focus(&fh, cx);
+        }
+        cx.notify();
+    }
+
+    fn unpick(&mut self, i: usize, cx: &mut Context<Self>) {
+        if i < self.picks.len() {
+            self.picks.remove(i);
+        }
+        cx.notify();
     }
 
     pub fn set_watch(&mut self, watch: Entity<JobWatch>, cx: &mut Context<Self>) {
@@ -451,18 +502,35 @@ impl AiChat {
             cx.notify();
             return;
         };
-        let text = self.input.read(cx).value().trim().to_string();
+        let said = self.input.read(cx).value().trim().to_string();
         let running = self.running();
         let can_queue = running && mode == ChatMode::Chat;
         let need_text = match mode {
             ChatMode::Scenario => self.events.is_empty(),
-            _ => true,
+            ChatMode::Chat => self.picks.is_empty(),
+            ChatMode::Task => true,
         };
-        if self.sending || (running && !can_queue) || (text.is_empty() && need_text) {
-            if text.is_empty() && mode == ChatMode::Task {
+        if self.sending || (running && !can_queue) || (said.is_empty() && need_text) {
+            if said.is_empty() && mode == ChatMode::Task {
                 self.error = Some("맡길 일을 입력칸에 적고 「맡기기」를 누르세요".into());
                 cx.notify();
             }
+            return;
+        }
+        // 고른 요소는 말 뒤에 붙여요. 말이 비면 모드에 맞는 말을 대신 써요.
+        let lead = match mode {
+            ChatMode::Chat => "고른 요소를 봐 주세요",
+            ChatMode::Scenario => "지금까지 대화에서 확인한 흐름",
+            ChatMode::Task => "",
+        };
+        let text = pick::compose(&said, &self.picks, lead);
+        let limit = if mode == ChatMode::Chat { 4000 } else { 2000 };
+        let n = text.chars().count();
+        if !self.picks.is_empty() && n > limit {
+            self.error = Some(format!(
+                "고른 요소까지 합쳐 {n}자라 깁니다 ({limit}자까지) — 말을 줄이거나 요소를 빼 주세요"
+            ));
+            cx.notify();
             return;
         }
         let s = app_model(cx).read(cx).settings.clone();
@@ -487,6 +555,7 @@ impl AiChat {
                 match r {
                     Ok(_) => {
                         this.input.update(cx, |s, cx| s.set_value("", window, cx));
+                        this.picks.clear();
                         this.focus = ChatMode::Chat;
                         this.poll(cx);
                     }
@@ -602,21 +671,21 @@ impl Render for AiChat {
             .then(|| dir.clone())
             .flatten();
         let ws_results = self.ws.results_dir.clone();
-        let bubble_user = |text: String, task: bool| {
+        let bubble_user = |text: String, chips: Vec<String>| {
             h_flex().justify_end().child(
-                div()
+                v_flex()
                     .max_w(px(360.))
+                    .gap_1()
                     .px_3()
                     .py_2()
                     .rounded_2xl()
                     .text_sm()
-                    .when(task, |d| {
-                        d.bg(t.warning.opacity(0.15))
-                            .border_1()
-                            .border_color(t.warning.opacity(0.3))
-                    })
-                    .when(!task, |d| d.bg(t.primary).text_color(t.primary_foreground))
-                    .child(SharedString::from(text)),
+                    .bg(t.primary)
+                    .text_color(t.primary_foreground)
+                    .child(SharedString::from(text))
+                    .when(!chips.is_empty(), |v| {
+                        v.child(sent_picks(chips, t.primary_foreground.opacity(0.85)))
+                    }),
             )
         };
         let list = v_flex()
@@ -799,7 +868,9 @@ impl Render for AiChat {
                 Item::Ev(e) => {
                     let text = e.get_str("text").unwrap_or_default().to_string();
                     match e.get_str("kind").unwrap_or_default() {
-                        "user" => match split_tag(&text) {
+                        "user" => {
+                            let (said, chips) = pick::split(&text);
+                            match split_tag(said) {
                             (Some(tag), body) => {
                                 let scenario = tag.starts_with("시나리오");
                                 let c = if scenario { t.success } else { t.warning };
@@ -831,12 +902,16 @@ impl Render for AiChat {
                                                     )
                                                     .child(tag.to_string()),
                                             )
-                                            .child(div().text_sm().child(body.to_string())),
+                                            .child(div().text_sm().child(body.to_string()))
+                                            .when(!chips.is_empty(), |v| {
+                                                v.child(sent_picks(chips, c))
+                                            }),
                                     )
                                     .into_any_element()
                             }
-                            (None, _) => bubble_user(text, false).into_any_element(),
-                        },
+                            (None, said) => bubble_user(said.to_string(), chips).into_any_element(),
+                            }
+                        }
                         "text" => div()
                             .max_w(px(520.))
                             .px_3()
@@ -861,6 +936,8 @@ impl Render for AiChat {
                 }
             }))
             .children(queue.into_iter().map(|q| {
+                let (said, chips) = pick::split(&q);
+                let said = said.to_string();
                 h_flex().justify_end().child(
                     v_flex()
                         .max_w(px(360.))
@@ -869,7 +946,10 @@ impl Render for AiChat {
                         .rounded_2xl()
                         .bg(t.primary.opacity(0.4))
                         .text_color(t.primary_foreground)
-                        .child(SharedString::from(q))
+                        .child(SharedString::from(said))
+                        .when(!chips.is_empty(), |v| {
+                            v.child(sent_picks(chips, t.primary_foreground.opacity(0.85)))
+                        })
                         .child(
                             div()
                                 .text_size(px(10.5))
@@ -1062,6 +1142,7 @@ impl Render for AiChat {
             )
             .child(settings_btn);
         let has_chat = !self.events.is_empty();
+        let has_picks = !self.picks.is_empty();
         let focus = self.focus;
         let idle = !running && !self.sending;
         let action = |id: &'static str,
@@ -1110,9 +1191,10 @@ impl Render for AiChat {
                 div()
                     .text_xs()
                     .text_color(t.muted_foreground)
-                    .child(match (text_empty, has_chat) {
-                        (true, true) => "비워 두고 「시나리오로 남기기」 = 지금까지 확인한 흐름",
-                        (true, false) => "말을 적고 Enter, 또는 왼쪽 동작",
+                    .child(match (text_empty, has_chat, has_picks) {
+                        (true, _, true) => "말 없이 보내면 「고른 요소를 봐 주세요」로 보내요",
+                        (true, true, _) => "비워 두고 「시나리오로 남기기」 = 지금까지 확인한 흐름",
+                        (true, false, _) => "말을 적고 Enter, 또는 왼쪽 동작",
                         _ => "Enter = 대화로 보내기",
                     }),
             );
@@ -1142,9 +1224,76 @@ impl Render for AiChat {
                     .when_some(self.error.clone(), |v, e| {
                         v.child(div().text_sm().text_color(t.danger).child(e))
                     })
+                    .when(has_picks, |v| {
+                        v.child(
+                            h_flex()
+                                .flex_wrap()
+                                .gap_1p5()
+                                .items_center()
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(t.muted_foreground)
+                                        .child("같이 보낼 요소"),
+                                )
+                                .children(self.picks.iter().enumerate().map(|(i, p)| {
+                                    h_flex()
+                                        .id(("ai-pick-chip", i))
+                                        .gap_1()
+                                        .pl_1()
+                                        .pr_0p5()
+                                        .py_0p5()
+                                        .rounded_md()
+                                        .border_1()
+                                        .border_color(sky().opacity(0.6))
+                                        .bg(sky().opacity(0.1))
+                                        .text_xs()
+                                        .child(
+                                            div()
+                                                .size(px(15.))
+                                                .flex_shrink_0()
+                                                .rounded_full()
+                                                .bg(sky())
+                                                .text_color(gpui::white())
+                                                .text_size(px(10.))
+                                                .font_weight(FontWeight::BOLD)
+                                                .flex()
+                                                .items_center()
+                                                .justify_center()
+                                                .child((i + 1).to_string()),
+                                        )
+                                        .child(
+                                            div()
+                                                .max_w(px(260.))
+                                                .truncate()
+                                                .child(pick::name(&p.el)),
+                                        )
+                                        .tooltip({
+                                            let full = p.lines(i + 1);
+                                            move |w, cx| gpui_component::tooltip::Tooltip::new(full.clone()).build(w, cx)
+                                        })
+                                        .child(
+                                            Button::new(("ai-unpick", i))
+                                                .xsmall()
+                                                .ghost()
+                                                .icon(IconName::Close)
+                                                .tooltip("빼기")
+                                                .on_click(cx.listener(move |this, _, _, cx| this.unpick(i, cx))),
+                                        )
+                                })),
+                        )
+                    })
                     .child(
                         h_flex()
                             .gap_2()
+                            .child(
+                                Button::new("ai-pick")
+                                    .large()
+                                    .ghost()
+                                    .icon(lucide("square-mouse-pointer"))
+                                    .tooltip("요소 고르기 — 기기 화면의 상자를 누르면 이 말에 붙어요 (AI가 ID · 라벨 · 자리를 같이 받음)")
+                                    .on_click(cx.listener(|_, _, _, cx| cx.emit(PickReq))),
+                            )
                             .child(div().flex_1().child(Input::new(&self.input).large()))
                             .when(running, |h| {
                                 h.child(
@@ -1164,7 +1313,7 @@ impl Render for AiChat {
                                         .icon(lucide("zap"))
                                         .label("끼어들기")
                                         .tooltip("지금 하던 일을 멈추고 이 말을 바로 보냄 (대화는 이어짐)")
-                                        .disabled(self.sending || text_empty)
+                                        .disabled(self.sending || (text_empty && !has_picks))
                                         .on_click(cx.listener(|this, _, w, cx| this.send(ChatMode::Chat, true, w, cx))),
                                 )
                             })
@@ -1177,7 +1326,7 @@ impl Render for AiChat {
                                         .icon(lucide("send"))
                                         .label(send_label)
                                         .loading(self.sending)
-                                        .disabled(self.sending || text_empty)
+                                        .disabled(self.sending || (text_empty && !has_picks))
                                         .on_click(cx.listener(|this, _, w, cx| this.send(ChatMode::Chat, false, w, cx))),
                                 )
                             }),
@@ -1227,6 +1376,10 @@ impl AiView {
         let chat = cx.new(|cx| AiChat::new(ws.clone(), window, cx));
         cx.subscribe(&chat, |_, _, nav: &Nav, cx| cx.emit(nav.clone()))
             .detach();
+        cx.subscribe(&chat, |this, _, _: &PickReq, cx| this.start_pick(cx))
+            .detach();
+        // 고른 요소 번호를 폰 위에 그리려고요.
+        cx.observe(&chat, |_, _, cx| cx.notify()).detach();
         let activity = cx.new(|cx| AiActivity::new(ws.clone(), cx));
         cx.observe(&activity, |_, _, cx| cx.notify()).detach();
         cx.spawn(async move |this, cx| loop {
@@ -1451,18 +1604,51 @@ impl AiView {
         .detach();
     }
 
-    fn on_move(&mut self, ev: &MouseMoveEvent, cx: &mut Context<Self>) {
+    fn hit_at(&self, at: Point<Pixels>) -> Option<usize> {
         let b = self.bounds.get();
         let (w, h) = (
             f32::from(b.size.width).max(1.),
             f32::from(b.size.height).max(1.),
         );
-        let fx = (f32::from(ev.position.x - b.origin.x) / w).clamp(0., 1.);
-        let fy = (f32::from(ev.position.y - b.origin.y) / h).clamp(0., 1.);
-        self.hover = self.els.as_ref().and_then(|d| {
+        let fx = (f32::from(at.x - b.origin.x) / w).clamp(0., 1.);
+        let fy = (f32::from(at.y - b.origin.y) / h).clamp(0., 1.);
+        self.els.as_ref().and_then(|d| {
             let (sw, sh) = d.screen?;
             crate::live::select::hit(d, fx as f64 * sw as f64, fy as f64 * sh as f64)
-        });
+        })
+    }
+
+    fn on_move(&mut self, ev: &MouseMoveEvent, cx: &mut Context<Self>) {
+        self.hover = self.hit_at(ev.position);
+        cx.notify();
+    }
+
+    /// 상자를 누르면 그 요소를 대화에 붙여요 (이미 붙어 있으면 떼요). AI가 조작하는 동안은 화면 구조가 낡아서 안 받아요.
+    fn on_pick(&mut self, ev: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.ai_running(cx) {
+            return;
+        }
+        let android = self.ws.platform == "android";
+        let Some(p) = self
+            .hit_at(ev.position)
+            .and_then(|i| pick::pick_of(i, self.els.as_ref()?, android))
+        else {
+            return;
+        };
+        self.chat.update(cx, |c, cx| c.toggle_pick(p, window, cx));
+    }
+
+    /// 입력 줄의 「요소 고르기」: 레이어를 켜고 지금 화면 구조를 다시 읽어요.
+    fn start_pick(&mut self, cx: &mut Context<Self>) {
+        self.layer = true;
+        if self.ai_running(cx) {
+            self.note = Some((
+                "AI가 조작하는 중 — 끝나면 화면 구조를 읽고 고를 수 있어요".into(),
+                Instant::now(),
+            ));
+        } else {
+            self.read_els(cx);
+        }
         cx.notify();
     }
 
@@ -1481,6 +1667,7 @@ impl AiView {
         // 도구 막대(≈40) + 사이(16) + 폰 테두리 (device::phone 여백 두 번)
         self.col_w = px(40.) + px(16.) + w + if landscape { px(18.) } else { px(22.) };
         let mut layers = Vec::new();
+        let picks: Vec<Pick> = self.chat.read(cx).picks().to_vec();
         if let (true, Some(d), Some(scr)) = (self.layer, &self.els, dump_screen) {
             let bounds = self.bounds.clone();
             let mut overlay = div()
@@ -1490,12 +1677,17 @@ impl AiView {
                 .left_0()
                 .size_full()
                 .when(ai_running, |d| d.opacity(0.4))
+                .when(!ai_running, |d| d.cursor(CursorStyle::PointingHand))
                 .child(
                     canvas(move |b, _, _| bounds.set(b), |_, _, _, _| {})
                         .absolute()
                         .size_full(),
                 )
                 .on_mouse_move(cx.listener(|this, ev, _, cx| this.on_move(ev, cx)))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, ev, w, cx| this.on_pick(ev, w, cx)),
+                )
                 .on_hover(cx.listener(|this, h: &bool, _, cx| {
                     if !*h {
                         this.hover = None;
@@ -1504,7 +1696,34 @@ impl AiView {
                 }));
             for (i, e) in d.elements.iter().enumerate() {
                 let r = (e.x, e.y, e.w, e.h);
-                overlay = overlay.child(if self.hover == Some(i) {
+                let picked = picks.iter().position(|p| p.el == *e);
+                overlay = overlay.child(if let Some(n) = picked {
+                    device::element_box(
+                        r,
+                        scr,
+                        (w, h),
+                        sky(),
+                        Some(sky().opacity(if self.hover == Some(i) { 0.3 } else { 0.2 })),
+                        false,
+                        true,
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .top(px(-7.))
+                            .left(px(-7.))
+                            .size(px(16.))
+                            .rounded_full()
+                            .bg(sky())
+                            .text_color(gpui::white())
+                            .text_size(px(10.))
+                            .font_weight(FontWeight::BOLD)
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child((n + 1).to_string()),
+                    )
+                } else if self.hover == Some(i) {
                     device::element_box(
                         r,
                         scr,
@@ -1535,18 +1754,29 @@ impl AiView {
         let caption = if !self.layer {
             None
         } else if let Some(e) = hover {
+            let picked = picks.iter().any(|p| p.el == e);
             Some(format!(
-                "{}{}{}",
-                e.typ,
-                e.id.map(|i| format!(" #{i}")).unwrap_or_default(),
-                e.label.map(|l| format!(" \"{l}\"")).unwrap_or_default()
+                "{}{}",
+                pick::name(&e),
+                if ai_running {
+                    ""
+                } else if picked {
+                    " — 누르면 빼기"
+                } else {
+                    " — 누르면 대화에 붙이기"
+                }
             ))
         } else if ai_running {
             Some("AI가 조작하는 중 — 끝나면 레이어를 다시 읽습니다".into())
         } else if let Some(d) = &self.els {
             Some(format!(
-                "요소 {}개 · 상자에 마우스를 올리면 이름",
-                d.elements.len()
+                "요소 {}개 · 상자를 누르면 대화에 붙여요{}",
+                d.elements.len(),
+                if picks.is_empty() {
+                    String::new()
+                } else {
+                    format!(" (붙인 것 {}개)", picks.len())
+                }
             ))
         } else {
             Some("화면 구조 읽는 중…".into())
@@ -1561,7 +1791,7 @@ impl AiView {
                         "ai-layer",
                         lucide("layers"),
                         format!(
-                            "레이어 {} — 화면 요소 상자 (파랑: ID 있음, 노랑 점선: ID 없음)",
+                            "레이어 {} — 화면 요소 상자 (파랑: ID 있음, 노랑 점선: ID 없음) · 상자를 누르면 AI 대화에 붙어요",
                             if self.layer { "끄기" } else { "켜기" }
                         ),
                         self.layer,
@@ -1635,11 +1865,26 @@ impl AiView {
                         &placeholder,
                         layers,
                     ))
+                    // 폰 너비 안에서 줄바꿈해요 (긴 요소 이름이 칸을 넓혀 도구 막대를 밀었어요).
                     .when_some(caption, |v, c| {
-                        v.child(div().text_xs().text_color(t.muted_foreground).child(c))
+                        v.child(
+                            div()
+                                .w(w)
+                                .text_center()
+                                .text_xs()
+                                .text_color(t.muted_foreground)
+                                .child(c),
+                        )
                     })
                     .when_some(self.note.as_ref().map(|n| n.0.clone()), |v, n| {
-                        v.child(div().text_xs().text_color(t.muted_foreground).child(n))
+                        v.child(
+                            div()
+                                .w(w)
+                                .text_center()
+                                .text_xs()
+                                .text_color(t.muted_foreground)
+                                .child(n),
+                        )
                     }),
             )
             .into_any_element()
