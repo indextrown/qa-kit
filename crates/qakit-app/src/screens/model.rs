@@ -393,6 +393,30 @@ fn line_starts(text: &str) -> Vec<(usize, &str)> {
     out
 }
 
+/// 편집기에서 ID를 눌러 넣을 글. 커서가 `steps:` 아래 빈 줄에 있으면 ID만 넣으면 YAML이 깨지니
+/// 바로 위 단계와 같은 들여쓰기로 `- tap: ID`를 넣어요. 그 밖(값 자리 · 글 가운데)은 ID 그대로예요.
+/// `line` · `col`은 0부터, `col`은 이미 그 줄에 있는 공백 수예요.
+pub fn id_insert_text(text: &str, line: usize, col: usize, id: &str) -> String {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let Some(cur) = lines.get(line) else {
+        return id.to_string();
+    };
+    if !cur.trim().is_empty() {
+        return id.to_string();
+    }
+    let above = &lines[..line];
+    let Some(steps_at) = above.iter().rposition(|l| l.trim_end() == "steps:") else {
+        return id.to_string();
+    };
+    let indent = above[steps_at + 1..]
+        .iter()
+        .rev()
+        .find(|l| l.trim_start().starts_with("- "))
+        .map(|l| l.len() - l.trim_start().len())
+        .unwrap_or(2);
+    format!("{}- tap: {id}", " ".repeat(indent.saturating_sub(col)))
+}
+
 /// 태그 줄을 바꾸거나 `steps:` 앞에 넣어요 (웹 `setTags`). 비우면 줄을 지우고 빈 줄을 줄여요.
 pub fn set_tags(text: &str, tags: &[String]) -> String {
     let line = format!("tags: [{}]", tags.join(", "));
@@ -616,6 +640,20 @@ pub fn classify_log(line: &str) -> Option<LogLine> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn id_insert_on_blank_step_line_becomes_a_tap_step() {
+        let t = "name: x\nsteps:\n  - wait: A.b\n\nnotes: y";
+        assert_eq!(id_insert_text(t, 3, 0, "A.c"), "  - tap: A.c");
+        // 이미 공백 두 칸 뒤에 커서가 있으면 그만큼 덜 넣어요.
+        assert_eq!(
+            id_insert_text("steps:\n  - wait: A\n  ", 2, 2, "B"),
+            "- tap: B"
+        );
+        // 값 자리(글이 있는 줄) · steps 위 빈 줄은 ID 그대로
+        assert_eq!(id_insert_text("steps:\n  - tap: ", 1, 9, "B"), "B");
+        assert_eq!(id_insert_text("name: x\n\nsteps:\n", 1, 0, "B"), "B");
+    }
 
     fn row(name: &str, tags: &[&str]) -> ScenarioRow {
         ScenarioRow::from_json(&Json::from_pairs([

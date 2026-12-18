@@ -49,6 +49,8 @@ pub struct EditorView {
     check_gen: u64,
     saving: bool,
     msg: Option<(bool, String)>,
+    /// 저장하려는데 편집하는 동안 파일이 밖에서 바뀜 → 다시 열기 · 덮어쓰기를 골라요.
+    conflict: bool,
     id_query: Entity<InputState>,
     ids: Option<(i64, Vec<String>)>,
     id_gen: u64,
@@ -118,6 +120,7 @@ impl EditorView {
             check_gen: 0,
             saving: false,
             msg: None,
+            conflict: false,
             id_query,
             ids: None,
             id_gen: 0,
@@ -187,6 +190,7 @@ impl EditorView {
         self.src = None;
         self.check = None;
         self.msg = None;
+        self.conflict = false;
         self.load_error = None;
         match qakit_core::ui_data::src_read(&self.ws, kind, &name) {
             Some(v) => {
@@ -310,7 +314,12 @@ impl EditorView {
                         } else {
                             let t = format!("{text}\n");
                             let t2 = t.clone();
-                            this.editor.update(cx, |e, cx| e.set_value(t2, window, cx));
+                            // 글 전체를 바꾸면 커서가 맨 앞으로 가요 → 있던 자리로 되돌려요.
+                            this.editor.update(cx, |e, cx| {
+                                let pos = e.cursor_position();
+                                e.set_value(t2, window, cx);
+                                e.set_cursor_position(pos, window, cx);
+                            });
                             t
                         };
                         if let Some(src) = this.src.as_mut() {
@@ -336,12 +345,42 @@ impl EditorView {
                         ));
                         this.check = Some(check);
                     }
-                    Err(e) => this.msg = Some((false, e)),
+                    Err(e) => {
+                        this.conflict = e.starts_with("편집하는 동안");
+                        this.msg = Some((false, e));
+                    }
+                }
+                if this.msg.as_ref().is_some_and(|(ok, _)| *ok) {
+                    this.conflict = false;
                 }
                 cx.notify();
             });
         })
         .detach();
+    }
+
+    /// 충돌: 밖에서 바뀐 지금 파일을 기준으로 삼고 내 글로 덮어써요.
+    fn overwrite(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(now) = qakit_core::ui_data::src_read(&self.ws, self.kind, &self.name) else {
+            self.msg = Some((false, "파일이 없습니다".into()));
+            cx.notify();
+            return;
+        };
+        if let Some(src) = self.src.as_mut() {
+            src.hash = now.get_str("hash").unwrap_or("").to_string();
+            // 밖에서 바뀐 글이 지금 편집기 글과 같으면 저장할 것이 없어요.
+            src.text = now.get_str("text").unwrap_or("").to_string();
+        }
+        self.conflict = false;
+        self.msg = None;
+        self.save(window, cx);
+        cx.notify();
+    }
+
+    /// 충돌: 내 수정을 버리고 밖에서 바뀐 파일을 다시 열어요.
+    fn reopen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (kind, name) = (self.kind, self.name.clone());
+        self.open(kind, name, window, cx);
     }
 
     fn revert(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -383,8 +422,15 @@ impl EditorView {
     }
 
     fn insert_id(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
+        let pos = self.editor.read(cx).cursor_position();
+        let text = model::id_insert_text(
+            &self.text(cx),
+            pos.line as usize,
+            pos.character as usize,
+            &id,
+        );
         self.editor.update(cx, |e, cx| {
-            e.insert(id, window, cx);
+            e.insert(text, window, cx);
             e.focus(window, cx);
         });
     }
@@ -554,7 +600,7 @@ impl EditorView {
                         .gap_1p5()
                         .text_color(color)
                         .child(Icon::new(icon).small().mt_0p5())
-                        .child(div().flex_1().child(text))
+                        .child(div().flex_1().min_w_0().child(text))
                 };
                 v_flex()
                     .p_4()
@@ -780,6 +826,41 @@ impl Render for EditorView {
                     vec![],
                     cx,
                 ))
+                .when(self.conflict, |c| {
+                    c.child(
+                        h_flex()
+                            .px_4()
+                            .py_2()
+                            .gap_2()
+                            .bg(cx.theme().danger.opacity(0.08))
+                            .text_xs()
+                            .text_color(cx.theme().danger)
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child("편집하는 동안 밖에서 파일이 바뀌었어요"),
+                            )
+                            .child(
+                                Button::new("reopen")
+                                    .small()
+                                    .label("다시 열기")
+                                    .tooltip("밖에서 바뀐 파일을 열어요 (내 수정은 버려요)")
+                                    .on_click(
+                                        cx.listener(|this, _, window, cx| this.reopen(window, cx)),
+                                    ),
+                            )
+                            .child(
+                                Button::new("overwrite")
+                                    .small()
+                                    .danger()
+                                    .label("내 것으로 덮어쓰기")
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.overwrite(window, cx)
+                                    })),
+                            ),
+                    )
+                })
                 .child(
                     Editor::new(&self.editor)
                         .h(px(560.))
@@ -811,7 +892,7 @@ impl Render for EditorView {
                     .gap_5()
                     .child(self.file_list(cx))
                     .child(v_flex().flex_1().min_w_0().child(main).when_some(
-                        self.msg.clone(),
+                        self.msg.clone().filter(|_| !self.conflict),
                         |v, (ok, text)| {
                             v.child(
                                 div()
