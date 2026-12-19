@@ -362,6 +362,9 @@ impl WorkspaceView {
                     if let Some(d) = &s.ai_session {
                         d.update(cx, |v, cx| v.set_watch(watch.clone(), window, cx));
                     }
+                    if let Some(d) = &s.detail {
+                        d.update(cx, |v, cx| v.set_watch(watch.clone(), cx));
+                    }
                 }
                 this.jobs = Some(jobs.clone());
                 this.worktree.update(cx, |w, _| w.jobs = Some(jobs.clone()));
@@ -593,7 +596,8 @@ impl WorkspaceView {
             Nav::Runs => self.show_results(ResultKind::Runs, cx),
             Nav::Run(dir) => {
                 let Some(ws) = self.ws.clone() else { return };
-                let detail = cx.new(|cx| RunDetailView::new(ws, dir, cx));
+                let watch = self.watch.clone();
+                let detail = cx.new(|cx| RunDetailView::new(ws, dir, watch, cx));
                 cx.subscribe_in(&detail, window, |this, _, nav, window, cx| {
                     this.go(nav.clone(), window, cx)
                 })

@@ -2684,6 +2684,15 @@ pub fn cmd_run(args: &RunArgs) -> Result<()> {
     };
     let mut ws = base::find_workspace(args.workspace.as_deref())?;
     let names = select_scenarios(&ws, args)?;
+    // 초안(`.qakit/drafts/`) 재생은 기록에 draft로 남겨, 같은 이름 시나리오의 통과 · 실패로 치지 않아요
+    // (AI가 고친 초안이 통과해도 원래 시나리오는 아직 깨져 있어요).
+    let drafts = ws.root.join(".qakit").join("drafts");
+    if names
+        .iter()
+        .any(|n| Path::new(n).starts_with(&drafts) || n.contains("/.qakit/drafts/"))
+    {
+        build::mark_draft_run();
+    }
     if names.len() > 1 && args.bench.as_deref().is_some_and(|b| !b.is_empty()) {
         return Err(Fail::new("--bench는 시나리오 하나만 측정합니다.")
             .hint(format!("예) qakit run {} --bench 1m", names[0])));

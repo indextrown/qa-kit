@@ -139,7 +139,8 @@ pub fn ui_scenarios(ws: &crate::base::Workspace) -> Vec<UiScenario> {
     use py::Json;
     let mut by_test: Vec<(Json, Vec<Json>)> = Vec::new();
     for r in ui_history(ws, 20000) {
-        if r.get_str("kind") != Some("run") {
+        // 초안 재생은 시나리오의 결과가 아니에요
+        if r.get_str("kind") != Some("run") || r.get("draft").is_some_and(Json::truthy) {
             continue;
         }
         let test = r.get("test").cloned().unwrap_or(Json::Null);
@@ -395,7 +396,7 @@ pub fn ui_safe_dir(ws: &Workspace, rel: &str) -> Option<PathBuf> {
 pub fn ui_timings(log: &str) -> Json {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| {
-        Regex::new(r"^  ((?:  )*)\s*([\d.]+)초  (.*?)(?:  \(끼어드는 화면 ([\d.]+)초\))?$").unwrap()
+        Regex::new(r"^( +)([\d.]+)초  (.*?)(?:  \(끼어드는 화면 ([\d.]+)초\))?$").unwrap()
     });
     let mut rows = Vec::new();
     let mut on = false;
@@ -411,8 +412,13 @@ pub fn ui_timings(log: &str) -> Json {
         let Some(secs) = py::parse_float(&m[2]) else {
             break;
         };
+        // 줄 모양은 "  " + 깊이마다 "  " + 다섯 칸 오른쪽 맞춤 시간이라, 시간이 끝나는 칸으로 깊이를 셉니다
+        // (끝 칸 = 7 + 2 × 깊이, 폭이 다른 옛 줄도 반올림으로 맞아요). 예전 파이썬 정규식은 시간 앞 빈칸까지
+        // 깊이로 읽어 10초 안쪽 단계를 한 단계 안으로 보였어요.
+        let end = (m[1].len() + m[2].chars().count()) as i64;
+        let depth = ((end - 6).max(0)) / 2;
         rows.push(Json::from_pairs([
-            ("depth", Json::int((m[1].len() / 2) as i64)),
+            ("depth", Json::int(depth)),
             ("seconds", Json::Float(secs)),
             ("name", Json::str(&m[3])),
             (

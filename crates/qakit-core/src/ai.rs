@@ -169,6 +169,30 @@ qakit MCP 도구로 이 흐름의 시나리오(.qa.yml)를 만든다. 문제 찾
     )
 }
 
+/// 고치기 모드 지시 (`ai_heal_prompt`): 실패하는 시나리오를 앱이 바뀐 만큼만 고친 초안으로 (원본은 그대로).
+/// 확인(expect)을 약하게 해서 통과시키지 않고, 앱 버그로 보이면 고치지 않고 보고해요.
+pub fn ai_heal_prompt(name: &str, minutes: impl Display, source: Option<&str>) -> String {
+    let src = match source.filter(|s| !s.is_empty()) {
+        Some(source) => format!(
+            "\n앱 소스(읽기만, 고칠 수 없음): {source} — 바뀐 화면의 View/ViewController에서 새 ID(타입이름.프로퍼티 · accessibilityIdentifier)를 찾을 때만. 근거는 실제 화면(screen)이다.\n"
+        ),
+        None => String::new(),
+    };
+    format!(
+        "고칠 시나리오: {name}\n{src}\n\
+qakit MCP 도구로 실패하는 시나리오 {name}을(를) 고친 초안을 만든다. 앱이 바뀌어 대상(ID·라벨)이나 지나가는 화면이 달라진 만큼만 고친다. qakit 도구 말고 다른 도구는 없다.\n\
+1. read_scenario로 {name}을 읽고 run_scenario로 돌려 어디서 왜 실패하는지 본다 (원인·제안·실패 때 화면 구조가 같이 온다). 통과하면 고칠 것이 없다고 보고하고 끝낸다.\n\
+2. 실패가 앱 버그(기능이 안 됨·기대한 글이나 화면이 틀림·앱이 죽음)로 보이면 고치지 않는다. launch부터 같은 단계로 재현해 report_issue로 남기고 끝낸다.\n\
+3. 확인(expect·wait의 대상)을 지우거나 약하게 바꿔 통과시키지 않는다. 같은 것을 확인하는 새 대상(바뀐 ID 등)으로만 바꾼다.\n\
+4. 대상·경로만 바뀐 것이면 launch부터 시나리오 단계를 차례로 밟는다. 맞는 단계는 step 도구로 원래 글 그대로, 깨진 단계만 screen에서 찾은 새 대상으로 (#ID 우선). 새로 생긴 화면(안내·권한 창 등)을 지나야 하면 그 단계를 더한다. 조작마다 why를 준다.\n\
+5. 원래 시나리오가 use: <공통 단계>로 시작했으면 launch 다음에 그 단계를 step으로 밟고 propose_fix에 start로 같은 이름을 준다.\n\
+6. 끝까지 밟았으면 propose_fix(name: {name}, changes: 전 → 후)로 고친 초안을 남긴다 — 새로 켠 앱에서 재생해 본다. 실패하면 원인을 보고 고쳐 launch부터 다시. save_scenario는 쓰지 않는다 (원본은 사람이 비교한 뒤 바꾼다).\n\
+7. 앱 데이터를 지우거나 되돌릴 수 없는 일(삭제·탈퇴·결제·게시)은 하지 않는다.\n\
+8. 시간은 약 {minutes}분이다.\n\
+9. 마지막 답변은 한국어 마크다운으로: 실패 원인, 바꾼 단계(전 → 후)와 이유, 초안 재생 결과, 앱 버그로 본 것이 있으면 그 보고, 느렸던 단계."
+    )
+}
+
 /// AI QA 지시 (`ai_prompt`).
 pub fn ai_prompt(goal: &str, minutes: impl Display, save: bool, direct: bool) -> String {
     let rule = if save {
@@ -275,6 +299,40 @@ pub fn ai_workspace_context(ws: &Workspace) -> String {
             "- 비밀값 키 (입력은 {{secret:키}}, 값은 묻지도 출력하지도 않음): {}",
             keys.into_iter().collect::<Vec<_>>().join(", ")
         ));
+    }
+    // 지난 실행에서 배운 것: 자꾸 느린 단계 · 여러 시나리오가 같이 밟는 앞부분 (없으면 줄도 없어요)
+    let slow = crate::insight::slow_steps(ws, 2.0, 6);
+    if !slow.is_empty() {
+        lines.push(
+            "- 자꾸 느린 단계 (최근 통과 실행의 중앙값 — 이 구간에 고정 대기·불필요한 wait를 더하지 말고, \
+             고칠 수 있으면 보고서에 '느린 구간'으로 원인을 적는다):"
+                .into(),
+        );
+        lines.extend(slow.iter().map(|s| {
+            format!(
+                "  - {} · {} — {:.1}초 ({}회)",
+                s.scenario,
+                head(&s.step, 100),
+                s.seconds,
+                s.runs
+            )
+        }));
+    }
+    let shared = crate::insight::shared_prefixes(ws, 3, 4);
+    if !shared.is_empty() {
+        lines.push(
+            "- 공통 단계 후보 (여러 시나리오가 같은 앞부분을 밟음 — 이 앞부분을 launch부터 밟았으면 \
+             save_common_step으로 steps/에 남길 수 있다. 사용자가 시키거나 확인한 경로 저장일 때만):"
+                .into(),
+        );
+        lines.extend(shared.iter().map(|g| {
+            format!(
+                "  - {} — {} ({}단계)",
+                g.scenarios.join(", "),
+                head(&g.steps.join(" → "), 160),
+                g.steps.len()
+            )
+        }));
     }
     lines.push(
         "- 조작 도구(tap·swipe·type_text·step)의 결과에 조작 뒤 화면(직전과 달라진 줄)과 확인 줄이 붙어 온다 — \

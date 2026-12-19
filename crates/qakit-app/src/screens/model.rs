@@ -904,3 +904,53 @@ mod tests {
         ));
     }
 }
+
+/// 두 글의 줄 차이 (가장 긴 공통 줄 기준): `(' ' | '-' | '+', 줄)`. AI가 고친 초안을 원본과 견줄 때 써요.
+pub fn line_diff(old: &str, new: &str) -> Vec<(char, String)> {
+    let a: Vec<&str> = old.lines().collect();
+    let b: Vec<&str> = new.lines().collect();
+    // lcs[i][j] = a[i..] · b[j..]의 공통 줄 수
+    let mut lcs = vec![vec![0usize; b.len() + 1]; a.len() + 1];
+    for i in (0..a.len()).rev() {
+        for j in (0..b.len()).rev() {
+            lcs[i][j] = if a[i] == b[j] {
+                lcs[i + 1][j + 1] + 1
+            } else {
+                lcs[i + 1][j].max(lcs[i][j + 1])
+            };
+        }
+    }
+    let (mut i, mut j, mut out) = (0, 0, Vec::new());
+    while i < a.len() || j < b.len() {
+        if i < a.len() && j < b.len() && a[i] == b[j] {
+            out.push((' ', a[i].to_string()));
+            i += 1;
+            j += 1;
+        } else if i < a.len() && (j == b.len() || lcs[i + 1][j] >= lcs[i][j + 1]) {
+            // 지운 줄을 먼저 (전 → 후 순서로 읽혀요)
+            out.push(('-', a[i].to_string()));
+            i += 1;
+        } else {
+            out.push(('+', b[j].to_string()));
+            j += 1;
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod diff_tests {
+    use super::line_diff;
+
+    #[test]
+    fn line_diff_marks_changed_lines() {
+        let old = "name: a\nsteps:\n  - tap: Old.button\n  - expect: X\n";
+        let new = "name: a\nsteps:\n  - tap: New.button\n  - expect: X\n  - wait: Y\n";
+        let d = line_diff(old, new);
+        let marks: String = d.iter().map(|(m, _)| *m).collect();
+        assert_eq!(marks, "  -+ +");
+        assert_eq!(d[2].1, "  - tap: Old.button");
+        assert_eq!(d[3].1, "  - tap: New.button");
+        assert!(line_diff("", "").is_empty());
+    }
+}

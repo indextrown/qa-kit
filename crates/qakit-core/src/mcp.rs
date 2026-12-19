@@ -22,7 +22,7 @@ use crate::{android, build, device, results, run, save};
 pub const MCP_PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// 기록되는 조작 도구 (`MCP_ACTIONS`): `why`를 받고, 첫 조작 때 장면 보관을 시작해요.
-pub const MCP_ACTIONS: [&str; 12] = [
+pub const MCP_ACTIONS: [&str; 14] = [
     "launch",
     "tap",
     "type_text",
@@ -32,6 +32,8 @@ pub const MCP_ACTIONS: [&str; 12] = [
     "step",
     "run_scenario",
     "save_scenario",
+    "save_common_step",
+    "propose_fix",
     "long_press",
     "drag",
     "tap_point",
@@ -2224,6 +2226,8 @@ impl McpSession {
                 Ok((text(tail(&out, 6000)), code != 0))
             }
             "save_scenario" => self.save_scenario(a),
+            "save_common_step" => self.save_common_step(a),
+            "propose_fix" => self.propose_fix(a),
             "report_issue" => self.report_issue(a),
             _ => Ok((text(format!("모르는 도구: {name}")), true)),
         }
@@ -2303,6 +2307,194 @@ impl McpSession {
             )),
             true,
         ))
+    }
+
+    /// 기록된 단계 → 공통 단계 `steps/<이름>.qa.yml`. 새로 켠 앱에서 `use: <이름>`만 있는 확인용 초안을
+    /// 재생해 통과해야 남겨요 (실패하면 전 파일로 되돌려요).
+    fn save_common_step(&mut self, a: &Json) -> CallResult {
+        let nm = arg(a, "name")?.py_str();
+        static NAME: OnceLock<Regex> = OnceLock::new();
+        let re = NAME.get_or_init(|| Regex::new(r"\A[a-z0-9][a-z0-9\-]*\z").unwrap());
+        if !re.is_match(&nm) {
+            return Ok((text("이름은 영문 소문자·숫자·- 만 (예: login-done)"), true));
+        }
+        let title = arg(a, "title")?.py_str();
+        let f = self.ws.root.join("steps").join(format!("{nm}.qa.yml"));
+        let before = py::read_text(&f).ok();
+        if before.is_some() && !a.get("overwrite").is_some_and(Json::truthy) {
+            return Ok((
+                text(format!(
+                    "steps/{nm}.qa.yml이 이미 있음 — 덮어쓰려면 overwrite: true"
+                )),
+                true,
+            ));
+        }
+        let desc = format!("AI가 기록에서 만든 공통 단계 — 시나리오에서 use: {nm}");
+        let head_info = save::ScenarioHead {
+            title: Some(&title),
+            description: Some(&desc),
+            tags: &[],
+            start: None,
+        };
+        let built = match save::build_scenario_text(&self.ws, &nm, &head_info, None) {
+            Ok(t) => t,
+            Err(e) => return Ok((text(e), true)),
+        };
+        if !built.from_launch {
+            return Ok((
+                text("launch부터 밟은 기록이 아님 — launch로 시작해 이 앞부분을 다시 밟은 뒤 저장하세요"),
+                true,
+            ));
+        }
+        if let Some(parent) = f.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Err(e) = std::fs::write(&f, &built.text) {
+            return Ok((text(format!("저장 실패: {e}")), true));
+        }
+        // 확인: use: <이름>만 있는 초안을 새로 켠 앱에서 재생
+        let check = crate::ui_data::draft_path(&self.ws, &format!("{nm}--step-check"));
+        if let Some(parent) = check.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(
+            &check,
+            format!("name: 공통 단계 확인 ({nm})\nsteps:\n  - use: {nm}\n"),
+        );
+        let path = check.display().to_string();
+        let (code, run_out) = self.qakit(&["run", &path, "--serve"], 900);
+        let _ = std::fs::remove_file(&check);
+        if code == 0 {
+            return Ok((
+                text(format!(
+                    "steps/{nm}.qa.yml 저장 ({}단계) — 새로 켠 앱에서 use: {nm} 재생 통과. 시나리오에서는 맨 앞에 use: {nm}",
+                    built.steps
+                )),
+                false,
+            ));
+        }
+        match &before {
+            Some(old) => {
+                let _ = std::fs::write(&f, old);
+            }
+            None => {
+                let _ = std::fs::remove_file(&f);
+            }
+        }
+        Ok((
+            text(format!(
+                "재생 실패 → 저장하지 않음 (steps/{nm}.qa.yml 그대로).\n{}",
+                tail(&run_out, 4000)
+            )),
+            true,
+        ))
+    }
+
+    /// 실패하던 시나리오를 고친 초안 (`.qakit/drafts/<이름>.qa.yml`): 기록된 단계로 쓰고 새로 켠 앱에서 재생해요.
+    /// 원래 시나리오는 건드리지 않아요 — 사람이 앱(결과 상세)에서 비교하고 재생 확인 뒤 게시해요.
+    /// 무엇을 바꿨는지는 옆 `<이름>.fix.json`에 남겨요.
+    fn propose_fix(&mut self, a: &Json) -> CallResult {
+        let nm = arg(a, "name")?.py_str();
+        let changes = arg(a, "changes")?.py_str();
+        let orig = self.ws.root.join("scenarios").join(format!("{nm}.qa.yml"));
+        if !save::scenario_name_ok(&nm) || !orig.exists() {
+            return Ok((
+                text(format!(
+                    "scenarios/{nm}.qa.yml 없음 — 고칠 시나리오 이름을 주세요"
+                )),
+                true,
+            ));
+        }
+        let head_map = read_head(&orig);
+        let title = head_map
+            .get("name")
+            .filter(|n| n.truthy())
+            .map(Json::py_str);
+        let tags: Vec<String> = match head_map.get("tags") {
+            Some(Json::List(items)) => items.iter().map(Json::py_str).collect(),
+            Some(t) if t.truthy() => vec![t.py_str()],
+            _ => Vec::new(),
+        };
+        // 원래 설명 주석(이름 줄 아래 # 줄)은 그대로 둬요.
+        let desc: Vec<String> = py::read_text(&orig)
+            .map(|t| {
+                py::splitlines(&t)
+                    .into_iter()
+                    .skip(1)
+                    .take_while(|l| l.starts_with('#'))
+                    .map(|l| py::strip(l.trim_start_matches(['#', ' '])).to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let req = crate::ui_data::DraftRequest {
+            name: nm.clone(),
+            title,
+            description: (!desc.is_empty()).then(|| desc.join("\n")),
+            tags,
+            start: a.get("start").filter(|s| s.truthy()).map(Json::py_str),
+            ai_session: None,
+        };
+        let draft = match crate::ui_data::make_draft(&self.ws, &req) {
+            Ok(d) => d,
+            Err(e) => return Ok((text(e), true)),
+        };
+        if !draft.get("fromLaunch").is_some_and(Json::truthy) {
+            return Ok((
+                text(
+                    "launch부터 밟은 기록이 아님 — launch로 시작해 고친 경로를 다시 밟은 뒤 쓰세요",
+                ),
+                true,
+            ));
+        }
+        let f = crate::ui_data::draft_path(&self.ws, &nm);
+        // 원래 설명이 없었으면 기록 초안의 안내 주석("무엇을 확인하는지 바꿔 쓰고…")을 빼요 — 고친 것은 새 초안이 아니에요.
+        if desc.is_empty() {
+            if let Ok(t) = py::read_text(&f) {
+                let kept: Vec<&str> = py::splitlines(&t)
+                    .into_iter()
+                    .filter(|l| !(l.starts_with("# (") && l.contains("만든 초안")))
+                    .collect();
+                let _ = std::fs::write(&f, format!("{}\n", kept.join("\n")));
+            }
+        }
+        let path = f.display().to_string();
+        let (code, run_out) = self.qakit(&["run", &path, "--serve"], 900);
+        let passed = code == 0;
+        let meta = Json::from_pairs([
+            ("changes", Json::str(&changes)),
+            ("passed", Json::Bool(passed)),
+            ("at", Json::str(base::iso_now())),
+            (
+                "session",
+                // AI 세션 폴더 (AI가 부를 때만 — 사람이 결과 상세에서 그 보고서로 갈 수 있게)
+                Json::opt_str(
+                    std::env::var("QAKIT_AI_DIR")
+                        .ok()
+                        .and_then(|d| crate::build::results_rel(&self.ws, Path::new(&d))),
+                ),
+            ),
+        ]);
+        let _ = std::fs::write(
+            f.with_extension("").with_extension("fix.json"),
+            meta.dumps(None),
+        );
+        let rel = format!(".qakit/drafts/{nm}.qa.yml");
+        if passed {
+            Ok((
+                text(format!(
+                    "{rel}에 고친 초안 — 새로 켠 앱에서 재생 통과. 원래 시나리오는 그대로이고, 사람이 결과 상세에서 비교해 게시합니다."
+                )),
+                false,
+            ))
+        } else {
+            Ok((
+                text(format!(
+                    "{rel}에 고친 초안을 썼지만 재생 실패 — 고쳐서 launch부터 다시 밟고 propose_fix를 다시 부르세요.\n{}",
+                    tail(&run_out, 4000)
+                )),
+                true,
+            ))
+        }
     }
 
     fn report_issue(&mut self, a: &Json) -> CallResult {

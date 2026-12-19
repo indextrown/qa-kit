@@ -1010,7 +1010,25 @@ pub fn history_app(state: &Json) -> Json {
     out
 }
 
+static DRAFT_RUN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// 이 프로세스의 실행은 초안 재생이에요: 기록 줄에 `"draft": true`를 붙여요.
+pub fn mark_draft_run() {
+    DRAFT_RUN.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
 pub fn append_history(ws: &Workspace, row: &Json) -> Result<()> {
+    let marked;
+    let row = if DRAFT_RUN.load(std::sync::atomic::Ordering::Relaxed)
+        && row.get("kind").and_then(Json::as_str) == Some("run")
+    {
+        let mut r = row.clone();
+        r.set("draft", Json::Bool(true));
+        marked = r;
+        &marked
+    } else {
+        row
+    };
     let path = ws.root.join("history.jsonl");
     let mut f = std::fs::OpenOptions::new()
         .create(true)

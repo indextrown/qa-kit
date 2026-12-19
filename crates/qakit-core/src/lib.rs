@@ -11,6 +11,7 @@ pub mod build;
 pub mod device;
 pub mod difflib;
 pub mod hash;
+pub mod insight;
 pub mod jobs;
 pub mod landing;
 pub mod live;

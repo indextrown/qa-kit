@@ -31,6 +31,8 @@ pub fn tool_label(tool: &str) -> &str {
         "list_scenarios" => "시나리오 목록",
         "run_scenario" => "시나리오 실행",
         "save_scenario" => "시나리오 저장",
+        "save_common_step" => "공통 단계 저장",
+        "propose_fix" => "고친 초안",
         "report_issue" => "문제 보고",
         other => other,
     }

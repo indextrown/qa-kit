@@ -1151,10 +1151,11 @@ impl Jobs {
         if goal.is_empty() || goal.chars().count() > 2000 {
             return Err("목표를 적어 주세요 (2000자 이내)".into());
         }
-        let mut mode = if body.get_str("mode") == Some("scenario") {
-            "scenario"
-        } else {
-            "qa"
+        let mut mode = match body.get_str("mode") {
+            Some("scenario") => "scenario",
+            // 실패하는 시나리오를 AI가 고친 초안으로 (원본은 그대로, propose_fix)
+            Some("heal") => "heal",
+            _ => "qa",
         };
         let sc_name = body
             .get("name")
@@ -1215,6 +1216,18 @@ impl Jobs {
                 return Err(format!("공통 단계가 없습니다: steps/{s}.qa.yml"));
             }
         }
+        if mode == "heal" {
+            let ok = sc_name.as_ref().is_some_and(|n| {
+                self.ws
+                    .root
+                    .join("scenarios")
+                    .join(format!("{n}.qa.yml"))
+                    .exists()
+            });
+            if !ok {
+                return Err("고칠 시나리오가 없습니다".into());
+            }
+        }
         if self.udid.is_none() {
             return Err("AI QA는 지금 시뮬레이터·에뮬레이터만".into());
         }
@@ -1233,7 +1246,7 @@ impl Jobs {
         let app_dir = self.ws.app_dir().map(|p| p.display().to_string());
         let source_on = body.get("readSource") != Some(&Json::Bool(false)) && app_dir.is_some();
         let save = body.get("save").is_some_and(Json::truthy);
-        if body.get("inChat").is_some_and(Json::truthy) {
+        if body.get("inChat").is_some_and(Json::truthy) && mode != "heal" {
             // 대화 안에서 맡기기 · 시나리오로 남기기: 결과가 대화에 붙고, 다음 말 때 AI가 그 보고서를 알아요.
             if engine != "claude" {
                 return Err("대화 안에서는 Claude Code만".into());
@@ -1292,7 +1305,7 @@ impl Jobs {
         }
         let d = self.ws.results_dir.join("ai").join(stamp());
         std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
-        let read_src = mode == "scenario" && source_on;
+        let read_src = matches!(mode, "scenario" | "heal") && source_on;
         // 파이썬은 `direct`를 정하기 전에 meta.json에 써서 UnboundLocalError로 끝났어요. 여기서는 먼저 정해요.
         let direct = wants_direct_touch(mode, body);
         let mut meta = Json::from_pairs([
@@ -1315,7 +1328,13 @@ impl Jobs {
         meta.set("turns", Json::int(turns));
         meta.set("started", Json::str(base::iso_now()));
         let _ = std::fs::write(d.join("meta.json"), meta.dumps(None));
-        let prompt = if mode == "scenario" {
+        let prompt = if mode == "heal" {
+            ai::ai_heal_prompt(
+                sc_name.as_deref().unwrap_or_default(),
+                minutes,
+                if read_src { app_dir.as_deref() } else { None },
+            )
+        } else if mode == "scenario" {
             ai::ai_scenario_prompt(
                 &goal,
                 minutes,

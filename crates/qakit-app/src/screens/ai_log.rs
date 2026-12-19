@@ -71,6 +71,7 @@ impl AiLogRow {
         match self.mode.as_str() {
             "scenario" => "시나리오 만들기",
             "chat" => "대화",
+            "heal" => "시나리오 고치기",
             _ => "AI QA",
         }
     }
