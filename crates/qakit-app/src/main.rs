@@ -99,6 +99,7 @@ fn main() {
         cx.set_quit_mode(QuitMode::Explicit);
         bind_keys(cx);
         screens::editor::bind_keys(cx);
+        screens::live::bind_keys(cx);
         register_actions(cx);
         apply_zoom(cx);
         apply_look(cx);

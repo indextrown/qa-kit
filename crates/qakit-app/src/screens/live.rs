@@ -9,9 +9,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    canvas, div, prelude::*, px, AnyElement, Bounds, Context, CursorStyle, Entity, EventEmitter,
-    Focusable, FontWeight, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
-    Point, SharedString, Window,
+    actions, canvas, div, prelude::*, px, AnyElement, Bounds, Context, CursorStyle, Entity,
+    EventEmitter, FocusHandle, Focusable, FontWeight, KeyBinding, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Window,
 };
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::{Input, InputEvent, InputState};
@@ -51,6 +51,19 @@ enum LiveTab {
     Run,
     Save,
 }
+actions!(live_view, [Checkpoint, WaitCheckpoint]);
+
+const CONTEXT: &str = "LiveView";
+
+/// 손으로 기록할 때 손을 떼지 않고 확인점을 남기는 단축키: 마우스를 올린 요소로
+/// ⌘E 보이는지 확인 · ⌘⇧E 나타날 때까지 (글자는 칸을 누르면 입력 줄로 가서 ↩로 넣어요).
+pub fn bind_keys(cx: &mut gpui::App) {
+    cx.bind_keys([
+        KeyBinding::new("cmd-e", Checkpoint, Some(CONTEXT)),
+        KeyBinding::new("cmd-shift-e", WaitCheckpoint, Some(CONTEXT)),
+    ]);
+}
+
 const TABS: [(LiveTab, &str); 3] = [
     (LiveTab::Act, "조작"),
     (LiveTab::Run, "시나리오 실행"),
@@ -145,6 +158,8 @@ pub struct LiveView {
     was_ai: bool,
     was_run: bool,
     bounds: Rc<Cell<Bounds<Pixels>>>,
+    /// 화면을 누르면 여기로 와서 단축키(⌘E)가 이 화면에 닿아요
+    focus: FocusHandle,
 }
 
 impl EventEmitter<Nav> for LiveView {}
@@ -243,6 +258,7 @@ impl LiveView {
             was_ai: false,
             was_run: false,
             bounds: Rc::new(Cell::new(Bounds::default())),
+            focus: cx.focus_handle(),
         }
     }
 
@@ -673,6 +689,49 @@ impl LiveView {
         })
         .detach();
         cx.notify();
+    }
+
+    /// 확인점: 마우스를 올린 요소(없으면 고른 요소)가 보이는지 · 나타날 때까지를 단계로 남겨요.
+    /// 손으로 기록하다가 손을 떼지 않고 ⌘E · ⌘⇧E로 — 옆 칸에서 요소를 고르고 버튼을 누르지 않아도 돼요.
+    fn checkpoint(&mut self, wait: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let key = if wait { "⌘⇧E" } else { "⌘E" };
+        if self.working(cx) {
+            self.say(format!(
+                "{key}: 지금은 다른 일을 하는 중이라 확인점을 넣지 못했어요"
+            ));
+            cx.notify();
+            return;
+        }
+        if !self.recording {
+            self.say(format!(
+                "{key}: 기록이 멈춰 있어요 — 기록을 켜고 다시 눌러 주세요"
+            ));
+            cx.notify();
+            return;
+        }
+        let Some(sel) = self.hover.or(self.sel).and_then(|i| self.selector(i)) else {
+            self.say(if self.els.is_none() {
+                format!("{key}: 화면 구조를 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요")
+            } else {
+                format!("{key}: 확인할 요소 위에 마우스를 올리고 눌러 주세요")
+            });
+            cx.notify();
+            return;
+        };
+        let step = if wait {
+            format!("wait: {{ for: {sel}, timeout: 10 }}")
+        } else {
+            format!("expect: {{ visible: {sel} }}")
+        };
+        self.say(format!(
+            "확인점 넣음 — {}",
+            if wait {
+                "나타날 때까지"
+            } else {
+                "보이는지"
+            }
+        ));
+        self.do_step(step, true, window, cx);
     }
 
     fn type_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1252,10 +1311,20 @@ impl LiveView {
                         .absolute()
                         .size_full(),
                 )
-                .on_mouse_move(cx.listener(|this, ev, _, cx| this.on_move(ev, cx)))
+                .on_mouse_move(cx.listener(|this, ev, w, cx| {
+                    // 아무 데도 입력 중이 아니면 화면이 단축키(⌘E)를 받아요 — 먼저 누르지 않아도 돼요
+                    if w.focused(cx).is_none() {
+                        w.focus(&this.focus, cx);
+                    }
+                    this.on_move(ev, cx)
+                }))
                 .on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(|this, ev, _, cx| this.on_down(ev, cx)),
+                    cx.listener(|this, ev, w, cx| {
+                        // 단축키(⌘E)가 이 화면에 닿게 (입력칸을 누르면 select가 입력 줄로 옮겨요)
+                        w.focus(&this.focus, cx);
+                        this.on_down(ev, cx)
+                    }),
                 )
                 .on_mouse_up(
                     MouseButton::Left,
@@ -1901,7 +1970,14 @@ impl LiveView {
                     h_flex()
                         .gap_1p5()
                         .child(status::dot(State::Running, cx))
-                        .child("기록 중인 단계"),
+                        .child("기록 중인 단계")
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::NORMAL)
+                                .text_color(t.muted_foreground)
+                                .child("칸 누르고 글자 ↩ · 확인점 ⌘E · 나타날 때까지 ⌘⇧E"),
+                        ),
                     vec![Button::new("lv-go-save")
                         .xsmall()
                         .ghost()
@@ -2126,88 +2202,93 @@ impl Render for LiveView {
             },
             LiveTab::Save => self.render_save(cx),
         };
-        v_flex().child(
-            // 폰은 제 크기, 오른쪽 칸은 남는 너비를 써요. 줄바꿈(flex_wrap)을 하면 창이 조금만 좁아도
-            // 오른쪽 칸이 폰 아래로 내려가 빈자리가 크게 남아서, 줄이되 넘기지 않아요.
-            h_flex()
-                .items_start()
-                .gap_6()
-                .child(
-                    h_flex()
-                        .flex_shrink_0()
-                        .items_start()
-                        .gap_4()
-                        .child(self.render_toolbar(cx))
-                        .child(
-                            v_flex()
-                                .w(column_w)
-                                .gap_2()
-                                .child(self.render_strip(cx))
-                                .child(self.render_screen(cx))
-                                .child(self.render_below(cx)),
-                        ),
-                )
-                .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w(px(300.))
-                        .max_w(px(520.))
-                        .gap_3()
-                        .child(self.render_status(cx))
-                        .child(
-                            TabBar::new("live-tabs")
-                                .segmented()
-                                .small()
-                                .selected_index(tab_index)
-                                .children(TABS.iter().map(|(id, label)| {
-                                    let label = match id {
-                                        LiveTab::Save if steps_n > 0 => {
-                                            format!("{label} {steps_n}")
-                                        }
-                                        LiveTab::Run if run_busy => format!("{label} ●"),
-                                        _ => label.to_string(),
-                                    };
-                                    Tab::new().label(label)
-                                }))
-                                .on_click(cx.listener(|this, i: &usize, _, cx| {
-                                    this.tab = TABS[*i].0;
-                                    cx.notify();
-                                })),
-                        )
-                        .when_some(lock, |v, l| {
-                            // 기계가 조작하는 동안이라 실행 중 색 (사람 필요가 아님)
-                            v.child(
-                                status::line(State::Running, l, cx)
-                                    .px_3()
-                                    .py_2()
-                                    .rounded_lg()
-                                    .bg(State::Running.color(cx).opacity(0.1)),
+        v_flex()
+            .key_context(CONTEXT)
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &Checkpoint, w, cx| this.checkpoint(false, w, cx)))
+            .on_action(cx.listener(|this, _: &WaitCheckpoint, w, cx| this.checkpoint(true, w, cx)))
+            .child(
+                // 폰은 제 크기, 오른쪽 칸은 남는 너비를 써요. 줄바꿈(flex_wrap)을 하면 창이 조금만 좁아도
+                // 오른쪽 칸이 폰 아래로 내려가 빈자리가 크게 남아서, 줄이되 넘기지 않아요.
+                h_flex()
+                    .items_start()
+                    .gap_6()
+                    .child(
+                        h_flex()
+                            .flex_shrink_0()
+                            .items_start()
+                            .gap_4()
+                            .child(self.render_toolbar(cx))
+                            .child(
+                                v_flex()
+                                    .w(column_w)
+                                    .gap_2()
+                                    .child(self.render_strip(cx))
+                                    .child(self.render_screen(cx))
+                                    .child(self.render_below(cx)),
+                            ),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w(px(300.))
+                            .max_w(px(520.))
+                            .gap_3()
+                            .child(self.render_status(cx))
+                            .child(
+                                TabBar::new("live-tabs")
+                                    .segmented()
+                                    .small()
+                                    .selected_index(tab_index)
+                                    .children(TABS.iter().map(|(id, label)| {
+                                        let label = match id {
+                                            LiveTab::Save if steps_n > 0 => {
+                                                format!("{label} {steps_n}")
+                                            }
+                                            LiveTab::Run if run_busy => format!("{label} ●"),
+                                            _ => label.to_string(),
+                                        };
+                                        Tab::new().label(label)
+                                    }))
+                                    .on_click(cx.listener(|this, i: &usize, _, cx| {
+                                        this.tab = TABS[*i].0;
+                                        cx.notify();
+                                    })),
                             )
-                        })
-                        .child(body)
-                        .when(ai_active, |v| {
-                            v.child(
-                                v_flex().gap_1().child(self.activity.clone()).child(
-                                    h_flex()
-                                        .px_1()
-                                        .gap_1()
-                                        .text_xs()
-                                        .text_color(t.muted_foreground)
-                                        .child("AI가 조작 중입니다 — 대화는")
-                                        .child(
-                                            Button::new("lv-go-ai")
-                                                .xsmall()
-                                                .ghost()
-                                                .label("AI 화면에서")
-                                                .on_click(cx.listener(|_, _, _, cx| {
-                                                    cx.emit(Nav::Ai(None))
-                                                })),
-                                        ),
-                                ),
-                            )
-                        }),
-                ),
-        )
+                            .when_some(lock, |v, l| {
+                                // 기계가 조작하는 동안이라 실행 중 색 (사람 필요가 아님)
+                                v.child(
+                                    status::line(State::Running, l, cx)
+                                        .px_3()
+                                        .py_2()
+                                        .rounded_lg()
+                                        .bg(State::Running.color(cx).opacity(0.1)),
+                                )
+                            })
+                            .child(body)
+                            .when(ai_active, |v| {
+                                v.child(
+                                    v_flex().gap_1().child(self.activity.clone()).child(
+                                        h_flex()
+                                            .px_1()
+                                            .gap_1()
+                                            .text_xs()
+                                            .text_color(t.muted_foreground)
+                                            .child("AI가 조작 중입니다 — 대화는")
+                                            .child(
+                                                Button::new("lv-go-ai")
+                                                    .xsmall()
+                                                    .ghost()
+                                                    .label("AI 화면에서")
+                                                    .on_click(cx.listener(|_, _, _, cx| {
+                                                        cx.emit(Nav::Ai(None))
+                                                    })),
+                                            ),
+                                    ),
+                                )
+                            }),
+                    ),
+            )
     }
 }
 
