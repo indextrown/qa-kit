@@ -1505,8 +1505,8 @@ impl AiView {
         if self.robot.tick() {
             dirty = true;
         }
-        // 50ms마다 탭 기록 끝만 읽어요 (작은 파일 끝부분이라 가벼워요) → 커서가 탭을 바로 따라가요
-        if self.cursor && !self.taps_busy && self.last_taps.elapsed() >= Duration::from_millis(50) {
+        // 30ms마다 탭 기록 끝만 읽어요 (크기가 그대로면 읽지 않아 가벼워요) → 커서가 탭을 바로 따라가요
+        if self.cursor && !self.taps_busy && self.last_taps.elapsed() >= Duration::from_millis(30) {
             self.taps_busy = true;
             self.last_taps = Instant::now();
             let first = !self.taps_started;

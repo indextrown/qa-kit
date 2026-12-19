@@ -476,8 +476,8 @@ impl LiveView {
             self.auto_dump(&dev.feed.live_status(), cx);
             dirty |= was != self.els_fresh;
         }
-        // 50ms마다 탭 기록 끝만 읽어요 (작은 파일 끝부분이라 가벼워요) → 커서가 탭을 바로 따라가요
-        if self.cursor && !self.taps_busy && self.last_taps.elapsed() >= Duration::from_millis(50) {
+        // 30ms마다 탭 기록 끝만 읽어요 (크기가 그대로면 읽지 않아 가벼워요) → 커서가 탭을 바로 따라가요
+        if self.cursor && !self.taps_busy && self.last_taps.elapsed() >= Duration::from_millis(30) {
             self.taps_busy = true;
             self.last_taps = Instant::now();
             let (ws, since) = (
@@ -506,7 +506,7 @@ impl LiveView {
                 let r = task.await;
                 let _ = this.update(cx, |this, cx| {
                     this.taps_busy = false;
-                    // 새 탭이 없으면 다시 그리지 않아요 (50ms마다 화면 전체를 그리면 실행 중 화면이 버벅여요).
+                    // 새 탭이 없으면 다시 그리지 않아요 (30ms마다 화면 전체를 그리면 실행 중 화면이 버벅여요).
                     // 새 탭은 바로 한 번 움직여요 — 다음 tick(16ms)을 기다리지 않게.
                     if this.robot.feed(&r) && this.robot.tick() {
                         cx.notify();

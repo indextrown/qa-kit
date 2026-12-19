@@ -211,7 +211,9 @@ struct Move {
 }
 
 /// 실행기가 누르는 자리(`.qakit/taps.jsonl`)로 움직이는 커서. 실행기는 누르기 직전(`tap` · `swipe-…`)과
-/// 직후(`tap-done`)를 남겨요 → 직전에 커서를 옮기고 직후에 누름 표시.
+/// 직후(`tap-done`)를 남겨요. 직전 기록에 커서를 옮기고, **커서가 닿는 순간** 누름 표시를 해요.
+/// `tap-done`은 화면 전환이 끝난 뒤(실행기의 `waitAppIdle` 다음)에 와서, 거기에 누름 표시를 하면
+/// 화면이 이미 바뀐 뒤 0.5~1초 늦게 눌리는 것처럼 보였어요. 실제 터치는 직전 기록 약 0.07초 뒤에 닿아요(창 사진으로 봄).
 #[derive(Default)]
 pub struct Robot {
     pub offset: i64,
@@ -220,7 +222,7 @@ pub struct Robot {
     robot: Option<Move>,
     ripples: Vec<Mark>,
     dot: Option<Mark>,
-    /// `tap-done`이 안 오는 옛 실행기용 (3초 뒤 누름 표시)
+    /// 커서가 닿으면 할 누름 표시 (`at` = 닿는 시각)
     pending: Option<Mark>,
 }
 
@@ -298,9 +300,9 @@ impl Robot {
         // 숨은 뒤(6초 넘게 쉼)의 첫 탭은 그 자리에 바로 나타나요. 지난 실행의 마지막 자리(예: 왼쪽 위 뒤로 단추)에서
         // 미끄러져 오면 실행을 누르자마자 커서가 엉뚱한 곳에서 튀어나오는 것처럼 보였어요.
         let from = self.here().unwrap_or(p);
-        // 멀수록 조금 더 길게 (0.12 ~ 0.3초) — 가까운 탭은 바로 닿아요
+        // 멀수록 조금 더 길게 (0.06 ~ 0.15초) — 실제 터치는 직전 기록 약 0.07초 뒤에 닿아요
         let dist = ((p.0 - from.0).powi(2) + (p.1 - from.1).powi(2)).sqrt();
-        let secs = secs.min(0.12 + dist * 0.4).clamp(0.08, 0.3);
+        let secs = secs.min(0.06 + dist * 0.25).clamp(0.06, 0.15);
         self.robot = Some(Move {
             from,
             to: p,
@@ -315,18 +317,23 @@ impl Robot {
         let kind = t.get_str("kind").unwrap_or("tap");
         match kind {
             "tap-done" | "press-done" => {
-                self.pending = None;
-                self.go(p, "tap", 0.12);
-                self.press(p);
+                // 보통은 이미 닿아 누름 표시를 했어요. 직전 기록 없이 온 것(옛 기록 · 놓친 것)만 여기서.
+                if let Some(m) = self.pending.take() {
+                    self.press((m.x, m.y));
+                } else if self.here().is_none_or(|h| h != p) {
+                    self.go(p, "tap", 0.12);
+                    self.press(p);
+                }
             }
             "drag-done" => self.go(p, "drag", 0.5),
             _ => {
                 self.go(p, kind, 0.3);
                 if kind == "tap" || kind == "press" {
+                    let secs = self.robot.as_ref().map_or(0., |m| m.secs);
                     self.pending = Some(Mark {
                         x: p.0,
                         y: p.1,
-                        at: Instant::now(),
+                        at: Instant::now() + Duration::from_secs_f32(secs),
                     });
                 }
             }
@@ -346,7 +353,7 @@ impl Robot {
             self.handle(t);
         }
         if let Some(p) = self.pending.clone() {
-            if now.duration_since(p.at) > Duration::from_secs(3) {
+            if now >= p.at {
                 self.pending = None;
                 self.press((p.x, p.y));
             }
@@ -374,7 +381,12 @@ impl Robot {
             .robot
             .as_ref()
             .is_some_and(|m| m.at.elapsed().as_secs_f32() < m.secs + 0.05);
-        !due.is_empty() || moving || expired || !self.ripples.is_empty() || self.dot.is_some()
+        !due.is_empty()
+            || moving
+            || expired
+            || self.pending.is_some()
+            || !self.ripples.is_empty()
+            || self.dot.is_some()
     }
 
     /// 화면 위에 겹쳐 그려요.
@@ -539,6 +551,21 @@ mod tests {
         assert_eq!(r.queue.len(), 1);
         assert!(r.tick());
         assert!(r.robot.is_some() && r.dot.is_some() && r.ripples.len() == 1);
+        // 직전 기록(tap): 커서가 닿는 순간 누름 표시 — 화면 전환 뒤에 오는 tap-done을 기다리지 않아요
+        let mut r = Robot {
+            started: true,
+            ..Default::default()
+        };
+        r.queue.push((tap("tap", now), Instant::now()));
+        r.tick();
+        assert!(r.dot.is_none() && r.pending.is_some());
+        r.pending.as_mut().unwrap().at = Instant::now();
+        r.tick();
+        assert!(r.dot.is_some() && r.ripples.len() == 1 && r.pending.is_none());
+        // 뒤늦은 tap-done은 누름 표시를 한 번 더 하지 않아요
+        r.queue.push((tap("tap-done", now), Instant::now()));
+        r.tick();
+        assert_eq!(r.ripples.len(), 1);
         // 그다음부터는 모두
         r.feed(&Json::from_pairs([
             ("offset", Json::int(20)),
