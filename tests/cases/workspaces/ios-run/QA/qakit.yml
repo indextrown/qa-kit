@@ -1,0 +1,16 @@
+name: demo
+app:
+  project: ../Demo.xcodeproj
+  scheme: Demo
+  configuration: Debug
+  bundleId: com.example.demo
+simulator: iPhone 17
+language: ko
+locale: ko_KR
+permissions: [location]
+secrets: ./secrets.txt
+autoid: embedded
+swiftui: off
+sync: off
+worktree:
+  update: off

@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit android doctor [-h] [--timeout TIMEOUT]\n\noptional arguments:\n  -h, --help         show this help message and exit\n  --timeout TIMEOUT  바깥 도구(adb·emulator 등) 하나를 기다리는 최대 초 (기본 20) — 넘기면 그 항목만\n                     '확인 못 함'\n",
+  "stderr": ""
+}

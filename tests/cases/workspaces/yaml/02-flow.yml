@@ -1,0 +1,7 @@
+inline: {a: 1, b: [x, y, {c: d}], "q k": 'it''s'}
+pairs: [k: v, plain, "s", [1, 2]]
+keyonly: {a, b: c}
+url: http://example.com/a:b
+emptymap: {}
+emptylist: []
+spaced: {  a :  1  ,  b : [ ]  }

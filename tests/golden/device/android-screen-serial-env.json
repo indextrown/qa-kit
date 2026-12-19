@@ -1,0 +1,30 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "R5CT",
+      "shell",
+      "dumpsys",
+      "activity",
+      "activities"
+    ],
+    [
+      "adb",
+      "-s",
+      "R5CT",
+      "shell",
+      "dumpsys",
+      "activity",
+      "top"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\"serial\": \"R5CT\", \"package\": \"com.x\", \"activity\": \"Main$Inner\", \"activityFull\": \"com.x.Main$Inner\", \"fragments\": []}\n"
+}

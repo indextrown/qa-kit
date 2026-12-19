@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "   소스 2개 → ID 8개 → Runner/UITests/Generated/QAIDs.swift\n   ID 변경: 추가 0, 삭제 3\n     - HeaderView.closeButton\n     - LoginViewController.headerView.closeButton\n     - LoginViewController.headerView.titleLabel\n",
+  "stderr": "",
+  "calls": []
+}

@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n [\n  [\n   \"id\",\n   \"HomeViewController.titleLable (N초)\"\n  ]\n ],\n [\n  [\n   \"id\",\n   \"A.b\"\n  ],\n  [\n   \"id\",\n   \"C.d\"\n  ],\n  [\n   \"id\",\n   \"E.f\"\n  ]\n ],\n [\n  [\n   \"label\",\n   \"3\",\n   \"text\"\n  ]\n ],\n [\n  [\n   \"id\",\n   \"X.y\"\n  ]\n ],\n [\n  [\n   \"id\",\n   \"{broken\"\n  ]\n ],\n []\n]\n",
+  "stderr": "",
+  "calls": []
+}

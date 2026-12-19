@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "parsed": {
+    "android_command": "setup",
+    "app": null,
+    "avd": "a",
+    "build": null,
+    "command": "android",
+    "device": null,
+    "device_profile": "p",
+    "func": "cmd_android_setup",
+    "image": "i",
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

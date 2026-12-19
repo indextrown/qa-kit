@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 어디에 등록할지 고르세요\n   → qakit mcp install --claude  또는  --codex\n",
+  "calls": []
+}

@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n \"원인: 바이너리 의존성(xcframework·라이브러리)에 arm64 조각이 없음 (x86_64만 있음). qakit.yml app.buildArgs로 아키텍처를 지정하세요 — 예) buildArgs: [\\\"ARCHS=x86_64\\\", \\\"EXCLUDED_ARCHS=arm64\\\"]\",\n null\n]\n",
+  "stderr": "",
+  "calls": []
+}

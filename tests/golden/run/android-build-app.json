@@ -1,0 +1,64 @@
+{
+  "code": 0,
+  "stdout": "앱 빌드 중: :app:assembleDebug — 처음엔 라이브러리를 받느라 몇 분 걸립니다\n✅ 빌드 완료 (N초)\n설치 중: app-debug.apk (0MB) → emulator-5554\n✅ 설치: app-debug.apk → emulator-5554\n⚠️  알 수 없는 권한 이름: unknownperm (location·notifications·camera… 또는 android.permission.X)\n✅ 권한 미리 허용: ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, 배터리 최적화 예외\n",
+  "stderr": "",
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "gradlew",
+      "--console=plain",
+      ":app:assembleDebug"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "install",
+      "-r",
+      "-t",
+      "<TMP>/work/android-run/app-src/app/build/outputs/apk/debug/app-debug.apk"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "grant",
+      "com.example.droid",
+      "android.permission.ACCESS_FINE_LOCATION"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "grant",
+      "com.example.droid",
+      "android.permission.ACCESS_COARSE_LOCATION"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "deviceidle",
+      "whitelist",
+      "+com.example.droid"
+    ]
+  ]
+}

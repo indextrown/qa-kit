@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: qakit android [-h] [--build {debug,release}] [--device [기기]] [--slim]\n                     [--no-slim]\n                     {setup,doctor,boot,rotate,screen,dump,logs,frames} ...\nqakit android: error: argument android_command: invalid choice: 'nope' (choose from 'setup', 'doctor', 'boot', 'rotate', 'screen', 'dump', 'logs', 'frames')\n"
+}

@@ -1,0 +1,66 @@
+{
+  "code": 0,
+  "stdout": "12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: •••\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n",
+  "stderr": "",
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages",
+      "-U",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "--uid=10123"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "crash"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "system"
+    ]
+  ]
+}

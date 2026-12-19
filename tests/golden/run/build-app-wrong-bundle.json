@@ -1,0 +1,37 @@
+{
+  "code": 1,
+  "stdout": "앱 빌드 중: Demo (Debug, debug) — 처음엔 몇 분 걸립니다\n",
+  "stderr": "❌ 빌드 결과에서 com.example.demo 앱을 찾지 못했습니다.\n   → qakit.yml의 bundleId/configuration 확인\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "sysctl",
+      "-n",
+      "hw.optional.arm64"
+    ],
+    [
+      "xcodebuild",
+      "build",
+      "-project",
+      "<TMP>/work/ios-run/Demo.xcodeproj",
+      "-scheme",
+      "Demo",
+      "-configuration",
+      "Debug",
+      "-destination",
+      "generic/platform=iOS Simulator",
+      "-derivedDataPath",
+      "<TMP>/work/ios-run/QA/.build/app",
+      "ARCHS=arm64",
+      "ONLY_ACTIVE_ARCH=YES",
+      "-onlyUsePackageVersionsFromResolvedFile"
+    ]
+  ]
+}

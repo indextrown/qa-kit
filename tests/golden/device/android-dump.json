@@ -1,0 +1,65 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "activity",
+      "activities"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "wm",
+      "density"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "uiautomator",
+      "dump",
+      "--compressed",
+      "/data/local/tmp/qakit-dump.xml"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "exec-out",
+      "cat",
+      "/data/local/tmp/qakit-dump.xml"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "window",
+      "displays"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "activity",
+      "top"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "# qakit dump-ui\n# package: com.example.droid\n# activity: com.example.droid.ui.MainActivity\n# fragments: HomeFragment > NestedFragment\n# interactive: 10, with ID: 6 (60%)\n# coords: dp (density 2.625)\n# missing ID: Button \"닫기\", Cell \"첫 줄\", Button \"Navigate up\", Switch \"켜기\"\nApplication \"com.example.droid\" @0,0 411x914\n  StaticText #titleText \"로그인 화면\" @21,42 370x42\n  TextField #emailInput value=\"이메일\" @21,105 370x63\n  SecureTextField #passwordInput value=\"비밀번호\" @21,189 370x63\n  Button #loginButton \"로그인\" (disabled) @21,272 370x63\n  Other @0,356 411x558\n    Button #LoginScreen.signUp \"회원가입\" @21,377 370x63\n    Button \"닫기\" @21,461 63x63\n    Button #android.button1 @0,0 0x0\n    Cell @0,533 411x76\n      StaticText \"첫 줄\" @4,537 187x15\n      StaticText \"둘째 줄\" @4,556 187x15\n    Button \"Navigate up\" @381,648 38x38\n      Other \"Navigate up\" @385,651 30x30\n    Switch \"켜기\" (selected) @0,724 76x19\n    CollectionView (selected) @0,762 411x152\n# (다른 앱 창: com.android.permissioncontroller)\n  Button #permission_allow_button \"허용\" @38,38 76x38\n"
+}

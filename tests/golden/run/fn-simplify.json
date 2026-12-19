@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n \"LoginTests/testLogin …\",\n \"LoginTests/testLogin ✅ (1.0 seconds).\",\n \"x ❌ y\"\n]\n",
+  "stderr": "",
+  "calls": []
+}

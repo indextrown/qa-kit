@@ -1,0 +1,6 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "❌ 고른 태그에 맞는 시나리오가 없습니다.\n   → --tag nothing / --exclude-tag -\n",
+  "calls": []
+}

@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "확인 중: <TMP>/kit (main, 1.0.0+e46629c)\n새 버전: 1.0.0+e46629c → 1.1.0 (커밋 2개)\n   012b27f 버그 고침\n   9adfe50 기능 추가\n받으려면: qakit update\n",
+  "stderr": "",
+  "calls": []
+}

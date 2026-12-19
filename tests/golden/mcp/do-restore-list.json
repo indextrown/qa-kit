@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "이전 기록 3개 (새 것부터) — 되살리기: qakit do restore <이름>\n  <STAMP>  단계 0개\n  <STAMP>  단계 2개  · tap: LoginViewController.loginButton\n  <STAMP>  단계 6개  · tap: LoginViewController.loginButton\n",
+  "stderr": "",
+  "calls": []
+}

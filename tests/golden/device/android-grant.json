@@ -1,0 +1,47 @@
+{
+  "calls": [
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "grant",
+      "com.example.droid",
+      "android.permission.ACCESS_FINE_LOCATION"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "grant",
+      "com.example.droid",
+      "android.permission.ACCESS_COARSE_LOCATION"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "deviceidle",
+      "whitelist",
+      "+com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "grant",
+      "com.example.droid",
+      "android.permission.CAMERA"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "⚠️  알 수 없는 권한 이름: weird (location·notifications·camera… 또는 android.permission.X)\n✅ 권한 미리 허용: ACCESS_FINE_LOCATION, 배터리 최적화 예외, CAMERA\n"
+}

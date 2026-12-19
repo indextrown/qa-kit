@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n \"collected\": [\n  \"AlertView.okButton\",\n  \"HomeView.titleLabel\",\n  \"LoginViewController.loginButton\",\n  \"PopupView.closeButton\",\n  \"SDK_Button.x\",\n  \"ShipCell\",\n  \"SplashView.logo\",\n  \"Tab.home\"\n ],\n \"unknown\": [\n  \"AlertView.okButton\",\n  \"PopupView.closeButton\",\n  \"ShipCell\"\n ]\n}\n"
+}

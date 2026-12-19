@@ -1,0 +1,6 @@
+name: droid
+platform: android
+app:
+  packageName: com.example.droid
+emulator: pixel
+permissions: [location, background, android.permission.CAMERA, weird]

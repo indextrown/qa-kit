@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 지난번에 고른 기기가 없거나 지금 목록에 없습니다.\n   → --device select로 고르세요\n",
+  "stdout": ""
+}

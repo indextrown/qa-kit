@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\"error\": \"공통 단계가 자기 자신을 부릅니다: loop.qa.yml → self-loop → self-loop\"}\n"
+}

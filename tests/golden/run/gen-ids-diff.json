@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "   소스 2개 → ID 8개 → Runner/UITests/Generated/QAIDs.swift\n   ID 변경: 추가 6, 삭제 1\n     - HomeViewController.titleBar\n     + HeaderView.titleLabel\n     + HomeViewController.settingsButton\n     + HomeViewController.shipTable\n     + LoginViewController.headerView\n     + LoginViewController.loginButton\n     + LoginViewController.passwordField\n⚠️     테스트에서 쓰던 ID가 삭제됨: HomeViewController.titleBar\n",
+  "stderr": "",
+  "calls": []
+}

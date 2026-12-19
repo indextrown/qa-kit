@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "check",
+    "device": null,
+    "func": "cmd_check",
+    "scenarios": [],
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "do",
+    "device": null,
+    "force": false,
+    "func": "cmd_do",
+    "no_record": false,
+    "secrets": null,
+    "settle": 0.5,
+    "slim": null,
+    "start": null,
+    "step": [
+      "--s"
+    ],
+    "tag": null,
+    "timeout": 120,
+    "title": null,
+    "workspace": null
+  }
+}

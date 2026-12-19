@@ -37,7 +37,6 @@ cp secrets.example.txt secrets.txt
 |---|---|
 | macOS + Xcode (16 이상, 26.6에서 검증) | `xcodebuild -version` |
 | iOS 시뮬레이터 | `xcrun simctl list devices available` |
-| Python 3 (macOS 기본) | `python3 --version` |
 | XcodeGen | `brew install xcodegen` |
 | UIKit 또는 SwiftUI 앱 | — |
 

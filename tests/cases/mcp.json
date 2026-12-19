@@ -1,0 +1,1757 @@
+{
+ "cases": [
+  {
+   "name": "mcp-protocol",
+   "kind": "cli",
+   "args": [
+    "mcp"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "env": {
+    "QAKIT_AI_DIR": "{TMP}/ai"
+   },
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n",
+    "work/ios-run/QA/history.jsonl": "{\"at\": \"2026-12-01T09:00:00\", \"test\": \"login\", \"result\": \"Passed\", \"seconds\": 3.2, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:10:00\", \"test\": \"login\", \"result\": \"Failed\", \"seconds\": 5.0, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:20:00\", \"test\": \"home-01\", \"result\": \"Failed\", \"failure\": \"env\", \"seconds\": 1.0, \"kind\": \"run\"}\n{\"at\": \"2026-12-01T09:30:00\", \"test\": \"LoginTests/test_login\", \"result\": \"Skipped\", \"seconds\": 0, \"kind\": \"test\"}\n{\"at\": \"2026-12-01T09:40:00\", \"test\": \"home-01\", \"result\": \"Passed\", \"seconds\": 2.5, \"kind\": \"run\", \"app\": {\"branch\": \"dev\"}}\n"
+   },
+   "stdin": "{\"jsonrpc\": \"2.0\", \"method\": \"initialize\", \"id\": 1, \"params\": {\"protocolVersion\": \"2025-03-26\", \"clientInfo\": {\"name\": \"golden\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"notifications/initialized\"}\nnot json\n\n{\"jsonrpc\": \"2.0\", \"method\": \"ping\", \"id\": 2}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/list\", \"id\": 3}\n{\"jsonrpc\": \"2.0\", \"method\": \"initialize\", \"id\": 4, \"params\": {\"protocolVersion\": \"1999-01-01\"}}\n{\"jsonrpc\": \"2.0\", \"method\": \"foo/bar\", \"id\": 5}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 6, \"params\": {\"name\": \"get_testing_guide\", \"arguments\": {\"why\": \"처음 읽기\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 7, \"params\": {\"name\": \"no_such_tool\", \"arguments\": {}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 8, \"params\": {\"name\": \"read_scenario\", \"arguments\": {}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 9, \"params\": {\"name\": \"read_scenario\", \"arguments\": {\"name\": \"login.qa.yml\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 10, \"params\": {\"name\": \"read_scenario\", \"arguments\": {\"name\": \"open-app\", \"kind\": \"step\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 11, \"params\": {\"name\": \"read_scenario\", \"arguments\": {\"name\": \"../evil\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 12, \"params\": {\"name\": \"recorded_steps\", \"arguments\": {}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 13, \"params\": {\"name\": \"list_common_steps\", \"arguments\": {}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 14, \"params\": {\"name\": \"list_scenarios\", \"arguments\": {}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 15, \"params\": {\"name\": \"find_ids\", \"arguments\": {\"query\": \"Login\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 16, \"params\": {\"name\": \"tap_point\", \"arguments\": {\"x\": 1, \"y\": 2}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 17, \"params\": {\"name\": \"report_issue\", \"arguments\": {\"title\": \"t\", \"severity\": \"높음\", \"steps\": [\"tap: A\"], \"expected\": \"e\", \"actual\": \"a\", \"reproduced\": false}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 18, \"params\": {\"name\": \"save_scenario\", \"arguments\": {\"name\": \"Bad Name\", \"title\": \"x\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 19, \"params\": {\"name\": \"logs\", \"arguments\": {\"since\": \"1m\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 20, \"params\": {\"name\": \"screenshot\", \"arguments\": {}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 21, \"params\": {\"name\": \"report_issue\", \"arguments\": {\"title\": \"버튼이 안 눌림 hunter2secret\", \"severity\": \"중간\", \"steps\": [\"launch\", \"tap: LoginViewController.loginButton\"], \"expected\": \"홈\", \"actual\": \"그대로\", \"reproduced\": true}}}\n",
+   "read": [
+    "ai/log.jsonl",
+    "ai/meta.json",
+    "ai/now.json",
+    "ai/issues.md",
+    "ai/issues.jsonl"
+   ]
+  },
+  {
+   "name": "mcp-tools-direct",
+   "kind": "cli",
+   "args": [
+    "mcp",
+    "serve"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "env": {
+    "QAKIT_AI_DIR": "{TMP}/ai",
+    "QAKIT_TOUCH": "direct"
+   },
+   "stdin": "{\"jsonrpc\": \"2.0\", \"method\": \"initialize\", \"id\": 1, \"params\": {\"protocolVersion\": \"2025-03-26\", \"clientInfo\": {\"name\": \"golden\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/list\", \"id\": 2}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 3, \"params\": {\"name\": \"tap_point\", \"arguments\": {\"x\": 1}}}\n"
+  },
+  {
+   "name": "mcp-release",
+   "kind": "cli",
+   "args": [
+    "--build",
+    "release",
+    "mcp"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  configuration: Debug\n  bundleId: com.example.demo\n  release:\n    bundleId: com.example.demo.rel\nsimulator: iPhone 17\nlanguage: ko\nlocale: ko_KR\npermissions: [location]\nsecrets: ./secrets.txt\nautoid: embedded\nswiftui: off\nsync: off\nworktree:\n  update: off\n"
+   },
+   "env": {
+    "QAKIT_AI_DIR": "{TMP}/ai"
+   },
+   "stdin": "{\"jsonrpc\": \"2.0\", \"method\": \"initialize\", \"id\": 1, \"params\": {\"clientInfo\": {\"name\": \"c\"}}}\n"
+  },
+  {
+   "name": "mcp-device",
+   "kind": "cli",
+   "args": [
+    "mcp"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "kit": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/dump": [
+      {
+       "ok": true,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Window @0,0 402x874\n    Other #LoginViewController.view @0,0 402x874\n      TextField #LoginViewController.emailField \"이메일\" @16,200 370x44\n      SecureTextField #LoginViewController.passwordField \"비밀번호\" @16,260 370x44\n      Button #LoginViewController.loginButton \"로그인\" @16,320 370x44\n      Button \"닫기\" @350,40 40x40\n      Button \"닫기\" @350,800 40x40\n"
+      },
+      {
+       "ok": true,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Window @0,0 402x874\n    Other #LoginViewController.view @0,0 402x874\n      TextField #LoginViewController.emailField \"이메일\" @16,200 370x44\n      SecureTextField #LoginViewController.passwordField \"비밀번호\" @16,260 370x44\n      Button #LoginViewController.loginButton \"로그인\" @16,320 370x44\n      Button \"닫기\" @350,40 40x40\n      Button \"닫기\" @350,800 40x40\n"
+      },
+      {
+       "ok": true,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Window @0,0 402x874\n    Other #LoginViewController.view @0,0 402x874\n      TextField #LoginViewController.emailField \"이메일\" @16,200 370x44\n      SecureTextField #LoginViewController.passwordField \"비밀번호\" @16,260 370x44\n      Button #LoginViewController.loginButton \"로그인\" @16,320 370x44\n      Button \"닫기\" @350,40 40x40\n      Button \"닫기\" @350,800 40x40\n"
+      },
+      {
+       "ok": true,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Other #HomeViewController.view @0,0 402x874\n    StaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\n    Button #HomeViewController.settingsButton \"설정\" @300,100 80x44\n    Button \"로그아웃 hunter2secret\" @16,800 370x44\n"
+      },
+      {
+       "ok": true,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Window @0,0 402x874\n    Other #LoginViewController.view @0,0 402x874\n      TextField #LoginViewController.emailField \"이메일\" value=\"user@example.com\" @16,200 370x44\n      SecureTextField #LoginViewController.passwordField \"비밀번호\" @16,260 370x44\n      Button #LoginViewController.loginButton \"로그인\" @16,320 370x44\n      Button \"닫기\" @350,40 40x40\n      Button \"닫기\" @350,800 40x40\n"
+      },
+      {
+       "ok": true,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Window @0,0 402x874\n    Other #LoginViewController.view @0,0 402x874\n      TextField #LoginViewController.emailField \"이메일\" value=\"user@example.com\" @16,200 370x44\n      SecureTextField #LoginViewController.passwordField \"비밀번호\" @16,260 370x44\n      Button #LoginViewController.loginButton \"로그인\" @16,320 370x44\n      Button \"닫기\" @350,40 40x40\n      Button \"닫기\" @350,800 40x40\n"
+      },
+      {
+       "ok": true,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Other #HomeViewController.view @0,0 402x874\n    StaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\n    Button #HomeViewController.settingsButton \"설정\" @300,100 80x44\n    Button \"로그아웃 hunter2secret\" @16,800 370x44\n"
+      }
+     ],
+     "/step": [
+      {
+       "ok": true,
+       "durationMs": 300
+      },
+      {
+       "ok": true,
+       "durationMs": 400
+      },
+      {
+       "ok": true,
+       "durationMs": 500
+      },
+      {
+       "ok": false,
+       "message": "기대 조건 실패: { visible: HomeViewController.titleLable }",
+       "durationMs": 1200,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Other #HomeViewController.view @0,0 402x874\n    StaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\n    Button #HomeViewController.settingsButton \"설정\" @300,100 80x44\n    Button \"로그아웃 hunter2secret\" @16,800 370x44\n"
+      },
+      {
+       "ok": true,
+       "durationMs": 300
+      },
+      {
+       "ok": false,
+       "message": "나타나지 않음: 없는것 (1초)",
+       "durationMs": 1000,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Other #HomeViewController.view @0,0 402x874\n    StaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\n    Button #HomeViewController.settingsButton \"설정\" @300,100 80x44\n    Button \"로그아웃 hunter2secret\" @16,800 370x44\n"
+      }
+     ],
+     "/launch": [
+      {
+       "ok": true,
+       "durationMs": 2000
+      }
+     ]
+    }
+   },
+   "env": {
+    "QAKIT_AI_DIR": "{TMP}/ai"
+   },
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n"
+   },
+   "stdin": "{\"jsonrpc\": \"2.0\", \"method\": \"initialize\", \"id\": 1, \"params\": {\"protocolVersion\": \"2025-03-26\", \"clientInfo\": {\"name\": \"golden\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 2, \"params\": {\"name\": \"screen\", \"arguments\": {}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 3, \"params\": {\"name\": \"tap\", \"arguments\": {\"target\": {\"type\": \"button\", \"label\": \"닫기\"}, \"why\": \"닫기\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 4, \"params\": {\"name\": \"tap\", \"arguments\": {\"target\": \"LoginViewController.loginButton\", \"expect\": {\"visible\": \"HomeViewController.titleLabel\"}}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 5, \"params\": {\"name\": \"type_text\", \"arguments\": {\"into\": \"LoginViewController.emailField\", \"text\": \"user@example.com\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 6, \"params\": {\"name\": \"wait_for\", \"arguments\": {\"target\": \"HomeViewController.titleLabel\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 7, \"params\": {\"name\": \"expect\", \"arguments\": {\"condition\": {\"visible\": \"HomeViewController.titleLable\"}}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 8, \"params\": {\"name\": \"step\", \"arguments\": {\"steps\": [\"tap: HomeViewController.settingsButton\", \"wait: { for: 없는것, timeout: 1 }\", \"tap: X\"]}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 9, \"params\": {\"name\": \"recorded_steps\", \"arguments\": {}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 10, \"params\": {\"name\": \"launch\", \"arguments\": {}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 11, \"params\": {\"name\": \"screen\", \"arguments\": {\"query\": \"button\"}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 12, \"params\": {\"name\": \"screen\", \"arguments\": {\"under\": \"LoginViewController.view\", \"max\": 2}}}\n{\"jsonrpc\": \"2.0\", \"method\": \"tools/call\", \"id\": 13, \"params\": {\"name\": \"screen\", \"arguments\": {\"all\": true}}}\n",
+   "read": [
+    "ai/log.jsonl",
+    "work/ios-run/QA/.qakit/do-steps.jsonl"
+   ]
+  },
+  {
+   "name": "do-steps-empty",
+   "kind": "cli",
+   "args": [
+    "do",
+    "steps"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "do-steps",
+   "kind": "cli",
+   "args": [
+    "do",
+    "steps"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n"
+   }
+  },
+  {
+   "name": "do-save",
+   "kind": "cli",
+   "args": [
+    "do",
+    "save",
+    "login-02",
+    "--title",
+    "로그인: 다시",
+    "--tag",
+    "smoke",
+    "--tag",
+    "새 태그",
+    "--start",
+    "open-app"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n"
+   },
+   "read": [
+    "work/ios-run/QA/scenarios/login-02.qa.yml",
+    "work/ios-run/QA/README.md"
+   ]
+  },
+  {
+   "name": "do-save-draft",
+   "kind": "cli",
+   "args": [
+    "do",
+    "save",
+    "draft-01"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"hide-keyboard: true\", \"at\": \"2026-12-01T10:00:03\"}\n"
+   },
+   "read": [
+    "work/ios-run/QA/scenarios/draft-01.qa.yml"
+   ]
+  },
+  {
+   "name": "do-save-bad-id",
+   "kind": "cli",
+   "args": [
+    "do",
+    "save",
+    "bad-01"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"event\": \"launch\"}\n{\"step\": \"tap: LoginViewController.loginBtn\"}\n"
+   },
+   "read": [
+    "work/ios-run/QA/scenarios/bad-01.qa.yml"
+   ]
+  },
+  {
+   "name": "do-save-bad-name",
+   "kind": "cli",
+   "args": [
+    "do",
+    "save",
+    "bad name!"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "do-save-no-name",
+   "kind": "cli",
+   "args": [
+    "do",
+    "save"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "do-save-exists",
+   "kind": "cli",
+   "args": [
+    "do",
+    "save",
+    "login"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n"
+   }
+  },
+  {
+   "name": "do-save-force",
+   "kind": "cli",
+   "args": [
+    "do",
+    "save",
+    "login",
+    "--force"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"hide-keyboard: true\", \"at\": \"2026-12-01T10:00:03\"}\n"
+   },
+   "read": [
+    "work/ios-run/QA/scenarios/login.qa.yml"
+   ]
+  },
+  {
+   "name": "do-save-empty",
+   "kind": "cli",
+   "args": [
+    "do",
+    "save",
+    "x-01"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "do-save-no-start",
+   "kind": "cli",
+   "args": [
+    "do",
+    "save",
+    "x-01",
+    "--start",
+    "nope"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n"
+   }
+  },
+  {
+   "name": "do-restore-none",
+   "kind": "cli",
+   "args": [
+    "do",
+    "restore"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "do-restore-list",
+   "kind": "cli",
+   "args": [
+    "do",
+    "restore"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps-prev/2026-12-01_10-00-00.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n",
+    "work/ios-run/QA/.qakit/do-steps-prev/2026-12-02_10-00-00.jsonl": "{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"hide-keyboard: true\", \"at\": \"2026-12-01T10:00:03\"}\n",
+    "work/ios-run/QA/.qakit/do-steps-prev/2026-12-03_10-00-00.jsonl": "{}\n"
+   }
+  },
+  {
+   "name": "do-restore-name",
+   "kind": "cli",
+   "args": [
+    "do",
+    "restore",
+    "2026-12-01_10-00-00"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps-prev/2026-12-01_10-00-00.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n",
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"hide-keyboard: true\", \"at\": \"2026-12-01T10:00:03\"}\n"
+   },
+   "read": [
+    "work/ios-run/QA/.qakit/do-steps.jsonl"
+   ],
+   "list_dir": [
+    "work/ios-run/QA/.qakit/do-steps-prev"
+   ]
+  },
+  {
+   "name": "do-restore-missing",
+   "kind": "cli",
+   "args": [
+    "do",
+    "restore",
+    "../x"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "do-empty",
+   "kind": "cli",
+   "args": [
+    "do",
+    " "
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "do-bad-step",
+   "kind": "cli",
+   "args": [
+    "do",
+    "tap"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "do-bad-yaml",
+   "kind": "cli",
+   "args": [
+    "do",
+    "tap: [a"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "do-use-missing",
+   "kind": "cli",
+   "args": [
+    "do",
+    "use: nope"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "do-tap",
+   "kind": "cli",
+   "args": [
+    "do",
+    "tap:",
+    "LoginViewController.loginButton"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/step": [
+      {
+       "ok": true,
+       "durationMs": 300
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/.qakit/do-steps.jsonl"
+   ]
+  },
+  {
+   "name": "do-use",
+   "kind": "cli",
+   "args": [
+    "do",
+    "--no-record",
+    "use: open-app"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/step": [
+      {
+       "ok": true,
+       "durationMs": 300
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/.qakit/do-steps.jsonl"
+   ]
+  },
+  {
+   "name": "do-fail",
+   "kind": "cli",
+   "args": [
+    "do",
+    "wait: HomeViewController.titleLable"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/step": [
+      {
+       "ok": false,
+       "message": "나타나지 않음: HomeViewController.titleLable (5초)",
+       "durationMs": 5000,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Other #HomeViewController.view @0,0 402x874\n    StaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\n    Button #HomeViewController.settingsButton \"설정\" @300,100 80x44\n    Button \"로그아웃 hunter2secret\" @16,800 370x44\n",
+       "files": {
+        "dumps/fail": "x hunter2secret"
+       }
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/results/do-fail-dump.txt",
+    "work/ios-run/QA/.qakit/do-steps.jsonl"
+   ]
+  },
+  {
+   "name": "do-dump",
+   "kind": "cli",
+   "args": [
+    "do",
+    "dump",
+    "--settle",
+    "1"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/dump": [
+      {
+       "ok": true,
+       "dump": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Other #HomeViewController.view @0,0 402x874\n    StaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\n    Button #HomeViewController.settingsButton \"설정\" @300,100 80x44\n    Button \"로그아웃 hunter2secret\" @16,800 370x44\n"
+      }
+     ]
+    }
+   },
+   "read": [
+    "work/ios-run/QA/results/ui-dump.txt"
+   ]
+  },
+  {
+   "name": "do-launch",
+   "kind": "cli",
+   "args": [
+    "do",
+    "launch"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/launch": [
+      {
+       "ok": true,
+       "durationMs": 1500
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n"
+   },
+   "read": [
+    "work/ios-run/QA/.qakit/do-steps.jsonl"
+   ],
+   "list_dir": [
+    "work/ios-run/QA/.qakit/do-steps-prev"
+   ]
+  },
+  {
+   "name": "do-ping",
+   "kind": "cli",
+   "args": [
+    "do",
+    "ping"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/ping": [
+      {
+       "ok": true,
+       "durationMs": 20,
+       "appState": 4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "serve-status-none",
+   "kind": "cli",
+   "args": [
+    "serve",
+    "--status"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "serve-stop-none",
+   "kind": "cli",
+   "args": [
+    "serve",
+    "--stop"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "serve-start",
+   "kind": "cli",
+   "args": [
+    "serve",
+    "--idle",
+    "60",
+    "--no-launch"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "serve": {
+     "/ping": [
+      {
+       "ok": true
+      }
+     ]
+    }
+   },
+   "more": [
+    [
+     "serve"
+    ],
+    [
+     "serve",
+     "--status"
+    ],
+    [
+     "serve",
+     "--stop"
+    ],
+    [
+     "serve",
+     "--status"
+    ]
+   ]
+  },
+  {
+   "name": "save",
+   "kind": "cli",
+   "args": [
+    "save",
+    "-m",
+    "첫 저장"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/history.jsonl": "{\"at\": \"2026-12-01T09:00:00\", \"test\": \"login\", \"result\": \"Passed\", \"seconds\": 3.2, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:10:00\", \"test\": \"login\", \"result\": \"Failed\", \"seconds\": 5.0, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:20:00\", \"test\": \"home-01\", \"result\": \"Failed\", \"failure\": \"env\", \"seconds\": 1.0, \"kind\": \"run\"}\n{\"at\": \"2026-12-01T09:30:00\", \"test\": \"LoginTests/test_login\", \"result\": \"Skipped\", \"seconds\": 0, \"kind\": \"test\"}\n{\"at\": \"2026-12-01T09:40:00\", \"test\": \"home-01\", \"result\": \"Passed\", \"seconds\": 2.5, \"kind\": \"run\", \"app\": {\"branch\": \"dev\"}}\n",
+    "work/ios-run/QA/NOTES.md": "메모\n",
+    "work/ios-run/QA/scenarios/.DS_Store": "x"
+   },
+   "read": [
+    "work/ios-run/QA/qa.lock.json",
+    "home/.qakit/archive/demo/latest/qa.lock.json",
+    "work/ios-run/QA/README.md"
+   ],
+   "list_dir": [
+    "home/.qakit/archive/demo"
+   ]
+  },
+  {
+   "name": "save-prune",
+   "kind": "cli",
+   "args": [
+    "save"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "home/.qakit/archive/demo/2026-11-01T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-02T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-03T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-04T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-05T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-06T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-07T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-08T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-09T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-10T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-11T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-12T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-13T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-14T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-15T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-16T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-17T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-18T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-19T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-20T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-21T000000/x": "x",
+    "home/.qakit/archive/demo/2026-11-22T000000/x": "x"
+   },
+   "list_dir": [
+    "home/.qakit/archive/demo"
+   ]
+  },
+  {
+   "name": "history",
+   "kind": "cli",
+   "args": [
+    "history"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/history.jsonl": "{\"at\": \"2026-12-01T09:00:00\", \"test\": \"login\", \"result\": \"Passed\", \"seconds\": 3.2, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:10:00\", \"test\": \"login\", \"result\": \"Failed\", \"seconds\": 5.0, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:20:00\", \"test\": \"home-01\", \"result\": \"Failed\", \"failure\": \"env\", \"seconds\": 1.0, \"kind\": \"run\"}\n{\"at\": \"2026-12-01T09:30:00\", \"test\": \"LoginTests/test_login\", \"result\": \"Skipped\", \"seconds\": 0, \"kind\": \"test\"}\n{\"at\": \"2026-12-01T09:40:00\", \"test\": \"home-01\", \"result\": \"Passed\", \"seconds\": 2.5, \"kind\": \"run\", \"app\": {\"branch\": \"dev\"}}\n"
+   }
+  },
+  {
+   "name": "history-n",
+   "kind": "cli",
+   "args": [
+    "history",
+    "-n",
+    "2"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/history.jsonl": "{\"at\": \"2026-12-01T09:00:00\", \"test\": \"login\", \"result\": \"Passed\", \"seconds\": 3.2, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:10:00\", \"test\": \"login\", \"result\": \"Failed\", \"seconds\": 5.0, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:20:00\", \"test\": \"home-01\", \"result\": \"Failed\", \"failure\": \"env\", \"seconds\": 1.0, \"kind\": \"run\"}\n{\"at\": \"2026-12-01T09:30:00\", \"test\": \"LoginTests/test_login\", \"result\": \"Skipped\", \"seconds\": 0, \"kind\": \"test\"}\n{\"at\": \"2026-12-01T09:40:00\", \"test\": \"home-01\", \"result\": \"Passed\", \"seconds\": 2.5, \"kind\": \"run\", \"app\": {\"branch\": \"dev\"}}\n"
+   }
+  },
+  {
+   "name": "history-test",
+   "kind": "cli",
+   "args": [
+    "history",
+    "--test",
+    "login"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/history.jsonl": "{\"at\": \"2026-12-01T09:00:00\", \"test\": \"login\", \"result\": \"Passed\", \"seconds\": 3.2, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:10:00\", \"test\": \"login\", \"result\": \"Failed\", \"seconds\": 5.0, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:20:00\", \"test\": \"home-01\", \"result\": \"Failed\", \"failure\": \"env\", \"seconds\": 1.0, \"kind\": \"run\"}\n{\"at\": \"2026-12-01T09:30:00\", \"test\": \"LoginTests/test_login\", \"result\": \"Skipped\", \"seconds\": 0, \"kind\": \"test\"}\n{\"at\": \"2026-12-01T09:40:00\", \"test\": \"home-01\", \"result\": \"Passed\", \"seconds\": 2.5, \"kind\": \"run\", \"app\": {\"branch\": \"dev\"}}\n"
+   }
+  },
+  {
+   "name": "history-missing",
+   "kind": "cli",
+   "args": [
+    "history"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "restore-from-none",
+   "kind": "cli",
+   "args": [
+    "restore",
+    "--from",
+    "demo"
+   ]
+  },
+  {
+   "name": "restore-from-missing",
+   "kind": "cli",
+   "args": [
+    "restore",
+    "--from",
+    "nope"
+   ],
+   "files": {
+    "home/.qakit/archive/demo/latest/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  bundleId: com.example.demo\nsimulator: iPhone 17\nsync: off\nautoid: off\nswiftui: off\nsecrets: ./secrets.txt\nworktree:\n  update: off\n",
+    "home/.qakit/archive/demo/latest/secrets.example.txt": "PASSWORD=\n",
+    "home/.qakit/archive/demo/latest/scenarios/a.qa.yml": "name: A\nsteps:\n  - launch: fresh\n",
+    "home/.qakit/archive/demo/latest/qa.lock.json": "{\"name\": \"demo\", \"savedAt\": \"2026-12-01T10:00:00\", \"message\": \"\", \"kit\": \"0\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}, \"files\": {\"qakit.yml\": \"000000000000\", \"scenarios/a.qa.yml\": \"111111111111\", \"NOTES.md\": \"222222222222\"}}",
+    "home/.qakit/archive/other/latest/qakit.yml": "name: other\n"
+   }
+  },
+  {
+   "name": "restore-from-exists",
+   "kind": "cli",
+   "args": [
+    "restore",
+    "--from",
+    "demo",
+    "--to",
+    "here"
+   ],
+   "files": {
+    "home/.qakit/archive/demo/latest/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  bundleId: com.example.demo\nsimulator: iPhone 17\nsync: off\nautoid: off\nswiftui: off\nsecrets: ./secrets.txt\nworktree:\n  update: off\n",
+    "home/.qakit/archive/demo/latest/secrets.example.txt": "PASSWORD=\n",
+    "home/.qakit/archive/demo/latest/scenarios/a.qa.yml": "name: A\nsteps:\n  - launch: fresh\n",
+    "home/.qakit/archive/demo/latest/qa.lock.json": "{\"name\": \"demo\", \"savedAt\": \"2026-12-01T10:00:00\", \"message\": \"\", \"kit\": \"0\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}, \"files\": {\"qakit.yml\": \"000000000000\", \"scenarios/a.qa.yml\": \"111111111111\", \"NOTES.md\": \"222222222222\"}}",
+    "home/.qakit/archive/other/latest/qakit.yml": "name: other\n",
+    "work/here/qakit.yml": "name: x\n"
+   }
+  },
+  {
+   "name": "restore-from",
+   "kind": "cli",
+   "args": [
+    "restore",
+    "--from",
+    "demo",
+    "--to",
+    "ws/QA"
+   ],
+   "files": {
+    "home/.qakit/archive/demo/latest/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  bundleId: com.example.demo\nsimulator: iPhone 17\nsync: off\nautoid: off\nswiftui: off\nsecrets: ./secrets.txt\nworktree:\n  update: off\n",
+    "home/.qakit/archive/demo/latest/secrets.example.txt": "PASSWORD=\n",
+    "home/.qakit/archive/demo/latest/scenarios/a.qa.yml": "name: A\nsteps:\n  - launch: fresh\n",
+    "home/.qakit/archive/demo/latest/qa.lock.json": "{\"name\": \"demo\", \"savedAt\": \"2026-12-01T10:00:00\", \"message\": \"\", \"kit\": \"0\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}, \"files\": {\"qakit.yml\": \"000000000000\", \"scenarios/a.qa.yml\": \"111111111111\", \"NOTES.md\": \"222222222222\"}}",
+    "home/.qakit/archive/other/latest/qakit.yml": "name: other\n",
+    "work/ws/Demo.xcodeproj/project.pbxproj": "// fake\n",
+    "work/ws/App/A.swift": "final class A: UIView {\n    let b = UIButton()\n}\n"
+   },
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "app": {
+      "name": "Demo",
+      "bundle": "com.example.demo"
+     }
+    }
+   },
+   "list_dir": [
+    "work/ws/QA"
+   ]
+  },
+  {
+   "name": "restore-lock",
+   "kind": "cli",
+   "args": [
+    "restore"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/qa.lock.json": "{\"name\": \"demo\", \"savedAt\": \"2026-12-01T10:00:00\", \"files\": {\"qakit.yml\": \"000000000000\", \"scenarios/gone.qa.yml\": \"111111111111\"}, \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}"
+   },
+   "remove": [
+    "work/ios-run/QA/secrets.txt"
+   ],
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "app": {
+      "name": "Demo",
+      "bundle": "com.example.demo"
+     }
+    }
+   }
+  },
+  {
+   "name": "restore-nolock",
+   "kind": "cli",
+   "args": [
+    "restore"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    },
+    "xcodebuild": {
+     "app": {
+      "name": "Demo",
+      "bundle": "com.example.demo"
+     }
+    }
+   }
+  },
+  {
+   "name": "install-skill",
+   "kind": "cli",
+   "args": [
+    "install-skill"
+   ],
+   "links": {
+    "home/.claude/skills/ios-qa-kit": "/old/kit/skills/ios-qa-kit",
+    "home/.agents/skills/ios-qa-kit": "/other/tool/ios-qa-kit"
+   },
+   "files": {
+    "home/.agents/skills/qa-kit": "내 파일"
+   },
+   "list_links": [
+    "home/.claude/skills",
+    "home/.agents/skills",
+    "home/.local/bin"
+   ]
+  },
+  {
+   "name": "install-skill-again",
+   "kind": "cli",
+   "args": [
+    "install-skill"
+   ],
+   "links": {
+    "home/.claude/skills/qa-kit": "{KIT}/skills/qa-kit",
+    "home/.agents/skills/qa-kit": "/somewhere/else",
+    "home/.local/bin/qakit": "{KIT}/bin/qakit"
+   },
+   "path_first": [
+    "{TMP}/home/.local/bin"
+   ],
+   "list_links": [
+    "home/.claude/skills",
+    "home/.agents/skills",
+    "home/.local/bin"
+   ]
+  },
+  {
+   "name": "install-skill-uninstall",
+   "kind": "cli",
+   "args": [
+    "install-skill",
+    "--uninstall"
+   ],
+   "links": {
+    "home/.claude/skills/qa-kit": "{KIT}/skills/qa-kit",
+    "home/.claude/skills/ios-qa-kit": "/old/kit/skills/ios-qa-kit",
+    "home/.local/bin/qakit": "{KIT}/bin/qakit"
+   },
+   "list_links": [
+    "home/.claude/skills",
+    "home/.agents/skills",
+    "home/.local/bin"
+   ]
+  },
+  {
+   "name": "mcp-install-none",
+   "kind": "cli",
+   "args": [
+    "mcp",
+    "install"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "mcp-install-claude",
+   "kind": "cli",
+   "args": [
+    "mcp",
+    "install",
+    "--claude"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "read": [
+    "work/ios-run/QA/.mcp.json"
+   ]
+  },
+  {
+   "name": "mcp-install-claude-merge",
+   "kind": "cli",
+   "args": [
+    "--build",
+    "release",
+    "mcp",
+    "install",
+    "--claude"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  configuration: Debug\n  bundleId: com.example.demo\n  release:\n    bundleId: com.example.demo.rel\nsimulator: iPhone 17\nlanguage: ko\nlocale: ko_KR\npermissions: [location]\nsecrets: ./secrets.txt\nautoid: embedded\nswiftui: off\nsync: off\nworktree:\n  update: off\n",
+    "work/ios-run/QA/.mcp.json": "{\"mcpServers\": {\"other\": {\"command\": \"x\"}}, \"keep\": 1}"
+   },
+   "read": [
+    "work/ios-run/QA/.mcp.json"
+   ]
+  },
+  {
+   "name": "mcp-install-bad-json",
+   "kind": "cli",
+   "args": [
+    "mcp",
+    "install",
+    "--claude"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.mcp.json": "{bad"
+   }
+  },
+  {
+   "name": "mcp-install-codex-missing",
+   "kind": "cli",
+   "args": [
+    "mcp",
+    "install",
+    "--codex"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "mcp-install-codex",
+   "kind": "cli",
+   "args": [
+    "mcp",
+    "install",
+    "--codex"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake_tools": [
+    "codex"
+   ],
+   "fake": {
+    "tools": {
+     "codex": [
+      {
+       "args": "mcp add qakit",
+       "prefix": true,
+       "out": "added\n"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "mcp-install-codex-fail",
+   "kind": "cli",
+   "args": [
+    "mcp",
+    "install",
+    "--codex",
+    "--claude"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake_tools": [
+    "codex"
+   ],
+   "fake": {
+    "tools": {
+     "codex": [
+      {
+       "args": "mcp add",
+       "prefix": true,
+       "err": "nope\n",
+       "code": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "update-not-git",
+   "kind": "cli",
+   "args": [
+    "update"
+   ]
+  },
+  {
+   "name": "update-app",
+   "kind": "cli",
+   "args": [
+    "update"
+   ],
+   "kit": "QA Kit.app/Contents/kit"
+  },
+  {
+   "name": "update-check",
+   "kind": "cli",
+   "args": [
+    "update",
+    "--check"
+   ],
+   "kit": true,
+   "kit_git": "behind"
+  },
+  {
+   "name": "update-latest",
+   "kind": "cli",
+   "args": [
+    "update"
+   ],
+   "kit": true,
+   "kit_git": "latest"
+  },
+  {
+   "name": "update-ahead",
+   "kind": "cli",
+   "args": [
+    "update"
+   ],
+   "kit": true,
+   "kit_git": "ahead"
+  },
+  {
+   "name": "update-diverged",
+   "kind": "cli",
+   "args": [
+    "update"
+   ],
+   "kit": true,
+   "kit_git": "diverged"
+  },
+  {
+   "name": "update-dirty",
+   "kind": "cli",
+   "args": [
+    "update"
+   ],
+   "kit": true,
+   "kit_git": "dirty"
+  },
+  {
+   "name": "update-no-upstream",
+   "kind": "cli",
+   "args": [
+    "update"
+   ],
+   "kit": true,
+   "kit_git": "no-upstream"
+  },
+  {
+   "name": "update-branch",
+   "kind": "cli",
+   "args": [
+    "update",
+    "--check"
+   ],
+   "kit": true,
+   "kit_git": "branch"
+  },
+  {
+   "name": "update-ff",
+   "kind": "cli",
+   "args": [
+    "update"
+   ],
+   "kit": true,
+   "kit_git": "behind",
+   "links": {
+    "home/.claude/skills/ios-qa-kit": "/old/kit/skills/ios-qa-kit",
+    "home/.local/bin/qakit": "/elsewhere/bin/qakit"
+   },
+   "list_links": [
+    "home/.claude/skills",
+    "home/.local/bin"
+   ]
+  },
+  {
+   "name": "fn-ai-command",
+   "kind": "call",
+   "args": [
+    "ai_command"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-ai-command-tools",
+   "kind": "call",
+   "args": [
+    "ai_command"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake_tools": [
+    "claude",
+    "codex"
+   ],
+   "files": {
+    "work/ios-run/QA/qakit.yml": "name: demo\napp:\n  project: ../Demo.xcodeproj\n  scheme: Demo\n  configuration: Debug\n  bundleId: com.example.demo\n  release:\n    bundleId: com.example.demo.rel\nsimulator: iPhone 17\nlanguage: ko\nlocale: ko_KR\npermissions: [location]\nsecrets: ./secrets.txt\nautoid: embedded\nswiftui: off\nsync: off\nworktree:\n  update: off\n"
+   },
+   "env": {
+    "QAKIT_DUMP_BUILD": "release",
+    "QAKIT_DUMP_SLIM": "0"
+   }
+  },
+  {
+   "name": "fn-ai-events",
+   "kind": "call",
+   "args": [
+    "ai_events",
+    "[{\"type\": \"system\", \"subtype\": \"init\", \"model\": \"claude-opus\", \"mcp_servers\": [{\"name\": \"qakit\", \"status\": \"connected\"}], \"tools\": [\"mcp__qakit__tap\", \"mcp__qakit__screen\", \"Read\"]}, {\"type\": \"system\", \"subtype\": \"init\", \"model\": \"m\", \"mcp_servers\": [{\"name\": \"qakit\", \"status\": \"failed\"}]}, {\"type\": \"system\", \"subtype\": \"init\"}, {\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"  화면을 봅니다  \"}, {\"type\": \"text\", \"text\": \"   \"}, {\"type\": \"tool_use\", \"name\": \"mcp__qakit__tap\", \"input\": {\"target\": \"A\", \"why\": \"열기\"}}, {\"type\": \"tool_use\", \"name\": \"mcp__qakit__screen\", \"input\": {}}, {\"type\": \"tool_use\", \"name\": \"Read\", \"input\": {\"file_path\": \"/x/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}}]}}, {\"type\": \"user\", \"message\": {}}, {\"type\": \"result\", \"result\": \"보고서\", \"total_cost_usd\": 0.12, \"num_turns\": 7, \"is_error\": false, \"subtype\": \"success\"}, {\"type\": \"result\", \"is_error\": true, \"subtype\": \"error_max_turns\"}]",
+    "[{\"type\": \"item.completed\", \"item\": {\"type\": \"agent_message\", \"text\": \" 끝 \"}}, {\"type\": \"item.started\", \"item\": {\"type\": \"assistant_message\", \"message\": \"중간\"}}, {\"type\": \"x\", \"msg\": {\"type\": \"mcp_tool_call\", \"tool\": \"tap\", \"arguments\": {\"target\": \"A\"}}}, {\"type\": \"x\", \"item\": {\"type\": \"tool_call\", \"tool\": \"screen\"}}, {\"type\": \"error\", \"message\": \"망가짐\"}, {\"type\": \"x\", \"item\": {\"type\": \"error\", \"message\": \"아이템 오류\"}}, {\"type\": \"turn.completed\"}]"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-ai-prompts",
+   "kind": "call",
+   "args": [
+    "ai_prompts"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-ai-context",
+   "kind": "call",
+   "args": [
+    "ai_workspace_context"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/history.jsonl": "{\"at\": \"2026-12-01T09:00:00\", \"test\": \"login\", \"result\": \"Passed\", \"seconds\": 3.2, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:10:00\", \"test\": \"login\", \"result\": \"Failed\", \"seconds\": 5.0, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:20:00\", \"test\": \"home-01\", \"result\": \"Failed\", \"failure\": \"env\", \"seconds\": 1.0, \"kind\": \"run\"}\n{\"at\": \"2026-12-01T09:30:00\", \"test\": \"LoginTests/test_login\", \"result\": \"Skipped\", \"seconds\": 0, \"kind\": \"test\"}\n{\"at\": \"2026-12-01T09:40:00\", \"test\": \"home-01\", \"result\": \"Passed\", \"seconds\": 2.5, \"kind\": \"run\", \"app\": {\"branch\": \"dev\"}}\n",
+    "work/ios-run/QA/steps/home.qa.yml": "# 홈 탭까지 간다\nsteps:\n  - use: open-app\n",
+    "work/ios-run/QA/steps/broken.qa.yml": "steps: [\n"
+   }
+  },
+  {
+   "name": "fn-ai-context-android",
+   "kind": "call",
+   "args": [
+    "ai_workspace_context"
+   ],
+   "ws": "android-run",
+   "remove": [
+    "work/android-run/secrets.txt"
+   ]
+  },
+  {
+   "name": "fn-ai-sessions",
+   "kind": "call",
+   "args": [
+    "ai_sessions",
+    "2026-12-01_10-00-00"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/meta.json": "{\"client\": \"Claude Code\", \"goal\": \"\\ub85c\\uadf8\\uc778 \\ud655\\uc778\", \"via\": \"qakit ui\", \"mode\": \"qa\", \"started\": \"2026-12-01T10:00:00\", \"ended\": \"2026-12-01T10:05:30\", \"cost\": 0.5, \"turns_used\": 12, \"code\": 0}",
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/log.jsonl": "{\"at\": \"2026-12-01T10:00:05\", \"tool\": \"tap\", \"ok\": true, \"summary\": \"단계: tap: 옛\"}\n{\"at\": \"2026-12-01T10:00:06\", \"tool\": \"launch\", \"ok\": true, \"summary\": \"✅\"}\n{\"at\": \"2026-12-01T10:00:07\", \"tool\": \"tap\", \"ok\": true, \"summary\": \"단계: tap: A\\n✅ 0.3초\"}\n{\"at\": \"2026-12-01T10:00:08\", \"tool\": \"tap\", \"ok\": false, \"summary\": \"단계: tap: B\"}\n{\"at\": \"2026-12-01T10:00:09\", \"tool\": \"type_text\", \"ok\": true, \"summary\": \"단계: type: { into: C, text: x }\"}\n{\"at\": \"2026-12-01T10:00:10\", \"tool\": \"screen\", \"ok\": true, \"summary\": \"화면\"}\n{\"at\": \"2026-12-01T10:00:11\", \"tool\": \"save_scenario\", \"ok\": true, \"args\": {\"name\": \"login-09\"}, \"summary\": \"저장\"}\n{\"at\": \"2026-12-01T10:00:12\", \"tool\": \"save_scenario\", \"ok\": true, \"summary\": \"저장\"}\n깨진 줄\n",
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/issues.jsonl": "{\"title\": \"버튼 hunter2secret\", \"severity\": \"높음\"}\n",
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/report.md": "# 보고서\n통과 hunter2secret\n",
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/agent.jsonl": "{\"type\": \"system\", \"subtype\": \"init\", \"model\": \"claude-opus\", \"mcp_servers\": [{\"name\": \"qakit\", \"status\": \"connected\"}], \"tools\": [\"mcp__qakit__tap\", \"mcp__qakit__screen\", \"Read\"]}\n{\"type\": \"system\", \"subtype\": \"init\", \"model\": \"m\", \"mcp_servers\": [{\"name\": \"qakit\", \"status\": \"failed\"}]}\n{\"type\": \"system\", \"subtype\": \"init\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"  화면을 봅니다  \"}, {\"type\": \"text\", \"text\": \"   \"}, {\"type\": \"tool_use\", \"name\": \"mcp__qakit__tap\", \"input\": {\"target\": \"A\", \"why\": \"열기\"}}, {\"type\": \"tool_use\", \"name\": \"mcp__qakit__screen\", \"input\": {}}, {\"type\": \"tool_use\", \"name\": \"Read\", \"input\": {\"file_path\": \"/x/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}}]}}\n깨짐\n",
+    "work/ios-run/QA/results/ai/2026-12-02_09-00-00/log.jsonl": "{\"at\": \"2026-12-02T09:00:00\", \"tool\": \"screen\", \"ok\": true, \"summary\": \"x\"}\n",
+    "work/ios-run/QA/results/ai/2026-12-02_09-00-00/meta.json": "{\"client\": \"codex-cli\", \"started\": \"bad\"}",
+    "work/ios-run/QA/results/ai/2026-12-02_09-00-00/agent.jsonl": "{\"type\": \"item.completed\", \"item\": {\"type\": \"agent_message\", \"text\": \" \\ub05d \"}}\n",
+    "work/ios-run/QA/results/ai/file.txt": "x"
+   }
+  },
+  {
+   "name": "fn-ai-sessions-none",
+   "kind": "call",
+   "args": [
+    "ai_sessions"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-ai-engines-none",
+   "kind": "call",
+   "args": [
+    "ai_engines"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-ai-engines",
+   "kind": "call",
+   "args": [
+    "ai_engines"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake_tools": [
+    "claude",
+    "codex"
+   ],
+   "fake": {
+    "tools": {
+     "claude": [
+      {
+       "args": "--version",
+       "out": "2.1.0 (Claude Code)\n"
+      },
+      {
+       "args": "auth status",
+       "out": "{\"loggedIn\": true, \"authMethod\": \"claude.ai\"}"
+      }
+     ],
+     "codex": [
+      {
+       "args": "--version",
+       "out": "codex-cli 0.9.0\n"
+      },
+      {
+       "args": "login status",
+       "err": "Not logged in\n",
+       "code": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "fn-ai-engines-logged-out",
+   "kind": "call",
+   "args": [
+    "ai_engines"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake_tools": [
+    "claude",
+    "codex"
+   ],
+   "fake": {
+    "tools": {
+     "claude": [
+      {
+       "args": "--version",
+       "out": "2.1.0 (Claude Code)\n"
+      },
+      {
+       "args": "auth status",
+       "out": "not json"
+      }
+     ],
+     "codex": [
+      {
+       "args": "--version",
+       "out": "codex-cli 0.9.0\n"
+      },
+      {
+       "args": "login status",
+       "out": "Logged in using ChatGPT\n"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "fn-mcp-yaml",
+   "kind": "call",
+   "args": [
+    "mcp_yaml"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-flow-text",
+   "kind": "call",
+   "args": [
+    "flow_text"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-gesture",
+   "kind": "call",
+   "args": [
+    "gesture_step"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-find-element",
+   "kind": "call",
+   "args": [
+    "find_element",
+    "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Window @0,0 402x874\n    Other #LoginViewController.view @0,0 402x874\n      TextField #LoginViewController.emailField \"이메일\" @16,200 370x44\n      SecureTextField #LoginViewController.passwordField \"비밀번호\" @16,260 370x44\n      Button #LoginViewController.loginButton \"로그인\" @16,320 370x44\n      Button \"닫기\" @350,40 40x40\n      Button \"닫기\" @350,800 40x40\n"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-screen-diff",
+   "kind": "call",
+   "args": [
+    "screen_diff",
+    "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Window @0,0 402x874\n    Other #LoginViewController.view @0,0 402x874\n      TextField #LoginViewController.emailField \"이메일\" @16,200 370x44\n      SecureTextField #LoginViewController.passwordField \"비밀번호\" @16,260 370x44\n      Button #LoginViewController.loginButton \"로그인\" @16,320 370x44\n      Button \"닫기\" @350,40 40x40\n      Button \"닫기\" @350,800 40x40\n",
+    "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Window @0,0 402x874\n    Other #LoginViewController.view @0,0 402x874\n      TextField #LoginViewController.emailField \"이메일\" value=\"user@example.com\" @16,200 370x44\n      SecureTextField #LoginViewController.passwordField \"비밀번호\" @16,260 370x44\n      Button #LoginViewController.loginButton \"로그인\" @16,320 370x44\n      Button \"닫기\" @350,40 40x40\n      Button \"닫기\" @350,800 40x40\n",
+    "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Other #HomeViewController.view @0,0 402x874\n    StaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\n    Button #HomeViewController.settingsButton \"설정\" @300,100 80x44\n    Button \"로그아웃 hunter2secret\" @16,800 370x44\n"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-failure-code",
+   "kind": "call",
+   "args": [
+    "failure_code"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-child-args",
+   "kind": "call",
+   "args": [
+    "qakit_child_args"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA"
+  },
+  {
+   "name": "fn-child-args-slim",
+   "kind": "call",
+   "args": [
+    "qakit_child_args"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    },
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   },
+   "env": {
+    "QAKIT_DUMP_SLIM": "1"
+   }
+  },
+  {
+   "name": "fn-scenario-text",
+   "kind": "call",
+   "args": [
+    "build_scenario_text"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n{\"step\": \"{ tap: HomeViewController.settingsButton, timeout: 3 }\", \"at\": \"2026-12-01T10:00:04\"}\n{\"step\": \"wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\", \"at\": \"2026-12-01T10:00:05\"}\n{\"step\": \"type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\", \"at\": \"2026-12-01T10:00:06\"}\n{\"step\": \"swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\", \"at\": \"2026-12-01T10:00:07\"}\n깨진 줄\n"
+   }
+  }
+ ]
+}

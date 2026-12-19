@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 1,
+  "stderr": "androidframes: 화면 서버에 연결하지 못함: [Errno 61] Connection refused\n",
+  "stdout": ""
+}

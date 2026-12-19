@@ -50,7 +50,7 @@ qakit doctor && qakit build-app && qakit run <시나리오>
 |---|---|
 | `qakit doctor`·`dump-ui`·`run`·`do`·`serve` | 같은 `.qa.yml` 문법, UiAutomator2 상주 실행기 |
 | `qakit build-app` | Gradle 빌드 → 설치 → 권한. 앱이 바뀌면 자동 재빌드 |
-| `qakit ui` 라이브 세션 | 화면 보기 12fps·직접 터치·녹화. 에뮬레이터 GPU 가속이 켜져 있어야 부드럽습니다 (`qakit android setup`이 켬) |
+| 맥 앱(`qakit ui`) 손으로 기록 | 화면 보기 12fps·직접 터치·녹화. 에뮬레이터 GPU 가속이 켜져 있어야 부드럽습니다 (`qakit android setup`이 켬) |
 | `run` 실패 요약 | 그 실행 동안의 앱 크래시·ANR·실패한 요청(OkHttp 로그, 보통 debug 빌드만)·오류 로그가 붙습니다. 결과 폴더에 `logcat.txt`(인증 값 가림)·`crash.txt` |
 
 ## 한계

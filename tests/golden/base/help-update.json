@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit update [-h] [--check] [--build {debug,release}] [--device [기기]]\n                    [--slim] [--no-slim]\n\noptional arguments:\n  -h, --help            show this help message and exit\n  --check               새 버전이 있는지만 확인\n  --build {debug,release}\n                        빌드 종류 (기본 debug)\n  --device [기기]         실기기에서 실행: select(방향키로 고르기, 값 생략 시) · last(지난번 기기) ·\n                        <기기 이름>\n  --slim                SimSlim으로 백그라운드 서비스를 끈 슬림 시뮬레이터에서 실행 — iOS 시뮬레이터의 기본\n                        (simslim이 있으면). 직접 주면 슬림을 못 쓸 때 멈춤 · brew install\n                        mobai-app/tap/simslim\n  --no-slim             슬림 시뮬레이터를 쓰지 않고 qakit.yml의 기본 시뮬레이터에서 실행 (푸시 알림 · 유니버설\n                        링크 시나리오 등)\n",
+  "stderr": ""
+}

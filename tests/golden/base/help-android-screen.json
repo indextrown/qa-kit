@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit android screen [-h] [--avd AVD] [--json]\n\noptional arguments:\n  -h, --help  show this help message and exit\n  --avd AVD   여러 기기 중 이 AVD의 에뮬레이터\n  --json\n",
+  "stderr": ""
+}

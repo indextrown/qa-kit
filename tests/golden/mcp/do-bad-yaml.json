@@ -1,0 +1,15 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 단계를 읽지 못했습니다: [] 형식 오류: [a\n   → 시나리오 단계 문법 그대로: 'tap: X', 'wait: { for: X, timeout: 10 }'\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}

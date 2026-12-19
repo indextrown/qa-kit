@@ -1,0 +1,38 @@
+{
+  "code": 0,
+  "stdout": "작업공간: <TMP>/work/android-run\n✅ JDK: <TMP>/jdk\n✅ Android SDK: <TMP>/sdk\n✅ adb 설치됨\n✅ emulator 설치됨\n✅ AVD: pixel\n✅ AVD 설정 (GPU 가속·하드웨어 키보드)\n✅ 연결된 기기: emulator-5554 sdk emu64a\n✅ Gradle 프로젝트: <TMP>/work/android-run/app-src\n✅ packageName: com.example.droid\n✅ 에뮬레이터(AVD): pixel\n✅ 대상 앱 설치됨\n\n✅ 모두 정상\n",
+  "stderr": "",
+  "calls": [
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "path",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "emulator",
+      "-list-avds"
+    ]
+  ]
+}

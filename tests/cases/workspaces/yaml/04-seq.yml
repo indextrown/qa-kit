@@ -1,0 +1,10 @@
+- one
+-
+  - nested
+  - list
+- key: v
+  other: w
+- - a
+- {x: 1}
+- "quoted"
+-

@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": "a",
+    "build": "release",
+    "command": "doctor",
+    "device": null,
+    "func": "cmd_doctor",
+    "json": false,
+    "secrets": "s",
+    "slim": null,
+    "system": false,
+    "timeout": 20,
+    "workspace": "ws"
+  }
+}

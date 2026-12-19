@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "summarize",
+    "device": null,
+    "func": "cmd_summarize",
+    "secrets": null,
+    "slim": null,
+    "workspace": null,
+    "xcresult": "path/x.xcresult"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "calls": [
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "window",
+      "displays"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "input",
+      "swipe",
+      "108",
+      "2160",
+      "108",
+      "2160",
+      "1500"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "[\n true,\n \"ok\"\n]\n"
+}

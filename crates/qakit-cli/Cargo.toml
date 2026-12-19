@@ -1,0 +1,21 @@
+[package]
+name = "qakit-cli"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "qakit 명령 (clap 트리). 옮기지 않은 명령은 파이썬 bin/qakit에 같은 인자로 넘겨요(D-2)."
+
+[[bin]]
+name = "qakit"
+path = "src/main.rs"
+
+[dependencies]
+fancy-regex.workspace = true
+libc.workspace = true
+regex.workspace = true
+qakit-core.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+regex.workspace = true
+serde_json.workspace = true

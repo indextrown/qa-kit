@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "stdout": "✅ 이미 설치됨: Claude Code 스킬 → <TMP>/home/.claude/skills/qa-kit\n✅ 설치: Codex 스킬 → <TMP>/home/.agents/skills/qa-kit\n✅ 이미 설치됨: qakit 명령 → <TMP>/home/.local/bin/qakit\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "home/.claude/skills (링크)": [
+      "qa-kit -> <KIT>/skills/qa-kit"
+    ],
+    "home/.agents/skills (링크)": [
+      "qa-kit -> <KIT>/skills/qa-kit"
+    ],
+    "home/.local/bin (링크)": [
+      "qakit -> <KIT>/bin/qakit"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "parsed": {
+    "android_command": "rotate",
+    "app": null,
+    "avd": "x",
+    "build": null,
+    "command": "android",
+    "device": null,
+    "func": "cmd_android_rotate",
+    "orientation": "auto",
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

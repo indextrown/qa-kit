@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 결과 파일 없음: <TMP>/work/ios-run/QA/results/latest.xcresult\n   → qakit test를 먼저 실행하세요.\n",
+  "calls": []
+}

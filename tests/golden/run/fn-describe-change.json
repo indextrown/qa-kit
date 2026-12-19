@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n \"빌드 기록 없음\",\n \"앱 경로 App → Other, 브랜치 main → dev, 미커밋 변경 3개 파일, scheme S → S2, configuration Debug → Release\",\n \"커밋 a1 → b2\",\n \"\",\n \"소스 변경\",\n \"브랜치 (git 아님) → main\"\n]\n",
+  "stderr": "",
+  "calls": []
+}

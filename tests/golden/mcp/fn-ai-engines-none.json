@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n {\n  \"id\": \"claude\",\n  \"name\": \"Claude Code\",\n  \"ready\": false,\n  \"note\": \"설치 필요 (claude.com/claude-code)\",\n  \"tested\": true\n },\n {\n  \"id\": \"codex\",\n  \"name\": \"Codex\",\n  \"ready\": false,\n  \"note\": \"설치 필요 (npm i -g @openai/codex)\",\n  \"tested\": false\n }\n]\n",
+  "stderr": "",
+  "calls": []
+}

@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "gen-ids",
+    "device": null,
+    "func": "cmd_gen_ids",
+    "secrets": null,
+    "slim": null,
+    "verify": true,
+    "workspace": null
+  }
+}

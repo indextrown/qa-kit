@@ -1,0 +1,9 @@
+# 로그인해서 홈까지 간다
+name: 로그인
+tags: [smoke]
+steps:
+  - use: open-app
+  - type: { into: LoginViewController.emailField, text: "user@example.com" }
+  - type: { into: LoginViewController.passwordField, text: "${secret.PASSWORD}" }
+  - tap: LoginViewController.loginButton
+  - wait: HomeViewController.titleLabel

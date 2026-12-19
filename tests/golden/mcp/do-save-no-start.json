@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 공통 단계가 없습니다: steps/nope.qa.yml\n",
+  "calls": []
+}

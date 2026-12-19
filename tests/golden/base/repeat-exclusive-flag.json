@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "serve",
+    "device": null,
+    "func": "cmd_serve",
+    "idle": 1800,
+    "no_launch": false,
+    "secrets": null,
+    "slim": null,
+    "status": false,
+    "stop": true,
+    "workspace": null
+  }
+}

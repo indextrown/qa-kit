@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "test",
+    "device": null,
+    "filters": [],
+    "func": "cmd_test",
+    "reset": true,
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

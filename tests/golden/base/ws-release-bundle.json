@@ -1,0 +1,54 @@
+{
+  "code": 0,
+  "stderr": "",
+  "workspace": {
+    "app_override": false,
+    "autoid": "inject",
+    "build": "release",
+    "build_args": [],
+    "build_dir": "<TMP>/work/release-bundle/.build",
+    "bundle_id": "com.example.rel",
+    "cfg": {
+      "app": {
+        "release": {
+          "bundleId": "com.example.rel"
+        },
+        "scheme": "Demo"
+      },
+      "name": "rel"
+    },
+    "config_path": "<TMP>/work/release-bundle/qakit.yml",
+    "configuration": "Release",
+    "device": null,
+    "emulator": "qakit",
+    "id_allow": [],
+    "id_sources": [],
+    "keyboard": "hide",
+    "language": null,
+    "locale": null,
+    "module": "app",
+    "name": "rel",
+    "orientation": "",
+    "package": "",
+    "permissions": [],
+    "platform": "ios",
+    "precheck": null,
+    "project": null,
+    "results_dir": "<TMP>/work/release-bundle/results",
+    "root": "<TMP>/work/release-bundle",
+    "runner_dir": "<TMP>/work/release-bundle/Runner",
+    "scheme": "Demo",
+    "secrets": {},
+    "secrets_path": "<TMP>/work/release-bundle/secrets.txt",
+    "simulator": "iPhone 17",
+    "slim": false,
+    "slim_explicit": false,
+    "state_name": "installed-release",
+    "stock_simulator": "iPhone 17",
+    "swiftui": "auto",
+    "sync_mode": "auto",
+    "variant": "debug",
+    "worktree_base": "develop",
+    "worktree_update": "auto"
+  }
+}

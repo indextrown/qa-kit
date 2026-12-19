@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "parsed": {
+    "android_command": "frames",
+    "app": null,
+    "build": null,
+    "command": "android",
+    "device": null,
+    "func": "cmd_android_frames",
+    "port": 1,
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

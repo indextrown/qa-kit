@@ -1,0 +1,66 @@
+{
+  "code": 0,
+  "stdout": "12-17 10:00:00.100  1234  1234 I MainActivity: started\n",
+  "stderr": "",
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages",
+      "-U",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "--uid=10123"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "crash"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "system"
+    ]
+  ]
+}

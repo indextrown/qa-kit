@@ -1,0 +1,23 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 슬림 시뮬레이터는 iOS 18.5 이상에서만 씁니다 (지금 iOS 17.5).\n   → 그보다 낮으면 재부팅할 때 슬림 설정이 풀립니다. 새 iOS 런타임을 설치하거나 --no-slim으로 실행하세요.\n",
+  "stdout": ""
+}

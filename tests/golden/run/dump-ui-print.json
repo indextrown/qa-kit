@@ -1,0 +1,69 @@
+{
+  "code": 0,
+  "stdout": "screen: HomeViewController\ninteractive: 3, with ID: 2 (67%)\n✅ 저장: <TMP>/work/ios-run/QA/results/ui-dump.txt\n# qakit dump-ui\n# app: com.example.demo\n# screen: HomeViewController\n# interactive: 3, with ID: 2 (67%)\nStaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\nButton #HomeViewController.settingsButton \"설정\" @300,100 80x44\nButton \"로그아웃 •••\" @16,800 370x44\n\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo"
+    ],
+    [
+      "xcodegen",
+      "generate",
+      "--quiet"
+    ],
+    [
+      "xcodebuild",
+      "build-for-testing",
+      "-project",
+      "<TMP>/work/ios-run/QA/Runner/QARunner.xcodeproj",
+      "-scheme",
+      "UITests",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-derivedDataPath",
+      "<TMP>/work/ios-run/QA/.build/runner"
+    ],
+    [
+      "xcodebuild",
+      "test-without-building",
+      "-project",
+      "<TMP>/work/ios-run/QA/Runner/QARunner.xcodeproj",
+      "-scheme",
+      "UITests",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-derivedDataPath",
+      "<TMP>/work/ios-run/QA/.build/runner",
+      "-resultBundlePath",
+      "<TMP>/work/ios-run/QA/results/<DAY>/<HMS>_dump_uitests/result.xcresult",
+      "-only-testing",
+      "UITests/QAKitDumpTests/test_dump"
+    ],
+    [
+      "env",
+      "TEST_RUNNER_QA_ARG_DUMP_MODE=attach",
+      "TEST_RUNNER_QA_ARG_DUMP_SETTLE=3",
+      "TEST_RUNNER_QA_ARG_DUMP_WAIT_ID=HomeViewController.titleLabel",
+      "TEST_RUNNER_QA_BUNDLE_ID=com.example.demo",
+      "TEST_RUNNER_QA_LANGUAGE=ko",
+      "TEST_RUNNER_QA_LOCALE=ko_KR",
+      "TEST_RUNNER_QA_RESULTS_DIR=<TMP>/work/ios-run/QA/results",
+      "TEST_RUNNER_QA_SECRETS_FILE=<TMP>/work/ios-run/QA/secrets.txt",
+      "TEST_RUNNER_QA_SECRET_PASSWORD=hunter2secret",
+      "TEST_RUNNER_QA_SECRET_USER=tester",
+      "TEST_RUNNER_QA_TAPS_FILE=<TMP>/work/ios-run/QA/.qakit/taps.jsonl"
+    ]
+  ]
+}

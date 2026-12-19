@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "[\n {\n  \"name\": \"Kim's iPhone\",\n  \"id\": \"1F2E3D4C-0000-0000-0000-00000000AAAA\",\n  \"udid\": \"00008110-000A11112222801E\",\n  \"model\": \"iPhone 15 Pro\",\n  \"os\": \"18.2\",\n  \"state\": \"connected\",\n  \"transport\": \"wired\",\n  \"developerMode\": true,\n  \"available\": true\n },\n {\n  \"name\": \"Kim's iPhone Mini\",\n  \"id\": \"1F2E3D4C-0000-0000-0000-00000000BBBB\",\n  \"udid\": \"00008110-000B11112222801E\",\n  \"model\": \"iPhone 13 mini\",\n  \"os\": \"18.2\",\n  \"state\": \"connected\",\n  \"transport\": \"localNetwork\",\n  \"developerMode\": true,\n  \"available\": true\n },\n {\n  \"name\": \"Test iPad\",\n  \"id\": \"2A2A2A2A-0000-0000-0000-00000000CCCC\",\n  \"udid\": \"00008120-000C11112222801E\",\n  \"model\": \"iPad Air\",\n  \"os\": \"17.6\",\n  \"state\": \"disconnected\",\n  \"transport\": \"localNetwork\",\n  \"developerMode\": true,\n  \"available\": true\n },\n {\n  \"name\": \"Old Phone\",\n  \"id\": \"3B3B3B3B-0000-0000-0000-00000000DDDD\",\n  \"udid\": \"00008030-000D11112222801E\",\n  \"model\": \"iPhone 11\",\n  \"os\": \"18.2\",\n  \"state\": \"unavailable\",\n  \"transport\": null,\n  \"developerMode\": true,\n  \"available\": false\n },\n {\n  \"name\": \"Dev Off\",\n  \"id\": \"4C4C4C4C-0000-0000-0000-00000000EEEE\",\n  \"udid\": \"00008101-000E11112222801E\",\n  \"model\": \"iPhone 12\",\n  \"os\": \"18.2\",\n  \"state\": \"connected\",\n  \"transport\": \"wired\",\n  \"developerMode\": false,\n  \"available\": true\n }\n]\n"
+}

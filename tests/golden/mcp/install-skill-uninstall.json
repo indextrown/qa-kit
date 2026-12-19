@@ -1,0 +1,13 @@
+{
+  "code": 0,
+  "stdout": "✅ 제거: Claude Code 스킬 (<TMP>/home/.claude/skills/ios-qa-kit)\n✅ 제거: Claude Code 스킬 (<TMP>/home/.claude/skills/qa-kit)\n✅ 제거: qakit 명령 (<TMP>/home/.local/bin/qakit)\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "home/.claude/skills (링크)": [],
+    "home/.agents/skills (링크)": [
+      "<없음>"
+    ],
+    "home/.local/bin (링크)": []
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 보관소에 'nope'이(가) 없습니다.\n   → 보관소 목록: demo, other\n",
+  "calls": []
+}

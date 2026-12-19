@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "base": "main",
+    "build": null,
+    "check": true,
+    "command": "worktree-update",
+    "device": null,
+    "func": "cmd_worktree_update",
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

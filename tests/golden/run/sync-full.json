@@ -1,0 +1,70 @@
+{
+  "code": 0,
+  "stdout": "앱: <TMP>/work/ios-run/Demo.xcodeproj  [main @ abc1234]\n1) 앱 재빌드: 빌드 기록 없음\n앱 빌드 중: Demo (Debug, debug) — 처음엔 몇 분 걸립니다\n✅ 설치: Demo.app → iPhone 17\n✅ 권한 허용: location\n2) ID 상수 재생성\n   소스 2개 → ID 8개 → Runner/UITests/Generated/QAIDs.swift\n3) 테스트 코드 컴파일 확인\n✅    테스트 코드 정상\n✅ 동기화 완료\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "sysctl",
+      "-n",
+      "hw.optional.arm64"
+    ],
+    [
+      "xcodebuild",
+      "build",
+      "-project",
+      "<TMP>/work/ios-run/Demo.xcodeproj",
+      "-scheme",
+      "Demo",
+      "-configuration",
+      "Debug",
+      "-destination",
+      "generic/platform=iOS Simulator",
+      "-derivedDataPath",
+      "<TMP>/work/ios-run/QA/.build/app",
+      "ARCHS=arm64",
+      "ONLY_ACTIVE_ARCH=YES",
+      "-onlyUsePackageVersionsFromResolvedFile"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "install",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "<TMP>/work/ios-run/QA/.build/app/Build/Products/Debug-iphonesimulator/Demo.app"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "privacy",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "grant",
+      "location",
+      "com.example.demo"
+    ],
+    [
+      "xcodegen",
+      "generate",
+      "--quiet"
+    ],
+    [
+      "xcodebuild",
+      "build-for-testing",
+      "-project",
+      "<TMP>/work/ios-run/QA/Runner/QARunner.xcodeproj",
+      "-scheme",
+      "UITests",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-derivedDataPath",
+      "<TMP>/work/ios-run/QA/.build/runner"
+    ]
+  ]
+}

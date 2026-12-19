@@ -1,0 +1,1001 @@
+{
+ "cases": [
+  {
+   "name": "data-read",
+   "files": {
+    "work/ios-run/QA/secrets.txt": "PASSWORD=hunter2-secret\n",
+    "work/ios-run/QA/history.jsonl": "{\"at\": \"2026-12-01T09:00:05\", \"test\": \"login\", \"result\": \"Passed\", \"seconds\": 3.2, \"kind\": \"run\", \"dir\": \"2026-12-01/09-00-00_run_login\", \"via\": \"serve\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}, \"kit\": \"0.68.0\"}\n{\"at\": \"2026-12-01T09:10:30\", \"test\": \"home-01\", \"result\": \"Failed\", \"seconds\": 20.5, \"kind\": \"run\", \"app\": {\"branch\": \"main\", \"commit\": \"abc1234\"}}\n{\"at\": \"2026-12-01T09:20:00\", \"test\": \"login\", \"result\": \"Failed\", \"seconds\": 4.0, \"kind\": \"run\", \"dir\": \"2026-12-01/09-19-50_run_login_iPhone-17\"}\n{\"at\": \"bad\", \"test\": \"x\"}\n깨진 줄\n",
+    "work/ios-run/QA/results/2026-12-01/09-00-00_run_login/summary.txt": "통과 1 / 실패 0\n비번 hunter2-secret\n",
+    "work/ios-run/QA/results/2026-12-01/09-00-00_run_login/output.log": "시나리오 login 시작\n비번 hunter2-secret 입력\ntiming: 전체 12.3초 · 앱 실행 2.0초\n  1.20초  launch\n  3.50초  tap: LoginViewController.loginButton  (끼어드는 화면 0.80초)\n    0.40초  wait: HomeViewController.titleLabel\n  0.30초  expect: 홈\n끝\n",
+    "work/ios-run/QA/results/2026-12-01/09-00-00_run_login/shots/step-1.png": "PNG",
+    "work/ios-run/QA/results/2026-12-01/09-00-00_run_login/screen-1.txt": "Button #a \"로그인\" @0,0 10x10\n",
+    "work/ios-run/QA/results/2026-12-01/09-10-00_run_home-01/output.log": "로그만\n",
+    "work/ios-run/QA/results/2026-12-01/09-10-00_run_home-01/failure.png": "PNG",
+    "work/ios-run/QA/results/2026-12-01/09-10-00_run_home-01/failure.mp4": "MP4",
+    "work/ios-run/QA/results/2026-12-01/09-19-50_run_login_iPhone-17/summary.txt": "통과 0 / 실패 1\n",
+    "work/ios-run/QA/results/2026-12-01/09-30-00_test/output.log": "",
+    "work/ios-run/QA/results/2026-12-02/08-00-00_build-app/output.log": "빌드\n",
+    "work/ios-run/QA/results/2026-12-02/not-a-run/output.log": "",
+    "work/ios-run/QA/results/recordings/2026-12-02_08-00-00.mp4": "MP4",
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/meta.json": "{\"client\": \"claude-code\", \"goal\": \"로그인 확인\", \"via\": \"qakit ui\", \"mode\": \"qa\", \"started\": \"2026-12-01T10:00:00\", \"ended\": \"2026-12-01T10:05:30\", \"code\": 0, \"cost\": 0.12, \"turns_used\": 7}",
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/log.jsonl": "{\"at\": \"2026-12-01T10:00:10\", \"tool\": \"launch\", \"args\": {}, \"ok\": true, \"seconds\": 2.1, \"summary\": \"앱을 켬\"}\n{\"at\": \"2026-12-01T10:00:20\", \"tool\": \"tap\", \"args\": {\"target\": \"LoginViewController.loginButton\"}, \"ok\": true, \"seconds\": 0.8, \"summary\": \"누름\"}\n{\"at\": \"2026-12-01T10:00:30\", \"tool\": \"expect\", \"args\": {\"text\": \"홈\"}, \"ok\": false, \"seconds\": 5.0, \"summary\": \"❌ 없음\"}\n",
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/report.md": "# 보고서\n문제 1개\n",
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/issues.jsonl": "{\"title\": \"버튼이 안 눌림\", \"severity\": \"중간\", \"steps\": [\"launch\"], \"expected\": \"홈\", \"actual\": \"그대로\", \"reproduced\": true, \"n\": 1, \"screenshot\": \"issue-1.jpg\", \"video\": null}\n",
+    "work/ios-run/QA/results/ai/2026-12-01_10-00-00/issue-1.jpg": "JPG",
+    "work/ios-run/QA/results/ai/2026-12-01_11-00-00/meta.json": "{\"client\": \"claude-code\", \"goal\": \"대화\", \"via\": \"qakit ui 대화\", \"mode\": \"chat\", \"started\": \"2026-12-01T11:00:00\", \"pid\": 999999}",
+    "work/ios-run/QA/results/ai/2026-12-01_11-00-00/chat.md": "**나**: 안녕\n\n**AI**: 네\n\n",
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n",
+    "work/ios-run/QA/.qakit/do-steps-prev/2026-12-01_09-00-00.jsonl": "{\"event\": \"launch\", \"at\": \"2026-12-01T09:00:00\"}\n{\"step\": \"tap: A\", \"at\": \"2026-12-01T09:00:01\"}\n{\"step\": \"tap: B\", \"at\": \"2026-12-01T09:00:02\"}\n{\"step\": \"tap: C\", \"at\": \"2026-12-01T09:00:03\"}\n{\"step\": \"tap: D\", \"at\": \"2026-12-01T09:00:04\"}\n"
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/api/info"
+    },
+    {
+     "method": "GET",
+     "path": "/api/runs"
+    },
+    {
+     "method": "GET",
+     "path": "/api/runs",
+     "query": {
+      "limit": "2"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/run",
+     "query": {
+      "dir": "2026-12-01/09-00-00_run_login"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/run",
+     "query": {
+      "dir": "2026-12-01/09-10-00_run_home-01"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/run",
+     "query": {
+      "dir": "../.."
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/run",
+     "query": {
+      "dir": "2026-12-01/없음"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/file",
+     "query": {
+      "dir": "2026-12-01/09-00-00_run_login",
+      "name": "output.log"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/file",
+     "query": {
+      "dir": "2026-12-01/09-00-00_run_login",
+      "name": "shots/step-1.png"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/file",
+     "query": {
+      "dir": "2026-12-01/09-00-00_run_login",
+      "name": "../09-10-00_run_home-01/output.log"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/file",
+     "query": {
+      "dir": "2026-12-01/09-00-00_run_login",
+      "name": "없음.txt"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/scenarios"
+    },
+    {
+     "method": "GET",
+     "path": "/api/coverage"
+    },
+    {
+     "method": "GET",
+     "path": "/api/ai/sessions"
+    },
+    {
+     "method": "GET",
+     "path": "/api/ai/session",
+     "query": {
+      "dir": "ai/2026-12-01_10-00-00"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/ai/session",
+     "query": {
+      "dir": "2026-12-01/09-00-00_run_login"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/ai"
+    },
+    {
+     "method": "GET",
+     "path": "/api/ai",
+     "query": {
+      "since": "2"
+     }
+    }
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "src-and-ids",
+   "files": {
+    "work/ios-run/QA/steps/login-flow.qa.yml": "steps:\n  - use: open-app\n  - tap: LoginViewController.loginButton\n"
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/api/steps-files"
+    },
+    {
+     "method": "GET",
+     "path": "/api/src",
+     "query": {
+      "list": "1"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/src",
+     "query": {
+      "kind": "scenario",
+      "name": "login"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/src",
+     "query": {
+      "kind": "step",
+      "name": "open-app"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/src",
+     "query": {
+      "kind": "scenario",
+      "name": "없음"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/src",
+     "query": {
+      "kind": "other",
+      "name": "login"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/src",
+     "query": {
+      "kind": "scenario",
+      "name": "../x"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/ids"
+    },
+    {
+     "method": "GET",
+     "path": "/api/ids",
+     "query": {
+      "q": "login"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/ids",
+     "query": {
+      "q": "없는것"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/do-steps"
+    },
+    {
+     "method": "GET",
+     "path": "/api/taps"
+    },
+    {
+     "method": "GET",
+     "path": "/api/taps",
+     "query": {
+      "since": "0"
+     }
+    }
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "src-check",
+   "requests": [
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "scenario",
+      "name": "x",
+      "text": "steps:\n  - tap: Nope.id\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "scenario",
+      "name": "x",
+      "text": "title: \"열림\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "scenario",
+      "name": "x",
+      "text": "title: t\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "scenario",
+      "name": "x",
+      "text": "steps: 3\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "scenario",
+      "name": "x",
+      "text": "steps:\n  - use: no-such-step\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "scenario",
+      "name": "x",
+      "text": "tags: [smoke, a]\nsteps:\n  - use: open-app\n  - tap: LoginViewController.loginButton\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "scenario",
+      "name": "x",
+      "text": "tags: solo\nsteps:\n  - launch\n  - repeat:\n      times: 2\n      steps:\n        - tap: LoginViewController.loginButton\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "scenario",
+      "name": "x",
+      "text": "steps:\n  - launch\ninterrupts:\n  - when: { id: Alert.ok }\n    do:\n      - tap: Alert.ok\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "step",
+      "name": "open-app",
+      "text": "steps:\n  - use: open-app\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "step",
+      "name": "helper",
+      "text": "steps:\n  - launch\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "scenario",
+      "name": "../bad",
+      "text": "steps: []\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/check",
+     "body": {
+      "kind": "nope",
+      "name": "x",
+      "text": "steps: []\n"
+     }
+    }
+   ],
+   "files": {},
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "src-save",
+   "requests": [
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "scenario",
+      "name": "../bad",
+      "text": "steps: []\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "scenario",
+      "name": "login",
+      "text": "steps: []\n",
+      "create": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "scenario",
+      "name": "없음",
+      "text": "steps: []\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "scenario",
+      "name": "login",
+      "text": "steps:\n  - launch\n",
+      "baseHash": "0000000000000000000000000000000000000000"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "scenario",
+      "name": "new-one",
+      "text": "title: \"열림\n",
+      "create": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "scenario",
+      "name": "new-one",
+      "text": "title: t\n",
+      "create": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "scenario",
+      "name": "new-one",
+      "text": "title: 새 시나리오\ntags: [smoke]\nsteps:\n  - launch\n  - tap: Nope.id",
+      "create": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "step",
+      "name": "new-step",
+      "text": "steps:\n  - launch\n",
+      "create": true
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/src",
+     "query": {
+      "kind": "scenario",
+      "name": "new-one"
+     }
+    }
+   ],
+   "read": [
+    "scenarios/new-one.qa.yml",
+    "steps/new-step.qa.yml",
+    "README.md"
+   ],
+   "files": {},
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "src-save-hash",
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/api/src",
+     "query": {
+      "kind": "scenario",
+      "name": "home-02"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "scenario",
+      "name": "home-02",
+      "text": "title: 홈 목록\nsteps:\n  - launch\n",
+      "baseHash": "409ea7bcf72a1b134414b1e0b6352765a9a22f39"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/src/save",
+     "body": {
+      "kind": "scenario",
+      "name": "home-02",
+      "text": "steps: []\n",
+      "baseHash": "409ea7bcf72a1b134414b1e0b6352765a9a22f39"
+     }
+    }
+   ],
+   "read": [
+    "scenarios/home-02.qa.yml",
+    "README.md"
+   ],
+   "files": {},
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "steps-and-drafts",
+   "files": {
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"step\": \"tap: 옛 단계\", \"at\": \"2026-12-01T10:00:00\"}\n{\"event\": \"launch\", \"at\": \"2026-12-01T10:00:01\"}\n{\"step\": \"tap: LoginViewController.loginButton\", \"at\": \"2026-12-01T10:00:02\"}\n{\"step\": \"wait: HomeViewController.titleLabel\", \"at\": \"2026-12-01T10:00:03\"}\n",
+    "work/ios-run/QA/.qakit/do-steps-prev/2026-12-01_09-00-00.jsonl": "{\"event\": \"launch\", \"at\": \"2026-12-01T09:00:00\"}\n{\"step\": \"tap: A\", \"at\": \"2026-12-01T09:00:01\"}\n{\"step\": \"tap: B\", \"at\": \"2026-12-01T09:00:02\"}\n{\"step\": \"tap: C\", \"at\": \"2026-12-01T09:00:03\"}\n{\"step\": \"tap: D\", \"at\": \"2026-12-01T09:00:04\"}\n"
+   },
+   "requests": [
+    {
+     "method": "POST",
+     "path": "/api/do-steps",
+     "body": {
+      "steps": "nope"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/do-steps",
+     "body": {
+      "steps": [
+       "tap: A",
+       " "
+      ]
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/do-steps",
+     "body": {
+      "steps": [
+       " tap: LoginViewController.loginButton ",
+       "wait: HomeViewController.titleLabel",
+       "tap: X"
+      ]
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/do-steps"
+    },
+    {
+     "method": "POST",
+     "path": "/api/do-steps/restore",
+     "body": {
+      "name": "없음"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/do-steps/restore",
+     "body": {
+      "name": "2026-12-01_09-00-00"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/do-steps"
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft",
+     "body": {
+      "name": "잘못된 이름!"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft",
+     "body": {
+      "name": "d1",
+      "start": "no-such"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft",
+     "body": {
+      "name": "d1",
+      "title": "초안",
+      "tags": [
+       "smoke",
+       "bad tag",
+       "x"
+      ],
+      "start": "open-app"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft",
+     "body": {
+      "name": "login"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft/save",
+     "body": {
+      "name": "none",
+      "text": "steps: []\n"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft/save",
+     "body": {
+      "name": "d1",
+      "text": 5
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft/save",
+     "body": {
+      "name": "d1",
+      "text": "title: \"열림\n",
+      "merged": 2,
+      "fromLaunch": false
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft/save",
+     "body": {
+      "name": "d1",
+      "text": "steps:\n  - launch\n  - tap: Nope.id\n  - repeat:\n      times: 2\n      steps:\n        - tap: A\n",
+      "merged": "3"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft/publish",
+     "body": {
+      "name": "d1"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/draft/verify",
+     "body": {
+      "name": "none"
+     }
+    }
+   ],
+   "read": [
+    ".qakit/do-steps.jsonl",
+    ".qakit/drafts/d1.qa.yml",
+    ".qakit/drafts/login.qa.yml"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "guards",
+   "requests": [
+    {
+     "method": "POST",
+     "path": "/api/run",
+     "body": {}
+    },
+    {
+     "method": "POST",
+     "path": "/api/run",
+     "body": {
+      "scenarios": [
+       "bad name!"
+      ],
+      "tags": [
+       "no good"
+      ]
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/job/stop",
+     "body": {}
+    },
+    {
+     "method": "POST",
+     "path": "/api/touch",
+     "body": {
+      "kind": "tap",
+      "x": "a"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/touch",
+     "body": {
+      "kind": "swipe",
+      "x": 0.1,
+      "y": 0.2
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/touch",
+     "body": {
+      "kind": "press"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/do",
+     "body": {
+      "step": ""
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/do",
+     "body": {
+      "step": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/record/stop",
+     "body": {}
+    },
+    {
+     "method": "POST",
+     "path": "/api/ai/stop",
+     "body": {}
+    },
+    {
+     "method": "POST",
+     "path": "/api/ai/chat/new",
+     "body": {}
+    },
+    {
+     "method": "POST",
+     "path": "/api/ai/start",
+     "body": {
+      "goal": ""
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/ai/start",
+     "body": {
+      "goal": "g",
+      "name": "Bad_Name"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/ai/start",
+     "body": {
+      "goal": "g",
+      "start": "no-such"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/ai/start",
+     "body": {
+      "goal": "g",
+      "fromSession": "2026-12-01/x"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/ai/chat",
+     "body": {
+      "message": ""
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/nope",
+     "body": {}
+    },
+    {
+     "method": "GET",
+     "path": "/api/job"
+    },
+    {
+     "method": "GET",
+     "path": "/api/job",
+     "query": {
+      "from": "3"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/busy"
+    },
+    {
+     "method": "GET",
+     "path": "/api/record"
+    },
+    {
+     "method": "GET",
+     "path": "/api/ai/job"
+    },
+    {
+     "method": "GET",
+     "path": "/api/nope"
+    }
+   ],
+   "files": {},
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "worktree-config",
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/api/worktree"
+    },
+    {
+     "method": "POST",
+     "path": "/api/worktree/config",
+     "body": {
+      "base": "bad branch"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/worktree/config",
+     "body": {
+      "mode": "sometimes"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/worktree/config",
+     "body": {
+      "base": "develop",
+      "mode": "warn"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/worktree/config",
+     "body": {
+      "mode": "auto"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/worktree/update",
+     "body": {
+      "base": "bad branch"
+     }
+    }
+   ],
+   "read": [
+    "qakit.yml"
+   ],
+   "files": {},
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "workspaces",
+   "files": {
+    "home/.qakit/workspaces.json": "{\"{TMP}/work/other\": {\"name\": \"other\", \"platform\": \"android\", \"last\": \"2026-12-01T09:00:00\"}, \"{TMP}/work/gone\": {\"name\": \"gone\", \"platform\": \"ios\", \"last\": \"2026-12-02T09:00:00\"}, \"{TMP}/work/ios-run/QA\": {\"name\": \"demo\", \"platform\": \"ios\", \"build\": \"debug\", \"last\": \"2026-11-01T09:00:00\"}}",
+    "work/other/qakit.yml": "name: other\nplatform: android\napp:\n  package: com.example.other\n"
+   },
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/api/workspaces"
+    },
+    {
+     "method": "POST",
+     "path": "/api/workspaces/open",
+     "body": {
+      "path": "{TMP}/work/nowhere"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/api/workspaces/open",
+     "body": {
+      "path": "{TMP}/work/ios-run/QA"
+     }
+    }
+   ],
+   "read": [
+    "{HOME}/.qakit/workspaces.json"
+   ],
+   "ws": "ios-run",
+   "cwd": "QA",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

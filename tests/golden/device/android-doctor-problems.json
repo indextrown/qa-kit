@@ -1,0 +1,16 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "emulator",
+      "-list-avds"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 문제 2개\n",
+  "stdout": "✅ JDK: <TMP>/jdk\n✅ Android SDK: <TMP>/sdk\n✅ adb 설치됨\n✅ emulator 설치됨\n✅ AVD: qakit, pixel\n❌ AVD 설정이 qakit용이 아님: pixel (GPU 가속이 꺼지면 라이브 화면 1fps 안팎, 하드웨어 키보드가 없으면 소프트 키보드가 버튼을 가림)\n   → qakit android setup --avd <이름> 으로 맞춘 뒤 에뮬레이터 다시 켜기\n❌ 응답 없는 기기: ZZ(offline)\n   → unauthorized면 기기에서 USB 디버깅 허용\n\n"
+}

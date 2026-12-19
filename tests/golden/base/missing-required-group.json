@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stderr": "usage: qakit swiftui-ids [-h] (--list | --insert | --restore)\n                         [--build {debug,release}] [--device [기기]] [--slim]\n                         [--no-slim]\nqakit swiftui-ids: error: one of the arguments --list --insert --restore is required\n",
+  "stdout": ""
+}

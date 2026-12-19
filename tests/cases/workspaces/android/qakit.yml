@@ -1,0 +1,12 @@
+name: droid
+platform: Android
+app:
+  project: ../droid-app
+  module: mobile
+  variant: stagingDebug
+  packageName: com.example.droid
+  release:
+    variant: prodRelease
+emulator: pixel
+orientation: landscape
+keyboard: show

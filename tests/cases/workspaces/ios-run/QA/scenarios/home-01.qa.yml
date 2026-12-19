@@ -1,0 +1,6 @@
+name: 홈 설정 열기
+tags: [smoke, home]
+steps:
+  - use: open-app
+  - tap: HomeViewController.settingsButton
+  - wait: { label: "설정" }

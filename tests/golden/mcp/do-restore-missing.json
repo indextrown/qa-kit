@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 이전 기록이 없습니다: ../x\n   → qakit do restore 로 목록 보기\n",
+  "calls": []
+}

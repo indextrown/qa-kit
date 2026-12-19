@@ -1,0 +1,20 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "✅ 이미 실행 중: emulator-5554\n"
+}

@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "show",
+    "device": null,
+    "func": "cmd_show",
+    "no_launch": true,
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "code": 0,
+  "stdout": "✅ 옮김: Claude Code 스킬 <TMP>/home/.claude/skills/ios-qa-kit → <TMP>/home/.claude/skills/qa-kit  (이제 /qa-kit, $qa-kit으로 부릅니다)\n✅ 이미 설치됨: Claude Code 스킬 → <TMP>/home/.claude/skills/qa-kit\n⚠️  건너뜀: <TMP>/home/.agents/skills/qa-kit가 이미 있습니다 (링크 아님). 직접 확인하세요.\n✅ 설치: qakit 명령 → <TMP>/home/.local/bin/qakit\n⚠️  ~/.local/bin이 PATH에 없습니다. 셸 설정에 추가하세요: export PATH=\"$HOME/.local/bin:$PATH\"\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "home/.claude/skills (링크)": [
+      "qa-kit -> <KIT>/skills/qa-kit"
+    ],
+    "home/.agents/skills (링크)": [
+      "ios-qa-kit -> /other/tool/ios-qa-kit",
+      "qa-kit (파일)"
+    ],
+    "home/.local/bin (링크)": [
+      "qakit -> <KIT>/bin/qakit"
+    ]
+  }
+}

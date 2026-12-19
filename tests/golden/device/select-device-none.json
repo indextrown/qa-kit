@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ --device select는 터미널에서만 고를 수 있습니다.\n   → --device \"<이름>\"으로 지정하세요. 기기 목록:\n   (페어링된 기기 없음)\n",
+  "stdout": ""
+}

@@ -1,0 +1,18 @@
+{
+  "code": 0,
+  "parsed": {
+    "action": [
+      "tap",
+      "0.5",
+      "0.9"
+    ],
+    "app": null,
+    "build": null,
+    "command": "touch",
+    "device": null,
+    "func": "cmd_touch",
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

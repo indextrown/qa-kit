@@ -1,0 +1,16 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "emulator",
+      "-list-avds"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 문제 1개\n",
+  "stdout": "✅ JDK: <TMP>/jdk\n✅ Android SDK: <TMP>/sdk\n✅ adb 설치됨\n✅ emulator 설치됨\n❌ AVD 없음\n   → qakit android setup\n✅ AVD 설정 (GPU 가속·하드웨어 키보드)\n✅ 연결된 기기: (없음 — qakit android boot)\n\n"
+}

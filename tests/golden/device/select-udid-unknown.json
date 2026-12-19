@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n \"simulator\": \"AAAAAAAA-0000-0000-0000-000000000001 (qakit slim)\",\n \"slim\": true,\n \"slim_explicit\": false,\n \"stock_simulator\": \"AAAAAAAA-0000-0000-0000-000000000001\",\n \"state_name\": \"installed-slim\",\n \"device\": null,\n \"secrets_path\": \"<TMP>/work/udid-sim/secrets.txt\"\n}\n"
+}

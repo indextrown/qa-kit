@@ -1,0 +1,8 @@
+steps:
+- tap: a
+- if: x
+  then:
+  - tap: b
+  else:
+    - tap: c
+- repeat: {times: 2, steps: [{tap: d}]}

@@ -1,0 +1,61 @@
+{
+  "code": 0,
+  "stderr": "",
+  "workspace": {
+    "app_override": false,
+    "autoid": "inject",
+    "build": "debug",
+    "build_args": [],
+    "build_dir": "<TMP>/work/android/.build",
+    "bundle_id": "",
+    "cfg": {
+      "app": {
+        "module": "mobile",
+        "packageName": "com.example.droid",
+        "project": "../droid-app",
+        "release": {
+          "variant": "prodRelease"
+        },
+        "variant": "stagingDebug"
+      },
+      "emulator": "pixel",
+      "keyboard": "show",
+      "name": "droid",
+      "orientation": "landscape",
+      "platform": "Android"
+    },
+    "config_path": "<TMP>/work/android/qakit.yml",
+    "configuration": "Debug",
+    "device": null,
+    "emulator": "pixel",
+    "id_allow": [],
+    "id_sources": [],
+    "keyboard": "show",
+    "language": null,
+    "locale": null,
+    "module": "mobile",
+    "name": "droid",
+    "orientation": "landscape",
+    "package": "com.example.droid",
+    "permissions": [],
+    "platform": "android",
+    "precheck": null,
+    "project": "<TMP>/work/droid-app",
+    "results_dir": "<TMP>/work/android/results",
+    "root": "<TMP>/work/android",
+    "runner_dir": "<TMP>/work/android/Runner",
+    "scheme": "",
+    "secrets": {},
+    "secrets_path": "<TMP>/work/android/secrets.txt",
+    "simulator": "iPhone 17",
+    "slim": false,
+    "slim_explicit": false,
+    "state_name": "installed",
+    "stock_simulator": "iPhone 17",
+    "swiftui": "auto",
+    "sync_mode": "auto",
+    "variant": "stagingDebug",
+    "worktree_base": "develop",
+    "worktree_update": "auto"
+  }
+}

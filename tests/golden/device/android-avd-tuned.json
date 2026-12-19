@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "false\n\"image.sysdir.1=system-images/x/\\nhw.gpu.enabled=yes\\nhw.gpu.mode=host\\nhw.keyboard=yes\\n\"\n"
+}

@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n \"simulator\": \"iPhone 17\",\n \"slim\": false,\n \"slim_explicit\": false,\n \"stock_simulator\": \"iPhone 17\",\n \"state_name\": \"installed\",\n \"device\": null,\n \"secrets_path\": \"<TMP>/work/android/secrets.txt\"\n}\n"
+}

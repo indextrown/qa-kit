@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "⚠️  codex가 없습니다 — 설치 뒤 아래를 ~/.codex/config.toml에 넣으세요\n\n[mcp_servers.qakit]\ncommand = \"<KIT>/bin/qakit\"\nargs = [\"-w\", \"<TMP>/work/ios-run/QA\", \"--no-slim\", \"mcp\"]\n\n",
+  "stderr": "",
+  "calls": []
+}

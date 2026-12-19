@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: qakit doctor [-h] [--system] [--json] [--timeout TIMEOUT]\n                    [--build {debug,release}] [--device [기기]] [--slim]\n                    [--no-slim]\nqakit doctor: error: argument -h/--help: ignored explicit argument 'x'\n"
+}

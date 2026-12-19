@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "📱 실기기: Test iPad (iPad Air, iOS 17.6, 같은 네트워크 (실행할 때 연결))\n{\n \"simulator\": \"iPhone 17\",\n \"slim\": false,\n \"slim_explicit\": false,\n \"stock_simulator\": \"iPhone 17\",\n \"state_name\": \"installed-device-00008120-000C11112222801E\",\n \"device\": {\n  \"name\": \"Test iPad\",\n  \"id\": \"2A2A2A2A-0000-0000-0000-00000000CCCC\",\n  \"udid\": \"00008120-000C11112222801E\",\n  \"model\": \"iPad Air\",\n  \"os\": \"17.6\",\n  \"state\": \"disconnected\",\n  \"transport\": \"localNetwork\",\n  \"developerMode\": true,\n  \"available\": true\n },\n \"secrets_path\": \"<TMP>/work/minimal/secrets.txt\"\n}\n"
+}

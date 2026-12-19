@@ -5,6 +5,7 @@
 //   press x y 초               · 길게 누르기
 //   swipe x1 y1 x2 y2 초        · 끌기·쓸기 (중간 12번)
 //   down x y · move x y · up x y
+//   sdown x y · smove x y · sup x y   · 손 조작 줄기: 답 없이 바로 (실패만 "err …")
 //   ping
 // 좌표는 화면 대비 0~1. 답: "ok <명령> <ms>" 또는 "err <이유>". stdin이 닫히면 끝난다.
 //   simtouch <udid> --once tap 0.5 0.5     · 한 번만 (확인용)
@@ -147,6 +148,12 @@ func handle(_ line: String) -> String {
     case "down" where n.count >= 2: err = send(n[0], n[1], .down)
     case "move" where n.count >= 2: err = send(n[0], n[1], .move)
     case "up" where n.count >= 2: err = send(n[0], n[1], .up)
+    // 손 조작 줄기: 답도 기다림도 없이 바로 보낸다 (사람이 누르는 대로 16ms마다 오므로 답을 기다리면 밀린다).
+    // 실패는 "err"로만 알리고, 성공은 조용하다.
+    case "sdown" where n.count >= 2, "smove" where n.count >= 2, "sup" where n.count >= 2:
+        let phase: Phase = cmd == "sdown" ? .down : cmd == "sup" ? .up : .move
+        if let e = send(n[0], n[1], phase) { return "err \(e)" }
+        return ""
     default: return "err 모르는 명령 또는 인자 부족: \(line)"
     }
     if let err { return "err \(err)" }
@@ -166,5 +173,6 @@ print("ready \(Int(Date().timeIntervalSince(started) * 1000)) \(digitizer ? "dig
 while let line = readLine() {
     let l = line.trimmingCharacters(in: .whitespaces)
     if l.isEmpty { continue }
-    print(handle(l))
+    let reply = handle(l)
+    if !reply.isEmpty { print(reply) }
 }

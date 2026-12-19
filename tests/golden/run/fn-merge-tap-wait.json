@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "{\n \"scenario\": 1,\n \"list\": 4,\n \"merged\": [\n  [\n   {\n    \"tap\": \"A\",\n    \"expect\": {\n     \"visible\": \"B\"\n    }\n   },\n   {\n    \"tap\": \"C\",\n    \"timeout\": 3,\n    \"expect\": {\n     \"visible\": \"D\"\n    },\n    \"expect-timeout\": 9\n   },\n   {\n    \"tap\": \"E\",\n    \"expect\": \"x\"\n   },\n   {\n    \"wait\": \"F\"\n   },\n   {\n    \"if\": {\n     \"exists\": \"G\"\n    },\n    \"then\": [\n     {\n      \"tap\": \"H\"\n     },\n     {\n      \"wait\": \"I\"\n     }\n    ]\n   },\n   {\n    \"repeat\": {\n     \"times\": 2,\n     \"steps\": [\n      {\n       \"tap\": \"J\"\n      },\n      {\n       \"wait\": \"K\"\n      }\n     ]\n    }\n   },\n   {\n    \"tap\": \"L\"\n   }\n  ],\n  2\n ]\n}\n",
+  "stderr": "",
+  "calls": []
+}

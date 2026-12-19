@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "ui",
+    "device": null,
+    "func": "cmd_ui",
+    "no_open": true,
+    "port": 8080,
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

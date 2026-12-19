@@ -1,0 +1,25 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "base": "main",
+    "branch": "b",
+    "build": null,
+    "command": "init",
+    "device": null,
+    "dir": "d",
+    "force": true,
+    "func": "cmd_init",
+    "git_exclude": true,
+    "in_project": true,
+    "name": "n",
+    "project": "proj",
+    "scheme": "s",
+    "secrets": null,
+    "simulator": "iPhone",
+    "slim": null,
+    "workspace": null,
+    "worktree": true,
+    "worktree_dir": "w"
+  }
+}

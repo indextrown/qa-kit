@@ -1,0 +1,15 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 공통 단계 'nope'이(가) 없습니다: <TMP>/work/ios-run/QA/steps/nope.qa.yml\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}

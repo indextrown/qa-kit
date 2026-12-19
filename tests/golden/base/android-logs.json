@@ -1,0 +1,24 @@
+{
+  "code": 0,
+  "parsed": {
+    "android_command": "logs",
+    "app": null,
+    "avd": null,
+    "build": "release",
+    "command": "android",
+    "crash": true,
+    "device": null,
+    "follow": true,
+    "func": "cmd_android_logs",
+    "grep": "x",
+    "json": true,
+    "level": "W",
+    "lines": 5,
+    "net": true,
+    "package": null,
+    "secrets": null,
+    "since": "10m",
+    "slim": null,
+    "workspace": null
+  }
+}

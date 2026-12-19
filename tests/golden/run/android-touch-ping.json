@@ -1,0 +1,20 @@
+{
+  "code": 0,
+  "stdout": "✅ adb input — 준비 필요 없음\n",
+  "stderr": "",
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ]
+  ]
+}

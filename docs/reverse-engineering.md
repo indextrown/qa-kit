@@ -22,9 +22,9 @@
 |---|---|---|
 | 부품이 어디 있나, 무엇에 의존하나 | `find`, `otool -L`, 실행 중이면 `vmmap <pid>` | Device Hub는 `DeviceKit` + `SimulatorDeviceKitPlugin`으로 SimulatorKit을 불러온다 |
 | ObjC 클래스·메서드·변수 | `scripts/objc-dump.swift` (`objc_copyClassNamesForImage`) | `SimDeviceLegacyHIDClient`의 `initWithDevice:sessionResetQueue:error:sessionResetHandler:` |
-| Swift API (ObjC에 안 보이는 것) | `nm` + `xcrun swift-demangle` (`scripts/macho-tools.py symbols`) | `SimDeviceScreen.register(types:queue:handler:)`, `IndigoDigitizerEvent.init(pointOne:pointTwo:eventType:edge:target:)` |
-| Swift 구조체 필드·CodingKeys | `__swift5_reflstr` 구역 (`macho-tools.py fields`), `strings` | dtuhidd의 `pointOne pointTwo eventType edge target` |
-| 함수 안에서 무엇을 부르나·어떤 값을 넘기나 | 역어셈블 (`macho-tools.py calls/disasm`, lldb) | Device Hub 터치 처리 → `IndigoHIDMessageForMouseNSEvent` |
+| Swift API (ObjC에 안 보이는 것) | `nm` + `xcrun swift-demangle` (`scripts/macho-tools.swift symbols`) | `SimDeviceScreen.register(types:queue:handler:)`, `IndigoDigitizerEvent.init(pointOne:pointTwo:eventType:edge:target:)` |
+| Swift 구조체 필드·CodingKeys | `__swift5_reflstr` 구역 (`macho-tools.swift fields`), `strings` | dtuhidd의 `pointOne pointTwo eventType edge target` |
+| 함수 안에서 무엇을 부르나·어떤 값을 넘기나 | 역어셈블 (`macho-tools.swift calls/disasm`, lldb) | Device Hub 터치 처리 → `IndigoHIDMessageForMouseNSEvent` |
 | 원격 객체(ROCK)의 메서드·블록 형식 | `_protocol_getMethodTypeEncoding` (`scripts/sim-probe.swift`) | `@?<v@?@"IOSurface"@"IOSurface">` |
 | 시뮬레이터 안에서 실제로 무슨 일이 일어나나 | 시뮬레이터 안 로그 (`simctl spawn … log stream`) | backboardd `ignoring digitizer event … from unsupported service` |
 | 왜 죽었나 | 충돌 보고서 `~/Library/Logs/DiagnosticReports/*.ips` | `-[SimHIDVirtualServiceManager serviceForIndigoHIDData:]` assert |
@@ -69,7 +69,7 @@ swift scripts/objc-dump.swift <바이너리> 'LegacyHIDClient'  # 메서드(+/-)
 
 ```bash
 nm <바이너리> | awk '{print $NF}' | xcrun swift-demangle --simplified | grep SimDeviceScreen
-python3 scripts/macho-tools.py symbols <바이너리> 'IndigoDigitizerEvent'     # 주소까지
+xcrun swift scripts/macho-tools.swift symbols <바이너리> 'IndigoDigitizerEvent'     # 주소까지
 ```
 
 읽는 요령:
@@ -95,7 +95,7 @@ strings -a <CoreDeviceUtilities> | grep -n -A6 "^pointOne$"      # CodingKeys �
 Swift 구조체·클래스의 속성 이름은 `__TEXT,__swift5_reflstr` 구역에 남습니다. 메시지 구조를 짐작할 때 씁니다.
 
 ```bash
-python3 scripts/macho-tools.py fields <바이너리>
+xcrun swift scripts/macho-tools.swift fields <바이너리>
 ```
 
 `otool -s __TEXT __swift5_reflstr`로 바로 보면 4바이트씩 뒤집혀 나오므로, 구역 위치(`otool -l`)를 찾아 파일에서 그대로 읽어야 합니다(스크립트가 그렇게 함).
@@ -105,8 +105,8 @@ python3 scripts/macho-tools.py fields <바이너리>
 Swift 함수는 `otool -tV` 출력에 이름표가 없어서 **주소로** 찾습니다.
 
 ```bash
-python3 scripts/macho-tools.py calls  <바이너리> 'LegacyHIDClient\.simDigitizerInputView\(_:touchEvent'   # 부르는 것만
-python3 scripts/macho-tools.py disasm <바이너리> 0x189c0 120                                              # 전체
+xcrun swift scripts/macho-tools.swift calls  <바이너리> 'LegacyHIDClient\.simDigitizerInputView\(_:touchEvent'   # 부르는 것만
+xcrun swift scripts/macho-tools.swift disasm <바이너리> 0x189c0 120                                              # 전체
 # 같은 일을 lldb로 (프로세스에 붙지 않고 파일만 연다)
 lldb --batch -o "target create --arch arm64e <바이너리>" -o "disassemble -s 0x189c0 -c 80"
 ```
@@ -159,13 +159,10 @@ xcrun simctl spawn <UDID> log show --last 30h --style compact --predicate 'proce
 
 ```bash
 ls -t ~/Library/Logs/DiagnosticReports/ | grep -E "backboardd|dtuhidd" | head
-python3 - <<'EOF' ~/Library/Logs/DiagnosticReports/<파일>.ips
-import json, sys
-d = json.loads(open(sys.argv[1]).read().partition('\n')[2])
-th = d["threads"][d.get("faultingThread", 0)]; imgs = d["usedImages"]
-for f in th["frames"][:14]:
-    print(imgs[f["imageIndex"]].get("name"), f.get("symbol"))
-EOF
+# .ips는 첫 줄(요약 JSON) 다음이 본문 JSON — 죽은 스레드의 위 14프레임: 이미지 이름과 심볼
+tail -n +2 ~/Library/Logs/DiagnosticReports/<파일>.ips | jq -r '
+  .usedImages as $img | .threads[.faultingThread // 0].frames[:14][]
+  | "\($img[.imageIndex].name) \(.symbol // "")"' 
 ```
 
 목적지 0x101로 보낸 메시지가 backboardd 안 `SimulatorHID`의 `serviceForIndigoHIDData:` assert로 죽은 것을 보고 "simtouch 메시지는 backboardd의 옛 경로로 간다"는 것을 알았습니다.

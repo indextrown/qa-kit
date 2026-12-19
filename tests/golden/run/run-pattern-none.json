@@ -1,0 +1,6 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "❌ 'zzz-*'에 맞는 시나리오가 없습니다.\n   → scenarios/ 목록: bad-id, home-01, home-02, login\n",
+  "calls": []
+}

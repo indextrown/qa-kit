@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n \"앱 실행 N초 · 단계 N초 (그중 끼어드는 화면 확인 N초)\",\n [\n  \"    N초  wait HomeViewController.titleLabel\",\n  \"    N초  tap LoginViewController.loginButton\"\n ],\n [\n  \"    N초  앱 실행\",\n  \"    N초  tap LoginViewController.loginButton  (끼어드는 화면 N초)\",\n  \"      N초  wait HomeViewController.titleLabel\"\n ]\n]\n",
+  "stderr": "",
+  "calls": []
+}

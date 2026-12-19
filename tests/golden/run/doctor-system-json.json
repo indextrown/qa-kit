@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "stdout": "{\"checks\": [{\"key\": \"xcode\", \"name\": \"Xcode\", \"need\": \"필수\", \"ok\": true, \"unknown\": false, \"detail\": \"Xcode 26.0\", \"hint\": \"\"}, {\"key\": \"simulator\", \"name\": \"iOS 시뮬레이터\", \"need\": \"필수\", \"ok\": true, \"unknown\": false, \"detail\": \"1개\", \"hint\": \"\"}, {\"key\": \"xcodegen\", \"name\": \"xcodegen\", \"need\": \"필수\", \"ok\": true, \"unknown\": false, \"detail\": \"<KIT>/tests/fake-bin/device/xcodegen\", \"hint\": \"\"}, {\"key\": \"git\", \"name\": \"git\", \"need\": \"필수\", \"ok\": true, \"unknown\": false, \"detail\": \"<KIT>/tests/fake-bin/git\", \"hint\": \"\"}, {\"key\": \"claude\", \"name\": \"Claude Code (AI QA)\", \"need\": \"AI\", \"ok\": false, \"unknown\": false, \"detail\": \"없음\", \"hint\": \"npm install -g @anthropic-ai/claude-code\"}, {\"key\": \"codex\", \"name\": \"Codex (AI QA)\", \"need\": \"AI\", \"ok\": false, \"unknown\": false, \"detail\": \"없음\", \"hint\": \"npm install -g @openai/codex\"}, {\"key\": \"java\", \"name\": \"JDK 17 이상\", \"need\": \"안드로이드\", \"ok\": true, \"unknown\": false, \"detail\": \"<TMP>/jdk\", \"hint\": \"\"}, {\"key\": \"adb\", \"name\": \"Android SDK (adb)\", \"need\": \"안드로이드\", \"ok\": true, \"unknown\": false, \"detail\": \"<TMP>/sdk/platform-tools/adb\", \"hint\": \"\"}], \"problems\": 0, \"unknown\": 0}\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcodebuild",
+      "-version"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}
