@@ -211,9 +211,15 @@ struct Move {
 }
 
 /// 실행기가 누르는 자리(`.qakit/taps.jsonl`)로 움직이는 커서. 실행기는 누르기 직전(`tap` · `swipe-…`)과
-/// 직후(`tap-done`)를 남겨요. 직전 기록에 커서를 옮기고, **커서가 닿는 순간** 누름 표시를 해요.
-/// `tap-done`은 화면 전환이 끝난 뒤(실행기의 `waitAppIdle` 다음)에 와서, 거기에 누름 표시를 하면
-/// 화면이 이미 바뀐 뒤 0.5~1초 늦게 눌리는 것처럼 보였어요. 실제 터치는 직전 기록 약 0.07초 뒤에 닿아요(창 사진으로 봄).
+/// 직후(`tap-done`)를 남겨요.
+///
+/// 탭은 tapflow(`dashboard/lib/touchMarks`)처럼 **기록이 오는 순간 그 자리에서 눌러요** — 미끄러져 가지 않아요.
+/// 실제 터치는 직전 기록 약 0.07초 뒤에 닿아서(창 사진으로 봄), 미끄러진 뒤 누르면 화면보다 늦어 보여요
+/// (tapflow도 누르기 전 커서를 먼저 보이면 기기 반응보다 300ms 늦었다고 뺐어요). `tap-done`은 화면 전환이
+/// 끝난 뒤(실행기의 `waitAppIdle` 다음)에 와서 누름 표시에는 쓰지 않아요.
+///
+/// 누름 모양도 tapflow 값: 점이 0.11초(길게 누르기는 뗄 때까지, 3초까지) 있다가, 뗄 때 고리가 0.35초 동안
+/// 커지며 사라져요. 오래 남는 점은 늦은 것처럼 보이고, 남아 있는 동안 창을 계속 다시 그려요.
 #[derive(Default)]
 pub struct Robot {
     pub offset: i64,
@@ -221,10 +227,18 @@ pub struct Robot {
     queue: Vec<(Json, Instant)>,
     robot: Option<Move>,
     ripples: Vec<Mark>,
+    /// 누르고 있는 점 (`at` = 누른 때)
     dot: Option<Mark>,
-    /// 커서가 닿으면 할 누름 표시 (`at` = 닿는 시각)
-    pending: Option<Mark>,
+    /// 점을 뗄 때. 길게 누르기는 `press-done`이 올 때까지 없어요.
+    dot_up: Option<Instant>,
 }
+
+/// 탭 점이 있는 시간 (tapflow `TOUCH_MARK.tapMs`)
+const TAP_HOLD: Duration = Duration::from_millis(110);
+/// 뗄 때 고리 (tapflow `rippleMs`)
+const RIPPLE: Duration = Duration::from_millis(350);
+/// 길게 누르기 점이 가장 오래 있는 시간 (tapflow `maxGestureMs`)
+const MAX_HOLD: Duration = Duration::from_secs(3);
 
 /// 시각 (유닉스 초). f32로는 2^31 근처에서 128초 단위로 뭉개져서 따로 f64로 읽어요.
 fn secs(t: &Json, k: &str) -> f64 {
@@ -282,27 +296,49 @@ impl Robot {
         any
     }
 
-    fn press(&mut self, p: (f32, f32)) {
-        let m = Mark {
+    /// 그 자리에서 눌러요. `hold`가 없으면(길게 누르기) `press-done`이 뗄 때까지.
+    fn press(&mut self, p: (f32, f32), hold: Option<Duration>) {
+        let now = Instant::now();
+        self.release(now);
+        self.dot = Some(Mark {
             x: p.0,
             y: p.1,
+            at: now,
+        });
+        self.dot_up = hold.map(|h| now + h);
+    }
+
+    /// 점을 떼고 고리를 시작해요.
+    fn release(&mut self, at: Instant) {
+        if let Some(d) = self.dot.take() {
+            self.ripples.push(Mark { at, ..d });
+        }
+        self.dot_up = None;
+    }
+
+    /// 커서를 그 자리에 바로 놓아요.
+    fn jump(&mut self, p: (f32, f32), kind: &str) {
+        self.robot = Some(Move {
+            from: p,
+            to: p,
+            kind: kind.to_string(),
             at: Instant::now(),
-        };
-        self.ripples.push(m.clone());
-        self.dot = Some(m);
+            secs: 0.,
+        });
     }
 
     fn here(&self) -> Option<(f32, f32)> {
         self.robot.as_ref().map(|m| m.pos())
     }
 
+    /// 쓸기 · 끌기: 지금 자리에서 미끄러져 가요.
     fn go(&mut self, p: (f32, f32), kind: &str, secs: f32) {
-        // 숨은 뒤(6초 넘게 쉼)의 첫 탭은 그 자리에 바로 나타나요. 지난 실행의 마지막 자리(예: 왼쪽 위 뒤로 단추)에서
-        // 미끄러져 오면 실행을 누르자마자 커서가 엉뚱한 곳에서 튀어나오는 것처럼 보였어요.
+        // 숨은 뒤(6초 넘게 쉼)에는 그 자리에 바로 나타나요. 지난 실행의 마지막 자리(예: 왼쪽 위 뒤로 단추)에서
+        // 미끄러져 오면 엉뚱한 곳에서 튀어나오는 것처럼 보였어요.
         let from = self.here().unwrap_or(p);
-        // 멀수록 조금 더 길게 (0.06 ~ 0.15초) — 실제 터치는 직전 기록 약 0.07초 뒤에 닿아요
+        // 멀수록 조금 더 길게 (0.12 ~ 0.3초)
         let dist = ((p.0 - from.0).powi(2) + (p.1 - from.1).powi(2)).sqrt();
-        let secs = secs.min(0.06 + dist * 0.25).clamp(0.06, 0.15);
+        let secs = secs.min(0.12 + dist * 0.4).clamp(0.08, 0.3);
         self.robot = Some(Move {
             from,
             to: p,
@@ -316,27 +352,26 @@ impl Robot {
         let p = tap_at(t);
         let kind = t.get_str("kind").unwrap_or("tap");
         match kind {
+            "tap" => {
+                self.jump(p, kind);
+                self.press(p, Some(TAP_HOLD));
+            }
+            "press" => {
+                self.jump(p, kind);
+                self.press(p, None);
+            }
+            // 직전 기록과 같은 자리면 이미 눌렀어요. 직전 기록 없이 온 것(놓친 것)만 여기서.
             "tap-done" | "press-done" => {
-                // 보통은 이미 닿아 누름 표시를 했어요. 직전 기록 없이 온 것(옛 기록 · 놓친 것)만 여기서.
-                if let Some(m) = self.pending.take() {
-                    self.press((m.x, m.y));
+                let held = self.dot.is_some() && self.dot_up.is_none();
+                if kind == "press-done" && held {
+                    self.release(Instant::now());
                 } else if self.here().is_none_or(|h| h != p) {
-                    self.go(p, "tap", 0.12);
-                    self.press(p);
+                    self.jump(p, "tap");
+                    self.press(p, Some(TAP_HOLD));
                 }
             }
             "drag-done" => self.go(p, "drag", 0.5),
-            _ => {
-                self.go(p, kind, 0.3);
-                if kind == "tap" || kind == "press" {
-                    let secs = self.robot.as_ref().map_or(0., |m| m.secs);
-                    self.pending = Some(Mark {
-                        x: p.0,
-                        y: p.1,
-                        at: Instant::now() + Duration::from_secs_f32(secs),
-                    });
-                }
-            }
+            _ => self.go(p, kind, 0.3),
         }
     }
 
@@ -352,21 +387,15 @@ impl Robot {
         for t in &due {
             self.handle(t);
         }
-        if let Some(p) = self.pending.clone() {
-            if now >= p.at {
-                self.pending = None;
-                self.press((p.x, p.y));
-            }
-        }
-        self.ripples
-            .retain(|m| now.duration_since(m.at) < Duration::from_millis(800));
-        if self
+        let held_too_long = self
             .dot
             .as_ref()
-            .is_some_and(|m| now.duration_since(m.at) > Duration::from_millis(1500))
-        {
-            self.dot = None;
+            .is_some_and(|d| now.duration_since(d.at) > MAX_HOLD);
+        if self.dot_up.is_some_and(|up| now >= up) || held_too_long {
+            let at = self.dot_up.unwrap_or(now).min(now);
+            self.release(at);
         }
+        self.ripples.retain(|m| now.duration_since(m.at) < RIPPLE);
         // 다음 탭까지 제자리에 있어요 (AI는 탭 사이에 몇 초 생각해요). 오래 쉬면 숨겨요.
         let had = self.robot.is_some();
         if self
@@ -381,12 +410,8 @@ impl Robot {
             .robot
             .as_ref()
             .is_some_and(|m| m.at.elapsed().as_secs_f32() < m.secs + 0.05);
-        !due.is_empty()
-            || moving
-            || expired
-            || self.pending.is_some()
-            || !self.ripples.is_empty()
-            || self.dot.is_some()
+        // 길게 누르는 점은 가만히 있어서 프레임이 필요 없어요 (떼는 때만 봐요 → 아래 dot_up).
+        !due.is_empty() || moving || expired || !self.ripples.is_empty() || self.dot_up.is_some()
     }
 
     /// 화면 위에 겹쳐 그려요.
@@ -413,8 +438,9 @@ impl Robot {
                 )
             })
             .children(self.ripples.iter().map(|m| {
-                let t = (now.duration_since(m.at).as_secs_f32() / 0.8).min(1.);
-                let size = px(40.) * (0.4 + 1.2 * t);
+                // 점 크기에서 지름 52px만큼 커지며 사라져요 (tapflow rippleGrowPx 26)
+                let t = (now.duration_since(m.at).as_secs_f32() / RIPPLE.as_secs_f32()).min(1.);
+                let size = px(14.) + px(52.) * t;
                 let (x, y) = at(m.x, m.y);
                 div()
                     .absolute()
@@ -550,22 +576,31 @@ mod tests {
         assert_eq!(r.offset, 10);
         assert_eq!(r.queue.len(), 1);
         assert!(r.tick());
-        assert!(r.robot.is_some() && r.dot.is_some() && r.ripples.len() == 1);
-        // 직전 기록(tap): 커서가 닿는 순간 누름 표시 — 화면 전환 뒤에 오는 tap-done을 기다리지 않아요
+        // 직전 기록 없이 온 tap-done도 그 자리에서 눌러요
+        assert!(r.robot.is_some() && r.dot.is_some() && r.ripples.is_empty());
+        // 직전 기록(tap): 오는 순간 그 자리에서 눌러요 (미끄러지지 않음) — tapflow처럼
         let mut r = Robot {
             started: true,
             ..Default::default()
         };
         r.queue.push((tap("tap", now), Instant::now()));
+        assert!(r.tick());
+        assert!(r.dot.is_some() && r.here() == Some(tap_at(&tap("tap", now))));
+        // 0.11초 뒤 떼고 고리
+        r.dot_up = Some(Instant::now());
         r.tick();
-        assert!(r.dot.is_none() && r.pending.is_some());
-        r.pending.as_mut().unwrap().at = Instant::now();
-        r.tick();
-        assert!(r.dot.is_some() && r.ripples.len() == 1 && r.pending.is_none());
-        // 뒤늦은 tap-done은 누름 표시를 한 번 더 하지 않아요
+        assert!(r.dot.is_none() && r.ripples.len() == 1);
+        // 화면 전환 뒤에 오는 tap-done은 한 번 더 누르지 않아요
         r.queue.push((tap("tap-done", now), Instant::now()));
         r.tick();
-        assert_eq!(r.ripples.len(), 1);
+        assert!(r.dot.is_none() && r.ripples.len() == 1);
+        // 길게 누르기: press-done까지 점이 남아요
+        r.queue.push((tap("press", now), Instant::now()));
+        r.tick();
+        assert!(r.dot.is_some() && r.dot_up.is_none());
+        r.queue.push((tap("press-done", now), Instant::now()));
+        r.tick();
+        assert!(r.dot.is_none() && r.ripples.len() == 2);
         // 그다음부터는 모두
         r.feed(&Json::from_pairs([
             ("offset", Json::int(20)),
