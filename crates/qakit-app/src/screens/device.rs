@@ -293,8 +293,8 @@ const SWIPE_MS: f32 = 400.;
 /// 뗀 뒤 그대로 두는 시간 (tapflow `holdMs`)
 const STROKE_HOLD: Duration = Duration::from_millis(200);
 
-/// 쓸기 기록(요소 영역 + 방향) → (시작, 끝). 실행기는 요소 가운데서 그 방향으로 쓸어요(XCUITest `swipeUp` …).
-/// 끝 자리는 남기지 않아서 요소 길이의 절반쯤(화면의 0.12~0.35)으로 잡아요.
+/// 옛 실행기의 쓸기 기록(요소 영역 + 방향) → (시작, 끝). 요소 가운데서 그 방향으로 요소 길이의 절반쯤
+/// (화면의 0.12~0.35) — 지금 실행기가 바로 쓸 때와 같은 길이고, 그때는 끝 자리(`tx` · `ty`) · 시간을 남겨요.
 fn swipe_ends(t: &Json, dir: &str) -> ((f32, f32), (f32, f32)) {
     let from = tap_at(t);
     let (sw, sh) = (num(t, "sw").max(1.), num(t, "sh").max(1.));
@@ -473,15 +473,17 @@ impl Robot {
                     self.go(p, "drag", 0.5);
                 }
             }
-            "drag" if t.get("tx").is_some() => {
+            // 실행기가 끝 자리 · 시간을 남긴 끌기 · 쓸기는 그대로 그려요
+            k if (k == "drag" || k.starts_with("swipe-")) && t.get("tx").is_some() => {
                 let (sw, sh) = (num(t, "sw").max(1.), num(t, "sh").max(1.));
                 let to = (num(t, "tx") / sw, num(t, "ty") / sh);
                 let ms = match t.get("ms") {
                     Some(_) => num(t, "ms"),
                     None => SWIPE_MS,
                 };
-                self.stroke_to(p, to, ms, "drag");
+                self.stroke_to(p, to, ms, k);
             }
+            // 옛 실행기의 쓸기(요소 영역 + 방향만)는 끝을 짐작해요
             k if k.starts_with("swipe-") => {
                 let (from, to) = swipe_ends(t, &k["swipe-".len()..]);
                 self.stroke_to(from, to, SWIPE_MS, k);

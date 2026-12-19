@@ -294,10 +294,7 @@ public final class QAScenarioRunner {
             let element = resolve(spec["into"] as Any)
             let value = text(spec["text"])
             // 입력칸을 누르는 자리도 남긴다 — 라이브 화면의 실행기 커서가 입력칸으로 옮겨 가요 (전에는 앞 탭 자리에 머물렀음).
-            if element.exists { recordTouch(element) }
-            element.clearAndType(value)
-            recordTouchDone()
-            try verifyTyped(element, value)
+            try typeInto(element, value)
 
         } else if let target = step["wait"] {
             let spec = target as? [String: Any]
@@ -361,10 +358,18 @@ public final class QAScenarioRunner {
             if let effect, try check(effect) {
                 throw fail("누르기 전에 이미 기대 효과가 맞음 → 길게 누르기의 효과를 확인할 수 없음: \(compact(effect))")
             }
-            waitUntilSettled(element)
-            recordTouch(element, "press")
-            element.press(forDuration: number(spec?["seconds"]) ?? number(step["seconds"]) ?? 1.0)
-            recordTouchDone("press-done")
+            let frame = waitUntilSettled(element)
+            recordTouch(element, "press", frame: frame)
+            let seconds = number(spec?["seconds"]) ?? number(step["seconds"]) ?? 1.0
+            // 탭처럼 이벤트 합성으로 바로 (XCUIElement.press는 앞뒤로 앱이 한가해질 때까지 기다려 0.6초 누름에 1.7초 걸렸다)
+            let center = CGPoint(x: frame.midX, y: frame.midY)
+            if canSynth([center]), (try? QASynth.press(at: center, seconds: seconds)) != nil {
+                recordTouchDone("press-done")   // 뗀 순간 (라이브 화면 점이 이때 떨어져요)
+                waitAppIdle()
+            } else {
+                element.press(forDuration: seconds)
+                recordTouchDone("press-done")
+            }
             if let effect {
                 guard try evaluate(effect, timeout: number(step["expect-timeout"]) ?? 10) else {
                     throw fail("길게 누른 뒤 기대 효과가 나타나지 않음: \(compact(effect))")
@@ -399,9 +404,27 @@ public final class QAScenarioRunner {
             let speed = dist / CGFloat(seconds)   // 초당 포인트
             // 끝 자리 · 걸리는 시간도 같이 남겨요 — 라이브 화면이 시작부터 손가락을 끝까지 같은 속도로 움직여요 (tapflow처럼).
             recordPoint("drag", a, to: b, ms: seconds * 1000)
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.05)
+            // 이벤트 합성으로 바로: 0.05초 누르고 → seconds 동안 옮기고 → 0.05초 있다가 뗌 (XCUITest와 같은 모양).
+            // XCUICoordinate.press(…thenDragTo:)는 앞뒤 기다림까지 0.3초 끌기에 1.2초 걸렸다.
+            var synthed = false
+            if canSynth([a, b]) {
+                do {
+                    try QASynth.drag(from: a, to: b, seconds: seconds, hold: 0.05, holdEnd: 0.05)
+                    synthed = true
+                } catch {
+                    testCase.note("바로 끌기 실패 → XCUITest 끌기: \(error)")
+                }
+            }
+            if !synthed {
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.05)
+            }
             recordPoint("drag-done", b)
-            RunLoop.current.run(until: Date().addingTimeInterval(number(spec["settle"]) ?? 0.3))
+            // settle을 주면 그만큼, 아니면 앱 안 AutoID에게 끝났는지 물어요 (예전 기본은 그냥 0.3초)
+            if let settle = number(spec["settle"]) {
+                RunLoop.current.run(until: Date().addingTimeInterval(settle))
+            } else {
+                waitAppIdle()
+            }
 
         } else if let spec = step["pinch"] as? [String: Any] {
             let element = resolve(spec["on"] as Any)
@@ -901,7 +924,49 @@ public final class QAScenarioRunner {
         }
     }
 
+    /// 이벤트 합성으로 바로 누를 수 있나: 앱 frame이 (0,0)에서 시작하는 세로 화면이고, 점이 모두 화면 안 ·
+    /// 키보드 밖 (quickTap과 같은 조건 — 아니면 XCUITest가 스크롤 · 회전을 맞춰 줘야 해요).
+    private func canSynth(_ points: [CGPoint]) -> Bool {
+        let s = app.frame
+        guard s.origin == .zero, s.height >= s.width, points.allSatisfy({ s.contains($0) }) else { return false }
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists {
+            let k = keyboard.frame
+            if points.contains(where: { k.contains($0) }) { return false }
+        }
+        return true
+    }
+
+    /// 쓸기: 요소의 보이는 부분 가운데서 그 방향으로 요소 길이의 절반쯤(화면의 0.12~0.35)을 0.15초에 튕기듯.
+    /// 끝 자리 · 시간을 기록해 라이브 화면이 같은 길로 그려요. 합성할 수 없으면 XCUITest swipe…()
+    /// (그쪽은 앞뒤로 앱이 한가해질 때까지 기다려요).
     private func swipe(_ element: XCUIElement, _ dir: String) {
+        let s = app.frame
+        let f = element.frame.intersection(s)
+        if !f.isEmpty {
+            let from = CGPoint(x: f.midX, y: f.midY)
+            let dy = min(max(f.height * 0.5, s.height * 0.12), s.height * 0.35)
+            let dx = min(max(f.width * 0.5, s.width * 0.12), s.width * 0.35)
+            var to: CGPoint
+            switch dir {
+            case "down": to = CGPoint(x: from.x, y: from.y + dy)
+            case "left": to = CGPoint(x: from.x - dx, y: from.y)
+            case "right": to = CGPoint(x: from.x + dx, y: from.y)
+            default: to = CGPoint(x: from.x, y: from.y - dy)
+            }
+            to = CGPoint(x: min(max(to.x, s.minX + 1), s.maxX - 1), y: min(max(to.y, s.minY + 1), s.maxY - 1))
+            let seconds = 0.15
+            if canSynth([from, to]) {
+                recordPoint("swipe-\(dir)", from, to: to, ms: seconds * 1000)
+                do {
+                    try QASynth.drag(from: from, to: to, seconds: seconds)
+                    waitAppIdle()
+                    return
+                } catch {
+                    testCase.note("바로 쓸기 실패 → XCUITest 쓸기: \(error)")
+                }
+            }
+        }
         recordTouch(element, "swipe-\(dir)")
         switch dir {
         case "down": element.swipeDown()
@@ -992,6 +1057,59 @@ public final class QAScenarioRunner {
 
     /// 넣은 뒤 칸의 값을 다시 읽는다 (Orca의 입력 다시 읽기). 옛 글자가 안 지워졌거나 두 번 들어갔거나 아예 안 들어갔으면
     /// 한 번 더 지우고 넣고, 그래도 틀리면 실패. 비밀번호 칸(값이 •)·서식이 붙는 칸(전화번호 등)·자동 완성은 비교하지 않는다.
+    /// type 단계. 칸 상태(자리 · 값 · 안내 글 · 입력 중인지 · 종류)를 스냅샷 한 번으로 읽고, 입력 중이 아니면 탭처럼
+    /// 이벤트 합성으로 눌러요. XCUITest 속성은 하나 읽을 때마다 약 45ms라 따로 읽으면 type 하나에 0.4초가 더 들었고
+    /// (2026-12-19 측정: 1.1초 중 typeText 0.47초), element.tap()은 0.3~0.4초예요.
+    /// 스냅샷을 못 찍으면 전처럼 clearAndType + verifyTyped.
+    private func typeInto(_ element: XCUIElement, _ value: String) throws {
+        guard element.exists || element.waitForExistence(timeout: 10) else {
+            throw fail("입력 칸이 10초 안에 나타나지 않음: \(element.identifier)")
+        }
+        guard let snap = try? element.snapshot() else {
+            recordTouch(element)
+            element.clearAndType(value)
+            recordTouchDone()
+            try verifyTyped(element, value)
+            return
+        }
+        let frame = snap.frame
+        recordTouch(element, frame: frame)
+        let obj = snap as AnyObject
+        let focused = (obj.responds(to: NSSelectorFromString("hasKeyboardFocus"))
+            ? obj.value(forKey: "hasKeyboardFocus") as? Bool : nil) ?? false
+        if !focused {
+            let center = CGPoint(x: frame.midX, y: frame.midY)
+            var ok = false
+            if canSynth([center]), (try? QASynth.tap(at: center)) != nil {
+                // 키보드가 다 올라올 때까지 기다리지 않고, 칸이 입력 중이 되면 바로 써요 (typeText는 키보드 애니메이션과 상관없어요)
+                let until = Date().addingTimeInterval(1)
+                repeat {
+                    ok = (element.value(forKey: "hasKeyboardFocus") as? Bool) == true
+                } while !ok && Date() < until
+            }
+            if !ok { element.tap() }
+        }
+        let current = snap.value as? String ?? ""
+        let placeholder = snap.placeholderValue
+        var keys = ""
+        if !current.isEmpty, current != placeholder {
+            keys = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)
+        }
+        keys += value
+        // 이벤트 합성으로 바로 쳐요. 못 하면(비공개 메서드 없음 등) XCUITest typeText. 빠져 들어가지 않은 글자는 아래 확인이 다시 넣어요.
+        if (try? QASynth.type(keys)) == nil {
+            element.typeText(keys)
+        }
+        recordTouchDone()
+        // 확인도 스냅샷 한 번 (안 들어갔거나 옛 글자가 남았으면 verifyTyped가 한 번 더 넣어요)
+        guard !value.isEmpty, snap.elementType != .secureTextField else { return }
+        let got = (try? element.snapshot())?.value as? String ?? ""
+        let empty = got.isEmpty || got == placeholder
+        if empty || (got != value && got.hasSuffix(value)) {
+            try verifyTyped(element, value)
+        }
+    }
+
     private func verifyTyped(_ element: XCUIElement, _ want: String) throws {
         guard !want.isEmpty, element.exists, element.elementType != .secureTextField else { return }
         let read = { (element.value as? String) ?? "" }

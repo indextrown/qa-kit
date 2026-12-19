@@ -76,7 +76,53 @@ public enum QASynth {
         let path = try makePath(at: point)
         try liftUp(path, at: ms / 1000)
         try add(path, to: record)
-        try synthesize(record, timeout: 10)
+        try synthesize(record, timeout: 10, gesture: ms / 1000)
+    }
+
+    /// 화면 좌표(포인트) 한 점을 `seconds` 동안 누르고 있다가 뗀다 — 시나리오 long-press 단계.
+    /// XCUIElement.press(forDuration:)과 달리 앞뒤로 앱이 한가해질 때까지 기다리지 않는다.
+    public static func press(at point: CGPoint, seconds: Double) throws {
+        let hold = max(seconds, 0.1)
+        let record = try makeRecord(name: "qakit press")
+        let path = try makePath(at: point)
+        try liftUp(path, at: hold)
+        try add(path, to: record)
+        try synthesize(record, timeout: hold + 10, gesture: hold)
+    }
+
+    /// 화면 좌표(포인트) `from`을 누르고 `hold`초 뒤부터 `seconds` 동안 `to`로 옮긴 뒤, `holdEnd`초 있다가 뗀다
+    /// — 시나리오 drag · swipe 단계. 쓸기(swipe)는 hold · holdEnd를 0에 가깝게 해 튕기듯 움직인다.
+    public static func drag(from: CGPoint, to: CGPoint, seconds: Double, hold: Double = 0, holdEnd: Double = 0) throws {
+        let secs = max(seconds, 0.05)
+        let record = try makeRecord(name: "qakit drag")
+        let path = try makePath(at: from)
+        if hold > 0 { try move(path, to: from, at: hold) }
+        try move(path, to: to, at: hold + secs)
+        if holdEnd > 0 { try move(path, to: to, at: hold + secs + holdEnd) }
+        let total = hold + secs + max(holdEnd, 0.02)
+        try liftUp(path, at: total)
+        try add(path, to: record)
+        try synthesize(record, timeout: total + 10, gesture: total)
+    }
+
+    /// 입력 중인 칸에 글자를 이벤트 합성으로 친다 — 시나리오 type 단계. XCUIElement.typeText는 치기 전후로 앱이
+    /// 한가해질 때까지 기다려 14자에 0.5~0.6초였다. `speed`는 초당 글자 수 (오픈소스 Maestro의 iOS 드라이버와 같은 길).
+    /// 비공개 메서드가 없으면(Xcode가 바뀜) 던지므로 부르는 쪽이 typeText로 돌아간다.
+    public static func type(_ text: String, speed: Int = 60) throws {
+        guard !text.isEmpty else { return }
+        let record = try makeRecord(name: "qakit type")
+        let allocated = allocate(try objcClass("XCPointerEventPath"))
+        let (initSel, initImp) = try method(allocated, "initForTextInput")
+        typealias Init = @convention(c) (NSObject, Selector) -> Unmanaged<NSObject>?
+        guard let path = unsafeBitCast(initImp, to: Init.self)(allocated, initSel)?.takeRetainedValue() else {
+            throw Failure(description: "글자 입력용 XCPointerEventPath를 만들지 못함")
+        }
+        let (sel, imp) = try method(path, "typeText:atOffset:typingSpeed:shouldRedact:")
+        typealias TypeText = @convention(c) (NSObject, Selector, NSString, Double, UInt64, Bool) -> Void
+        unsafeBitCast(imp, to: TypeText.self)(path, sel, text as NSString, 0, UInt64(max(speed, 1)), false)
+        try add(path, to: record)
+        let secs = Double(text.count) / Double(max(speed, 1))
+        try synthesize(record, timeout: secs + 10, gesture: secs)
     }
 
     // MARK: 비공개 클래스 (이름으로 찾고 정확한 C 형식으로 부른다 — 형식이 틀리면 죽으므로 Xcode가 바뀌면 docs/reverse-engineering.md로 다시 확인)
@@ -139,8 +185,26 @@ public enum QASynth {
         unsafeBitCast(imp, to: Add.self)(record, sel, path)
     }
 
+    /// 앞서 보낸 합성의 완료 콜백 (`gesture`로 일찍 돌아온 것). 다음 합성 전에 끝났는지 · 실패했는지 본다.
+    private static var pendingDone = true
+    private static var pendingFailure: NSError?
+
     /// 테스트 데몬에 보내고 끝날 때까지 기다린다. 완료 콜백이 메인 큐로 올 수 있어 세마포어 대신 런루프를 돌리며 기다린다.
-    private static func synthesize(_ record: NSObject, timeout: Double) throws {
+    ///
+    /// `gesture`(손짓 길이, 초)를 주면 완료 콜백을 끝까지 기다리지 않는다: 손짓이 기기에 닿는 건 보내고 약 0.07초
+    /// 뒤인데, 완료 콜백은 손짓이 끝나고도 약 0.22초 뒤에 와서 탭 · 끌기 · 길게 누르기마다 그만큼 늦었다
+    /// (2026-12-19 측정). 그래서 손짓 길이 + 0.12초까지만 기다리고 돌아가며, 콜백은 다음 합성 전에 마저 기다려
+    /// 실패를 놓치지 않는다 (그 사이 waitAppIdle이 보통 0.1초 넘게 걸려 대개 이미 와 있다).
+    private static func synthesize(_ record: NSObject, timeout: Double, gesture: Double? = nil) throws {
+        // 앞 합성이 아직이면 마저 기다리고, 실패했으면 알린다
+        let before = Date().addingTimeInterval(2)
+        while !pendingDone && Date() < before {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.005))
+        }
+        if let failure = pendingFailure {
+            pendingFailure = nil
+            throw Failure(description: "앞 이벤트 합성 실패: \(failure.localizedDescription)")
+        }
         let sessionClass = try objcClass("XCTRunnerDaemonSession")
         typealias Shared = @convention(c) (AnyClass, Selector) -> Unmanaged<NSObject>?
         let sharedSel = NSSelectorFromString("sharedSession")
@@ -154,14 +218,20 @@ public enum QASynth {
         typealias Synthesize = @convention(c) (NSObject, Selector, NSObject, @escaping @convention(block) (NSError?) -> Void) -> Void
         var done = false
         var failure: NSError?
+        pendingDone = false
         unsafeBitCast(imp, to: Synthesize.self)(proxy, sel, record) { error in
             failure = error
             done = true
+            pendingFailure = error
+            pendingDone = true
         }
+        let early = gesture.map { Date().addingTimeInterval($0 + 0.12) }
         let deadline = Date().addingTimeInterval(timeout)
         while !done && Date() < deadline {
+            if let early, Date() >= early { return }   // 손짓은 이미 닿았어요. 콜백은 다음 합성 전에.
             RunLoop.current.run(until: Date().addingTimeInterval(0.005))
         }
+        pendingFailure = nil
         if !done { throw Failure(description: "이벤트 합성이 \(Int(timeout))초 안에 끝나지 않음") }
         if let failure { throw Failure(description: "이벤트 합성 실패: \(failure.localizedDescription)") }
     }
