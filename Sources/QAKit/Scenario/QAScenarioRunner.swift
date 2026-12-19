@@ -395,8 +395,10 @@ public final class QAScenarioRunner {
             }
             let a = start.screenPoint, b = end.screenPoint
             let dist = max(hypot(b.x - a.x, b.y - a.y), 1)
-            let speed = dist / CGFloat(max(number(spec["seconds"]) ?? 0.5, 0.1))   // 초당 포인트
-            recordPoint("drag", a)
+            let seconds = max(number(spec["seconds"]) ?? 0.5, 0.1)
+            let speed = dist / CGFloat(seconds)   // 초당 포인트
+            // 끝 자리 · 걸리는 시간도 같이 남겨요 — 라이브 화면이 시작부터 손가락을 끝까지 같은 속도로 움직여요 (tapflow처럼).
+            recordPoint("drag", a, to: b, ms: seconds * 1000)
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.05)
             recordPoint("drag-done", b)
             RunLoop.current.run(until: Date().addingTimeInterval(number(spec["settle"]) ?? 0.3))
@@ -873,19 +875,24 @@ public final class QAScenarioRunner {
         writeTouch(kind, f, app.frame)
     }
 
-    /// 화면 좌표 한 점 (끌기의 시작·끝)
-    private func recordPoint(_ kind: String, _ p: CGPoint) {
+    /// 화면 좌표 한 점 (끌기의 시작·끝). 끌기 시작은 끝 자리(`tx` · `ty`)와 걸리는 시간(`ms`)도 남겨요.
+    private func recordPoint(_ kind: String, _ p: CGPoint, to: CGPoint? = nil, ms: Double? = nil) {
         guard Self.touchFile != nil else { return }
         let s = app.frame
-        writeTouch(kind, CGRect(x: p.x - 1, y: p.y - 1, width: 2, height: 2), s)
+        var extra = ""
+        if let to {
+            extra = String(format: ",\"tx\":%.1f,\"ty\":%.1f", Double(to.x - s.minX), Double(to.y - s.minY))
+        }
+        if let ms { extra += String(format: ",\"ms\":%.0f", ms) }
+        writeTouch(kind, CGRect(x: p.x - 1, y: p.y - 1, width: 2, height: 2), s, extra: extra)
     }
 
-    private func writeTouch(_ kind: String, _ f: CGRect, _ s: CGRect) {
+    private func writeTouch(_ kind: String, _ f: CGRect, _ s: CGRect, extra: String = "") {
         guard let path = Self.touchFile else { return }
         let n = { (v: CGFloat) in String(format: "%.1f", Double(v)) }
         let line = "{\"t\":\(String(format: "%.3f", Date().timeIntervalSince1970)),\"kind\":\"\(kind)\","
             + "\"x\":\(n(f.minX - s.minX)),\"y\":\(n(f.minY - s.minY)),\"w\":\(n(f.width)),\"h\":\(n(f.height)),"
-            + "\"sw\":\(n(s.width)),\"sh\":\(n(s.height))}\n"
+            + "\"sw\":\(n(s.width)),\"sh\":\(n(s.height))\(extra)}\n"
         guard let data = line.data(using: .utf8) else { return }
         if let h = FileHandle(forWritingAtPath: path) {
             h.seekToEndOfFile(); h.write(data); try? h.close()

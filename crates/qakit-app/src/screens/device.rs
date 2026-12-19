@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    div, img, prelude::*, px, AnyElement, App, Div, Hsla, ImageSource, ObjectFit, Pixels,
-    RenderImage, SharedString,
+    canvas, div, img, point, prelude::*, px, AnyElement, App, Div, Hsla, ImageSource, ObjectFit,
+    PathBuilder, Pixels, RenderImage, SharedString,
 };
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::{h_flex, ActiveTheme, Icon, Selectable, Sizable};
@@ -220,6 +220,10 @@ struct Move {
 ///
 /// 누름 모양도 tapflow 값: 점이 0.11초(길게 누르기는 뗄 때까지, 3초까지) 있다가, 뗄 때 고리가 0.35초 동안
 /// 커지며 사라져요. 오래 남는 점은 늦은 것처럼 보이고, 남아 있는 동안 창을 계속 다시 그려요.
+///
+/// 쓸기 · 끌기도 tapflow(`machineState`)처럼: 기록이 오는 순간 시작 자리를 누르고, 0.06초 뒤부터 손가락이
+/// 끝까지 움직여요(끌기는 실행기가 남긴 시간, 쓸기는 0.4초, 0.15~3초). 흐린 시작점 · 선 · 움직이는 점을
+/// 그리고, 뗀 뒤 0.2초 그대로 있다가 한 번에 사라져요(서서히 흐리면 느려 보였다는 tapflow 기록).
 #[derive(Default)]
 pub struct Robot {
     pub offset: i64,
@@ -231,6 +235,78 @@ pub struct Robot {
     dot: Option<Mark>,
     /// 점을 뗄 때. 길게 누르기는 `press-done`이 올 때까지 없어요.
     dot_up: Option<Instant>,
+    /// 쓸기 · 끌기 한 번
+    stroke: Option<Stroke>,
+}
+
+/// 쓸기 · 끌기 한 번: `down`에 시작 자리를 누르고, `SWIPE_LEAD` 뒤부터 `ms` 동안 끝으로 움직여요.
+#[derive(Clone, Debug)]
+struct Stroke {
+    from: (f32, f32),
+    to: (f32, f32),
+    down: Instant,
+    ms: f32,
+}
+
+impl Stroke {
+    fn move_at(&self) -> Instant {
+        self.down + SWIPE_LEAD
+    }
+
+    fn up(&self) -> Instant {
+        self.move_at() + Duration::from_secs_f32(self.ms / 1000.)
+    }
+
+    /// 다 그렸나 (뗀 뒤 `STROKE_HOLD`까지 그대로)
+    fn done(&self, now: Instant) -> bool {
+        now >= self.up() + STROKE_HOLD
+    }
+
+    /// 손가락 자리 (0~1)
+    fn cur(&self, now: Instant) -> (f32, f32) {
+        let u =
+            (now.saturating_duration_since(self.move_at()).as_secs_f32() * 1000. / self.ms).min(1.);
+        if u >= 1. {
+            return self.to;
+        }
+        let e = ease_in_out(u);
+        (
+            self.from.0 + (self.to.0 - self.from.0) * e,
+            self.from.1 + (self.to.1 - self.from.1) * e,
+        )
+    }
+}
+
+/// tapflow `ease` (easeInOutQuad)
+fn ease_in_out(u: f32) -> f32 {
+    if u < 0.5 {
+        2. * u * u
+    } else {
+        1. - (-2. * u + 2.).powi(2) / 2.
+    }
+}
+
+/// 쓸기 · 끌기가 누른 뒤 움직이기 시작할 때까지 (tapflow `swipeLeadMs`)
+const SWIPE_LEAD: Duration = Duration::from_millis(60);
+/// 시간이 없는 쓸기 (tapflow `swipeMs`)
+const SWIPE_MS: f32 = 400.;
+/// 뗀 뒤 그대로 두는 시간 (tapflow `holdMs`)
+const STROKE_HOLD: Duration = Duration::from_millis(200);
+
+/// 쓸기 기록(요소 영역 + 방향) → (시작, 끝). 실행기는 요소 가운데서 그 방향으로 쓸어요(XCUITest `swipeUp` …).
+/// 끝 자리는 남기지 않아서 요소 길이의 절반쯤(화면의 0.12~0.35)으로 잡아요.
+fn swipe_ends(t: &Json, dir: &str) -> ((f32, f32), (f32, f32)) {
+    let from = tap_at(t);
+    let (sw, sh) = (num(t, "sw").max(1.), num(t, "sh").max(1.));
+    let dy = (num(t, "h") / sh * 0.5).clamp(0.12, 0.35);
+    let dx = (num(t, "w") / sw * 0.5).clamp(0.12, 0.35);
+    let to = match dir {
+        "down" => (from.0, from.1 + dy),
+        "left" => (from.0 - dx, from.1),
+        "right" => (from.0 + dx, from.1),
+        _ => (from.0, from.1 - dy),
+    };
+    (from, (to.0.clamp(0., 1.), to.1.clamp(0., 1.)))
 }
 
 /// 탭 점이 있는 시간 (tapflow `TOUCH_MARK.tapMs`)
@@ -331,7 +407,28 @@ impl Robot {
         self.robot.as_ref().map(|m| m.pos())
     }
 
-    /// 쓸기 · 끌기: 지금 자리에서 미끄러져 가요.
+    /// 쓸기 · 끌기 시작: 그 자리를 누르고(흐린 시작점), 0.06초 뒤부터 끝으로 움직여요.
+    fn stroke_to(&mut self, from: (f32, f32), to: (f32, f32), ms: f32, kind: &str) {
+        let now = Instant::now();
+        self.release(now);
+        let st = Stroke {
+            from,
+            to,
+            down: now,
+            ms: ms.clamp(150., 3000.),
+        };
+        // 화살표도 손가락과 같이 가요
+        self.robot = Some(Move {
+            from,
+            to,
+            kind: kind.to_string(),
+            at: st.move_at(),
+            secs: st.ms / 1000.,
+        });
+        self.stroke = Some(st);
+    }
+
+    /// 옛 기록(끝 자리가 없는 끌기 끝): 지금 자리에서 미끄러져 가요.
     fn go(&mut self, p: (f32, f32), kind: &str, secs: f32) {
         // 숨은 뒤(6초 넘게 쉼)에는 그 자리에 바로 나타나요. 지난 실행의 마지막 자리(예: 왼쪽 위 뒤로 단추)에서
         // 미끄러져 오면 엉뚱한 곳에서 튀어나오는 것처럼 보였어요.
@@ -370,7 +467,25 @@ impl Robot {
                     self.press(p, Some(TAP_HOLD));
                 }
             }
-            "drag-done" => self.go(p, "drag", 0.5),
+            // 시작에 끝 자리 · 시간이 온 끌기는 이미 그렸어요. 옛 실행기(끝이 직후에만 옴)는 그때 미끄러져요.
+            "drag-done" => {
+                if self.stroke.as_ref().is_none_or(|s| s.to != p) {
+                    self.go(p, "drag", 0.5);
+                }
+            }
+            "drag" if t.get("tx").is_some() => {
+                let (sw, sh) = (num(t, "sw").max(1.), num(t, "sh").max(1.));
+                let to = (num(t, "tx") / sw, num(t, "ty") / sh);
+                let ms = match t.get("ms") {
+                    Some(_) => num(t, "ms"),
+                    None => SWIPE_MS,
+                };
+                self.stroke_to(p, to, ms, "drag");
+            }
+            k if k.starts_with("swipe-") => {
+                let (from, to) = swipe_ends(t, &k["swipe-".len()..]);
+                self.stroke_to(from, to, SWIPE_MS, k);
+            }
             _ => self.go(p, kind, 0.3),
         }
     }
@@ -396,6 +511,10 @@ impl Robot {
             self.release(at);
         }
         self.ripples.retain(|m| now.duration_since(m.at) < RIPPLE);
+        let stroking = self.stroke.is_some();
+        if self.stroke.as_ref().is_some_and(|s| s.done(now)) {
+            self.stroke = None;
+        }
         // 다음 탭까지 제자리에 있어요 (AI는 탭 사이에 몇 초 생각해요). 오래 쉬면 숨겨요.
         let had = self.robot.is_some();
         if self
@@ -409,9 +528,14 @@ impl Robot {
         let moving = self
             .robot
             .as_ref()
-            .is_some_and(|m| m.at.elapsed().as_secs_f32() < m.secs + 0.05);
+            .is_some_and(|m| now.saturating_duration_since(m.at).as_secs_f32() < m.secs + 0.05);
         // 길게 누르는 점은 가만히 있어서 프레임이 필요 없어요 (떼는 때만 봐요 → 아래 dot_up).
-        !due.is_empty() || moving || expired || !self.ripples.is_empty() || self.dot_up.is_some()
+        !due.is_empty()
+            || moving
+            || expired
+            || !self.ripples.is_empty()
+            || self.dot_up.is_some()
+            || stroking
     }
 
     /// 화면 위에 겹쳐 그려요.
@@ -436,6 +560,57 @@ impl Robot {
                         .border_2()
                         .border_color(gpui::white().opacity(0.8)),
                 )
+            })
+            .when_some(self.stroke.clone(), |d, st| {
+                // 흐린 시작점 · 선 · 움직이는 점 (tapflow fingerParts). 누른 직후(0.06초)는 시작점 하나.
+                let cur = st.cur(now);
+                let (fx, fy) = at(st.from.0, st.from.1);
+                let (cx_, cy_) = at(cur.0, cur.1);
+                let travel = f32::from((cx_ - fx).abs().max((cy_ - fy).abs()));
+                let moved = travel > 1.;
+                // 움직일수록 6 → 4.5px로 작아져요 (tapflow shrinkPx 24)
+                let r = px(6. - 1.5 * (travel / 24.).min(1.));
+                d.when(moved, |d| {
+                    d.child(
+                        canvas(
+                            |_, _, _| (),
+                            move |bounds, _, window, _| {
+                                let mut b = PathBuilder::stroke(px(3.));
+                                b.move_to(bounds.origin + point(fx, fy));
+                                b.line_to(bounds.origin + point(cx_, cy_));
+                                if let Ok(path) = b.build() {
+                                    window.paint_path(path, rose().opacity(0.8));
+                                }
+                            },
+                        )
+                        .absolute()
+                        .size_full(),
+                    )
+                })
+                .child(
+                    div()
+                        .absolute()
+                        .left(fx - px(6.))
+                        .top(fy - px(6.))
+                        .size(px(12.))
+                        .rounded_full()
+                        .bg(rose().opacity(if moved { 0.6 } else { 1. }))
+                        .border_2()
+                        .border_color(gpui::white().opacity(0.8)),
+                )
+                .when(moved, |d| {
+                    d.child(
+                        div()
+                            .absolute()
+                            .left(cx_ - r)
+                            .top(cy_ - r)
+                            .size(r * 2.)
+                            .rounded_full()
+                            .bg(rose().opacity(0.85))
+                            .border_2()
+                            .border_color(gpui::white().opacity(0.8)),
+                    )
+                })
             })
             .children(self.ripples.iter().map(|m| {
                 // 점 크기에서 지름 52px만큼 커지며 사라져요 (tapflow rippleGrowPx 26)
@@ -525,8 +700,12 @@ impl Hex for gpui::Rgba {
 
 impl Move {
     fn pos(&self) -> (f32, f32) {
-        let t = (self.at.elapsed().as_secs_f32() / self.secs.max(0.01)).min(1.);
-        let e = 1. - (1. - t) * (1. - t); // ease-out
+        let t = (Instant::now()
+            .saturating_duration_since(self.at)
+            .as_secs_f32()
+            / self.secs.max(0.01))
+        .min(1.);
+        let e = ease_in_out(t);
         (
             self.from.0 + (self.to.0 - self.from.0) * e,
             self.from.1 + (self.to.1 - self.from.1) * e,
@@ -607,6 +786,47 @@ mod tests {
             ("taps", Json::List(vec![tap("swipe-up", now - 60.)])),
         ]));
         assert_eq!(r.queue.len(), 1);
+    }
+
+    /// 쓸기 · 끌기: 기록이 오는 순간 시작 자리, 0.06초 뒤부터 끝으로, 뗀 뒤 0.2초 그대로 (tapflow machineState)
+    #[test]
+    fn live_robot_strokes_like_tapflow() {
+        let now = qakit_core::base::unix_now();
+        // 쓸기: 요소 가운데서 그 방향으로 요소 길이의 절반쯤(화면의 0.12~0.35)
+        let (from, to) = swipe_ends(&tap("swipe-up", now), "up");
+        assert_eq!(from, tap_at(&tap("swipe-up", now)));
+        assert!((from.1 - to.1 - 0.12).abs() < 1e-4 && from.0 == to.0);
+        let mut r = Robot {
+            started: true,
+            ..Default::default()
+        };
+        r.queue.push((tap("swipe-up", now), Instant::now()));
+        assert!(r.tick());
+        let st = r.stroke.clone().unwrap();
+        assert_eq!((st.from, st.ms), (from, SWIPE_MS));
+        assert_eq!(st.cur(st.down), from);
+        assert_eq!(st.cur(st.up()), to);
+        // 끌기: 실행기가 남긴 끝 자리 · 시간을 써요. 뒤늦은 drag-done은 다시 움직이지 않아요
+        let drag = Json::loads(&format!(
+            r#"{{"t": {now}, "kind": "drag", "x": 99, "y": 199, "w": 2, "h": 2, "sw": 400, "sh": 800, "tx": 100, "ty": 600, "ms": 500}}"#
+        ))
+        .unwrap();
+        r.queue.push((drag, Instant::now()));
+        r.tick();
+        let st = r.stroke.clone().unwrap();
+        assert_eq!((st.from, st.to, st.ms), ((0.25, 0.25), (0.25, 0.75), 500.));
+        let done = Json::loads(&format!(
+            r#"{{"t": {now}, "kind": "drag-done", "x": 99, "y": 599, "w": 2, "h": 2, "sw": 400, "sh": 800}}"#
+        ))
+        .unwrap();
+        r.queue.push((done, Instant::now()));
+        r.tick();
+        assert_eq!(r.robot.as_ref().unwrap().kind, "drag");
+        assert_eq!(r.robot.as_ref().unwrap().from, (0.25, 0.25));
+        // 뗀 뒤 0.2초가 지나면 한 번에 사라져요
+        r.stroke.as_mut().unwrap().down = Instant::now() - Duration::from_secs(2);
+        assert!(r.tick());
+        assert!(r.stroke.is_none());
     }
 
     #[test]
