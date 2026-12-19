@@ -902,29 +902,48 @@ impl WorkspaceView {
                 &self.run_names,
                 &qakit_core::base::iso_now(),
             );
-            let (w1, w2) = (cx.entity().downgrade(), cx.entity().downgrade());
-            sidebar = sidebar.child(SideItem::Tree(SideTree::new(
-                groups,
-                self.side_open.clone(),
-                move |name, open, _, cx| {
-                    let name = name.to_string();
-                    let _ = w1.update(cx, |this, cx| {
-                        this.side_open.insert(name, !open);
+            let (w1, w2, w3) = (
+                cx.entity().downgrade(),
+                cx.entity().downgrade(),
+                cx.entity().downgrade(),
+            );
+            let list_open = crate::state::model(cx)
+                .read(cx)
+                .settings
+                .sidebar_scenarios_open;
+            sidebar = sidebar.child(SideItem::Tree(
+                SideTree::new(
+                    groups,
+                    self.side_open.clone(),
+                    move |name, open, _, cx| {
+                        let name = name.to_string();
+                        let _ = w1.update(cx, |this, cx| {
+                            this.side_open.insert(name, !open);
+                            cx.notify();
+                        });
+                    },
+                    move |row, window, cx| {
+                        // 마지막 실행 결과로, 기록이 없으면 편집기로
+                        let nav = match &row.dir {
+                            Some(dir) => Nav::Run(dir.clone()),
+                            None => Nav::Edit {
+                                kind: "scenario",
+                                name: row.name.clone(),
+                            },
+                        };
+                        let _ = w2.update(cx, |this, cx| this.go(nav, window, cx));
+                    },
+                )
+                // 시나리오가 쌓이면 사이드바가 끝없이 길어져서 접어 두고, "시나리오 N개"를 누르면 펼쳐요 (설정에 남아요).
+                .list(list_open, move |open, _, cx| {
+                    crate::state::model(cx).update(cx, |m, cx| {
+                        m.settings.sidebar_scenarios_open = !open;
+                        m.settings.save();
                         cx.notify();
                     });
-                },
-                move |row, window, cx| {
-                    // 마지막 실행 결과로, 기록이 없으면 편집기로
-                    let nav = match &row.dir {
-                        Some(dir) => Nav::Run(dir.clone()),
-                        None => Nav::Edit {
-                            kind: "scenario",
-                            name: row.name.clone(),
-                        },
-                    };
-                    let _ = w2.update(cx, |this, cx| this.go(nav, window, cx));
-                },
-            )));
+                    let _ = w3.update(cx, |_, cx| cx.notify());
+                }),
+            ));
         }
         sidebar.footer(SidebarFooter::new().child(self.render_footer(collapsed, cx)))
     }

@@ -68,6 +68,8 @@ pub struct Settings {
     pub update_auto_check: bool,
     pub update_last_checked: Option<f64>,
     pub sidebar_collapsed: bool,
+    /// 사이드바 시나리오 목록을 펼쳐 둘지 (쌓이면 길어져서 처음엔 접어요)
+    pub sidebar_scenarios_open: bool,
     /// 시나리오 실행 옵션 (웹은 localStorage에 뒀어요): 앱 재사용 · 실패하면(`""` · `never` · `first`) · 사전 확인 · 실행하면 라이브 세션으로
     pub run_reuse: bool,
     pub run_stop: String,
@@ -93,6 +95,7 @@ impl Default for Settings {
             update_auto_check: true,
             update_last_checked: None,
             sidebar_collapsed: false,
+            sidebar_scenarios_open: false,
             run_reuse: true,
             run_stop: String::new(),
             run_precheck: true,
@@ -155,6 +158,7 @@ impl Settings {
             update_auto_check: b("updateAutoCheck", d.update_auto_check),
             update_last_checked: v.get("updateLastChecked").and_then(Value::as_f64),
             sidebar_collapsed: b("sidebarCollapsed", d.sidebar_collapsed),
+            sidebar_scenarios_open: b("sidebarScenariosOpen", d.sidebar_scenarios_open),
             run_reuse: b("runReuse", d.run_reuse),
             run_stop: match v.get("runStop").and_then(Value::as_str) {
                 Some(s @ ("never" | "first")) => s.to_string(),
@@ -191,6 +195,7 @@ impl Settings {
             "updateAutoCheck": self.update_auto_check,
             "updateLastChecked": self.update_last_checked,
             "sidebarCollapsed": self.sidebar_collapsed,
+            "sidebarScenariosOpen": self.sidebar_scenarios_open,
             "runReuse": self.run_reuse,
             "runStop": self.run_stop,
             "runPrecheck": self.run_precheck,
@@ -391,6 +396,7 @@ mod tests {
             update_auto_check: false,
             update_last_checked: Some(12.5),
             sidebar_collapsed: true,
+            sidebar_scenarios_open: true,
             run_reuse: false,
             run_stop: "first".into(),
             run_precheck: false,

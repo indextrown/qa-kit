@@ -190,6 +190,8 @@ pub fn side_groups(rows: &[ScenarioRow], running: &[String], now: &str) -> Vec<S
 /// 묶음 이름 · 지금 펼쳐져 있나
 type OnToggle = Rc<dyn Fn(&str, bool, &mut Window, &mut App)>;
 type OnOpen = Rc<dyn Fn(&SideRow, &mut Window, &mut App)>;
+/// 목록 전체를 지금 펼쳐 두었나
+type OnList = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
 /// 사이드바에 넣는 시나리오 묶음 칸 (메뉴 묶음과 같은 목록에 들어가요).
 #[derive(Clone)]
@@ -199,6 +201,9 @@ pub struct SideTree {
     pub open: HashMap<String, bool>,
     pub on_toggle: OnToggle,
     pub on_open: OnOpen,
+    /// 목록 전체 펼침 (접으면 "시나리오 N개" 줄만, 누르면 펼쳐요)
+    list_open: bool,
+    on_list: Option<OnList>,
     collapsed: bool,
 }
 
@@ -214,8 +219,36 @@ impl SideTree {
             open,
             on_toggle: Rc::new(on_toggle),
             on_open: Rc::new(on_open),
+            list_open: true,
+            on_list: None,
             collapsed: false,
         }
+    }
+
+    /// 목록 전체를 접고 펼 수 있게 해요. 시나리오가 쌓이면 사이드바가 끝없이 길어져서 기본은 접어 둬요.
+    pub fn list(
+        mut self,
+        open: bool,
+        on_list: impl Fn(bool, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.list_open = open;
+        self.on_list = Some(Rc::new(on_list));
+        self
+    }
+
+    /// 접혀 있을 때 "시나리오 N개" 옆에 보일 것: 모든 묶음의 실행 · 실패 · 환경 문제 수
+    fn totals(&self) -> Vec<(State, String)> {
+        [
+            (State::Running, "실행"),
+            (State::Failed, "실패"),
+            (State::NeedsYou, "환경 문제"),
+        ]
+        .into_iter()
+        .filter_map(|(s, w)| {
+            let n: usize = self.groups.iter().map(|g| g.count(s)).sum();
+            (n > 0).then(|| (s, format!("{w} {n}")))
+        })
+        .collect()
     }
 
     fn is_open(&self, g: &SideGroup) -> bool {
@@ -302,14 +335,45 @@ impl SidebarItem for SideTree {
         }
         let t = cx.theme().clone();
         let total: usize = self.groups.iter().map(|g| g.rows.len()).sum();
+        let open_all = self.list_open || self.on_list.is_none();
+        let on_list = self.on_list.clone();
         let mut col = v_flex().id(id.into()).gap_0p5().child(
             h_flex()
+                .id("side-list")
                 .h_8()
                 .px_2()
+                .gap_1()
+                .rounded_md()
                 .text_xs()
                 .text_color(t.sidebar_foreground.opacity(0.7))
-                .child(format!("시나리오 {total}개")),
+                .when(on_list.is_some(), |h| {
+                    h.cursor_pointer().hover(|s| s.bg(t.sidebar_accent)).child(
+                        Icon::new(if open_all {
+                            IconName::ChevronDown
+                        } else {
+                            IconName::ChevronRight
+                        })
+                        .xsmall()
+                        .text_color(t.muted_foreground),
+                    )
+                })
+                .child(format!("시나리오 {total}개"))
+                .when(!open_all, |h| {
+                    h.child(div().flex_1())
+                        .children(self.totals().into_iter().map(|(s, label)| {
+                            div()
+                                .flex_shrink_0()
+                                .text_color(s.color(cx))
+                                .child(SharedString::from(label))
+                        }))
+                })
+                .when_some(on_list, |h, f| {
+                    h.on_click(move |_, window, cx| f(open_all, window, cx))
+                }),
         );
+        if !open_all {
+            return col.into_any_element();
+        }
         for (gi, g) in self.groups.iter().enumerate() {
             let open = self.is_open(g);
             let toggle = self.on_toggle.clone();
