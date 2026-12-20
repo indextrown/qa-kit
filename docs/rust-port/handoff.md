@@ -3,7 +3,7 @@
 11단계까지 모두 끝났고, 지금은 손으로 눌러 보는 확인과 사용자 요청 몇 가지가 남은 상태예요. 이 파일은 이어서 작업할 사람이 볼 것만 남긴 메모예요. **PR을 머지하기 전에 지워요.**
 
 - 브랜치: `feature/rust-port` → develop, PR #131 (draft)
-- 테크 스펙: 아티팩트 https://claude.ai/artifact/MkNdbNegMVdAKpNCbFaN3L (지금 버전 `1797607787-7665`). 단계별 구현 기록 · 결정(D-39~D-62) · 확인 근거 · 진행 기록은 모두 여기에 있어요.
+- 테크 스펙: 아티팩트 https://claude.ai/artifact/MkNdbNegMVdAKpNCbFaN3L (지금 버전 `1797762317-1cbd`, `8c650de`까지 반영). 단계별 구현 기록 · 결정(D-39~D-70) · 확인 근거 · 진행 기록은 모두 여기에 있어요.
   - second-brain의 `~/second-brain/work/personal/projects/ios-qa-kit/01_brief/01_rust-port/tech-spec.md` · `tech-spec.html` 사본은 아직 옛 내용이에요(4단계까지). 그 맥에서 아티팩트 기준으로 맞추고 build-all을 돌려요.
 - 단계별 긴 기록이 담긴 예전 이 파일: `git show 810bc9d:docs/rust-port/handoff.md`
 
