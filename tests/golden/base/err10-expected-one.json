@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: qakit run [-h] [--tag 태그] [--exclude-tag 태그] [--junit 파일]\n                 [--precheck | --no-precheck] [--reset]\n                 [--fail-fast | --keep-going] [--no-check] [--bench 시간]\n                 [--no-profile] [--var KEY=VALUE] [--serve | --no-serve]\n                 [--timeout TIMEOUT] [--reuse-app] [--video {fail,always,off}]\n                 [--build {debug,release}] [--device [기기]] [--slim]\n                 [--no-slim]\n                 [scenario ...]\nqakit run: error: argument --tag: expected one argument\n"
+}

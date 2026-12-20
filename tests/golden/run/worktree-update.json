@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 앱 폴더가 QA 워크트리가 아닙니다.\n   → qakit init <앱> --worktree 로 만든 작업공간에서 실행하세요\n",
+  "calls": []
+}

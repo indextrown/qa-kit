@@ -1,0 +1,15 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "❌ bad-steps.qa.yml: 단계 문법 오류 4개\n   단계 2: 알 수 없는 단계 launch (비슷한 단계: relaunch)\n   단계 3: swipe는 { … } 꼴이어야 합니다 (지금: swipe: \"up\")\n   단계 4 tap의 expect: 조건은 키 하나여야 합니다 (지금: id, visible). 예) { visible: X } · 여럿이면 { all: [ … ] }\n   단계 5 expect: 알 수 없는 조건 visibel (비슷한 조건: visible)\n   → 단계 · 조건 문법: skills/qa-kit/references/scenario-language.md (qakit run --no-check면 그대로 실행)\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}

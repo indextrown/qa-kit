@@ -1,0 +1,12 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ ANDROID_SERIAL=NOPE 기기가 연결돼 있지 않습니다.\n   → adb devices로 확인\n",
+  "stdout": ""
+}

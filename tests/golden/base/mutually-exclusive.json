@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stderr": "usage: qakit serve [-h] [--stop | --status] [--idle IDLE] [--no-launch]\n                   [--build {debug,release}] [--device [기기]] [--slim]\n                   [--no-slim]\nqakit serve: error: argument --status: not allowed with argument --stop\n",
+  "stdout": ""
+}

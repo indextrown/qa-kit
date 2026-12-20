@@ -1,0 +1,22 @@
+{
+  "calls": [
+    [
+      "sdkmanager",
+      "--licenses"
+    ],
+    [
+      "sdkmanager",
+      "--install",
+      "platform-tools",
+      "emulator",
+      "system-images;android-35;google_apis;test"
+    ],
+    [
+      "emulator",
+      "-list-avds"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "✅ JDK: <TMP>/jdk\n✅ SDK: <TMP>/sdk\n라이선스 동의 (sdkmanager --licenses)\nSDK 패키지 설치 (처음이면 시스템 이미지 때문에 몇 분 걸립니다): platform-tools, emulator, system-images;android-35;google_apis;test\n✅ platform-tools · emulator · 시스템 이미지 설치됨\n✅ AVD 있음: qakit\n✅ AVD 설정을 맞췄습니다 (qakit: GPU 가속·하드웨어 키보드) — 실행 중인 에뮬레이터는 다시 켜야 반영됩니다 (adb emu kill → qakit android boot)\n\n✅ 안드로이드 준비 완료. 다음: qakit android boot  →  qakit android screen\n"
+}

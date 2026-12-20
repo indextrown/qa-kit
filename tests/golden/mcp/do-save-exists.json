@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 이미 있습니다: <TMP>/work/ios-run/QA/scenarios/login.qa.yml\n   → 덮어쓰려면 --force\n",
+  "calls": []
+}

@@ -1,0 +1,59 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "wm",
+      "size"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "settings",
+      "put",
+      "system",
+      "accelerometer_rotation",
+      "0"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "settings",
+      "put",
+      "system",
+      "user_rotation",
+      "0"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "window",
+      "displays"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "✅ 이미 실행 중: emulator-5554\n✅ 화면 방향: portrait (1080x2400)\n"
+}

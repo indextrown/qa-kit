@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ <KIT>는 git 저장소가 아닙니다.\n   → git clone으로 설치한 경우만 qakit update를 쓸 수 있습니다\n",
+  "calls": []
+}

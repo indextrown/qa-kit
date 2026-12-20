@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: qakit init [-h] [--name NAME] [--dir DIR] [--scheme SCHEME]\n                  [--simulator SIMULATOR] [--force] [--in-project]\n                  [--git-exclude] [--worktree] [--worktree-dir WORKTREE_DIR]\n                  [--branch BRANCH] [--base BASE] [--build {debug,release}]\n                  [--device [기기]] [--slim] [--no-slim]\n                  project\nqakit init: error: the following arguments are required: project\n"
+}

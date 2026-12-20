@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: qakit android logs [-h] [--avd AVD] [--package PACKAGE] [--since SINCE]\n                          [-n LINES] [-f] [--level {V,D,I,W,E,F}]\n                          [--grep GREP] [--crash] [--net] [--json]\n                          [--build {debug,release}]\nqakit android logs: error: argument -f/--follow: ignored explicit argument 'z'\n"
+}

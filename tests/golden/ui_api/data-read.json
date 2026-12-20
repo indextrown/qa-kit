@@ -1,0 +1,531 @@
+{
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "name": "demo",
+        "simulator": "iPhone 17",
+        "platform": "ios",
+        "device": null,
+        "bundleId": "com.example.demo",
+        "kit": "0.68.0+abc1234",
+        "precheck": null,
+        "app": {
+          "branch": "main",
+          "commit": "abc1234",
+          "dirtyFiles": 0
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": [
+        {
+          "dir": "2026-12-02/08-00-00_build-app",
+          "kind": "build-app",
+          "name": "build-app",
+          "device": null,
+          "start": "2026-12-02T08:00:00",
+          "result": "unknown",
+          "seconds": null,
+          "via": null,
+          "app": null,
+          "kit": null,
+          "screenshot": false
+        },
+        {
+          "dir": "2026-12-01/09-30-00_test",
+          "kind": "test",
+          "name": "test",
+          "device": null,
+          "start": "2026-12-01T09:30:00",
+          "result": "unknown",
+          "seconds": null,
+          "via": null,
+          "app": null,
+          "kit": null,
+          "screenshot": false
+        },
+        {
+          "dir": "2026-12-01/09-19-50_run_login_iPhone-17",
+          "kind": "run",
+          "name": "login",
+          "device": "iPhone-17",
+          "start": "2026-12-01T09:19:50",
+          "result": "Failed",
+          "seconds": 4.0,
+          "via": "serve",
+          "app": null,
+          "kit": null,
+          "screenshot": false
+        },
+        {
+          "dir": "2026-12-01/09-10-00_run_home-01",
+          "kind": "run",
+          "name": "home-01",
+          "device": null,
+          "start": "2026-12-01T09:10:00",
+          "result": "Failed",
+          "seconds": 20.5,
+          "via": null,
+          "app": {
+            "branch": "main",
+            "commit": "abc1234"
+          },
+          "kit": null,
+          "screenshot": true
+        },
+        {
+          "dir": "2026-12-01/09-00-00_run_login",
+          "kind": "run",
+          "name": "login",
+          "device": null,
+          "start": "2026-12-01T09:00:00",
+          "result": "Passed",
+          "seconds": 3.2,
+          "via": "serve",
+          "app": {
+            "branch": "main",
+            "commit": "abc1234"
+          },
+          "kit": "0.68.0",
+          "screenshot": false
+        }
+      ]
+    },
+    {
+      "status": 200,
+      "body": [
+        {
+          "dir": "2026-12-02/08-00-00_build-app",
+          "kind": "build-app",
+          "name": "build-app",
+          "device": null,
+          "start": "2026-12-02T08:00:00",
+          "result": "unknown",
+          "seconds": null,
+          "via": null,
+          "app": null,
+          "kit": null,
+          "screenshot": false
+        },
+        {
+          "dir": "2026-12-01/09-30-00_test",
+          "kind": "test",
+          "name": "test",
+          "device": null,
+          "start": "2026-12-01T09:30:00",
+          "result": "unknown",
+          "seconds": null,
+          "via": null,
+          "app": null,
+          "kit": null,
+          "screenshot": false
+        }
+      ]
+    },
+    {
+      "status": 200,
+      "body": {
+        "dir": "2026-12-01/09-00-00_run_login",
+        "summary": "통과 1 / 실패 0\n비번 •••\n",
+        "log": "시나리오 login 시작\n비번 ••• 입력\ntiming: 전체 12.3초 · 앱 실행 2.0초\n  1.20초  launch\n  3.50초  tap: LoginViewController.loginButton  (끼어드는 화면 0.80초)\n    0.40초  wait: HomeViewController.titleLabel\n  0.30초  expect: 홈\n끝",
+        "timingHead": "전체 12.3초 · 앱 실행 2.0초",
+        "timings": [
+          {
+            "depth": 0,
+            "seconds": 1.2,
+            "name": "launch",
+            "interrupts": 0
+          },
+          {
+            "depth": 0,
+            "seconds": 3.5,
+            "name": "tap: LoginViewController.loginButton",
+            "interrupts": 0.8
+          },
+          {
+            "depth": 1,
+            "seconds": 0.4,
+            "name": "wait: HomeViewController.titleLabel",
+            "interrupts": 0
+          },
+          {
+            "depth": 0,
+            "seconds": 0.3,
+            "name": "expect: 홈",
+            "interrupts": 0
+          }
+        ],
+        "images": [
+          "shots/step-1.png"
+        ],
+        "videos": [],
+        "dumps": [
+          "screen-1.txt"
+        ],
+        "files": [
+          "output.log",
+          "screen-1.txt",
+          "shots",
+          "summary.txt"
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "dir": "2026-12-01/09-10-00_run_home-01",
+        "summary": null,
+        "log": "로그만",
+        "timingHead": null,
+        "timings": [],
+        "images": [
+          "failure.png"
+        ],
+        "videos": [
+          "failure.mp4"
+        ],
+        "dumps": [],
+        "files": [
+          "failure.mp4",
+          "failure.png",
+          "output.log"
+        ]
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "결과 폴더 없음"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "결과 폴더 없음"
+      }
+    },
+    {
+      "status": 200,
+      "body": "시나리오 login 시작\n비번 ••• 입력\ntiming: 전체 12.3초 · 앱 실행 2.0초\n  1.20초  launch\n  3.50초  tap: LoginViewController.loginButton  (끼어드는 화면 0.80초)\n    0.40초  wait: HomeViewController.titleLabel\n  0.30초  expect: 홈\n끝\n"
+    },
+    {
+      "status": 200,
+      "body": {
+        "bytes": 3,
+        "type": "image/png"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "파일 없음"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "파일 없음"
+      }
+    },
+    {
+      "status": 200,
+      "body": [
+        {
+          "name": "bad-id",
+          "title": "없는 ID",
+          "description": "",
+          "tags": [],
+          "recent": [],
+          "last": null,
+          "flaky": false
+        },
+        {
+          "name": "home-01",
+          "title": "홈 설정 열기",
+          "description": "",
+          "tags": [
+            "smoke",
+            "home"
+          ],
+          "recent": [
+            "fail"
+          ],
+          "last": {
+            "at": "2026-12-01T09:10:30",
+            "test": "home-01",
+            "result": "Failed",
+            "seconds": 20.5,
+            "kind": "run",
+            "app": {
+              "branch": "main",
+              "commit": "abc1234"
+            }
+          },
+          "flaky": false
+        },
+        {
+          "name": "home-02",
+          "title": "홈 목록",
+          "description": "",
+          "tags": [
+            "home"
+          ],
+          "recent": [],
+          "last": null,
+          "flaky": false
+        },
+        {
+          "name": "login",
+          "title": "로그인",
+          "description": "",
+          "tags": [
+            "smoke"
+          ],
+          "recent": [
+            "pass",
+            "fail"
+          ],
+          "last": {
+            "at": "2026-12-01T09:20:00",
+            "test": "login",
+            "result": "Failed",
+            "seconds": 4.0,
+            "kind": "run",
+            "dir": "2026-12-01/09-19-50_run_login_iPhone-17"
+          },
+          "flaky": true
+        }
+      ]
+    },
+    {
+      "status": 200,
+      "body": {
+        "total": 8,
+        "used": 6,
+        "screens": [
+          {
+            "screen": "HeaderView",
+            "total": 1,
+            "used": 0,
+            "ids": [
+              {
+                "id": "HeaderView.titleLabel",
+                "scenarios": []
+              }
+            ]
+          },
+          {
+            "screen": "LoginViewController",
+            "total": 4,
+            "used": 3,
+            "ids": [
+              {
+                "id": "LoginViewController.emailField",
+                "scenarios": [
+                  "login"
+                ]
+              },
+              {
+                "id": "LoginViewController.headerView",
+                "scenarios": []
+              },
+              {
+                "id": "LoginViewController.loginButton",
+                "scenarios": [
+                  "home-01",
+                  "home-02",
+                  "login"
+                ]
+              },
+              {
+                "id": "LoginViewController.passwordField",
+                "scenarios": [
+                  "login"
+                ]
+              }
+            ]
+          },
+          {
+            "screen": "HomeViewController",
+            "total": 3,
+            "used": 3,
+            "ids": [
+              {
+                "id": "HomeViewController.settingsButton",
+                "scenarios": [
+                  "home-01"
+                ]
+              },
+              {
+                "id": "HomeViewController.shipTable",
+                "scenarios": [
+                  "home-02"
+                ]
+              },
+              {
+                "id": "HomeViewController.titleLabel",
+                "scenarios": [
+                  "home-02",
+                  "login"
+                ]
+              }
+            ]
+          }
+        ],
+        "extra": [],
+        "scenarios": 4
+      }
+    },
+    {
+      "status": 200,
+      "body": [
+        {
+          "dir": "ai/2026-12-01_11-00-00",
+          "name": "2026-12-01_11-00-00",
+          "goal": "대화",
+          "client": "claude-code",
+          "mode": "chat",
+          "via": "qakit ui 대화",
+          "started": "2026-12-01T11:00:00",
+          "ended": null,
+          "seconds": null,
+          "cost": null,
+          "turns": null,
+          "code": null,
+          "calls": 0,
+          "failed": 0,
+          "issues": 0,
+          "report": false,
+          "steps": 0,
+          "saved": []
+        },
+        {
+          "dir": "ai/2026-12-01_10-00-00",
+          "name": "2026-12-01_10-00-00",
+          "goal": "로그인 확인",
+          "client": "claude-code",
+          "mode": "qa",
+          "via": "qakit ui",
+          "started": "2026-12-01T10:00:00",
+          "ended": "2026-12-01T10:05:30",
+          "seconds": 330,
+          "cost": 0.12,
+          "turns": 7,
+          "code": 0,
+          "calls": 3,
+          "failed": 1,
+          "issues": 1,
+          "report": true,
+          "steps": 0,
+          "saved": []
+        }
+      ]
+    },
+    {
+      "status": 200,
+      "body": {
+        "dir": "ai/2026-12-01_10-00-00",
+        "name": "2026-12-01_10-00-00",
+        "goal": "로그인 확인",
+        "client": "claude-code",
+        "mode": "qa",
+        "via": "qakit ui",
+        "started": "2026-12-01T10:00:00",
+        "ended": "2026-12-01T10:05:30",
+        "seconds": 330,
+        "cost": 0.12,
+        "turns": 7,
+        "code": 0,
+        "calls": 3,
+        "failed": 1,
+        "issues": 1,
+        "report": "# 보고서\n문제 1개\n",
+        "steps": 0,
+        "saved": [],
+        "rows": [
+          {
+            "at": "2026-12-01T10:00:10",
+            "tool": "launch",
+            "args": {},
+            "ok": true,
+            "seconds": 2.1,
+            "summary": "앱을 켬"
+          },
+          {
+            "at": "2026-12-01T10:00:20",
+            "tool": "tap",
+            "args": {
+              "target": "LoginViewController.loginButton"
+            },
+            "ok": true,
+            "seconds": 0.8,
+            "summary": "누름"
+          },
+          {
+            "at": "2026-12-01T10:00:30",
+            "tool": "expect",
+            "args": {
+              "text": "홈"
+            },
+            "ok": false,
+            "seconds": 5.0,
+            "summary": "❌ 없음"
+          }
+        ],
+        "issueList": [
+          {
+            "title": "버튼이 안 눌림",
+            "severity": "중간",
+            "steps": [
+              "launch"
+            ],
+            "expected": "홈",
+            "actual": "그대로",
+            "reproduced": true,
+            "n": 1,
+            "screenshot": "issue-1.jpg",
+            "video": null
+          }
+        ],
+        "events": [],
+        "stepList": [],
+        "fromLaunch": true
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "AI 세션 없음"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "session": "2026-12-01_11-00-00",
+        "dir": "ai/2026-12-01_11-00-00",
+        "client": "claude-code",
+        "active": false,
+        "now": null,
+        "total": 0,
+        "rows": [],
+        "issues": []
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "session": "2026-12-01_11-00-00",
+        "dir": "ai/2026-12-01_11-00-00",
+        "client": "claude-code",
+        "active": false,
+        "now": null,
+        "total": 0,
+        "rows": [],
+        "issues": []
+      }
+    }
+  ],
+  "files": {}
+}

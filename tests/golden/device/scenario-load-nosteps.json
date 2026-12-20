@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\"error\": \"scenarios/nosteps.qa.yml: 맨 위에 steps: 가 있어야 합니다\"}\n"
+}

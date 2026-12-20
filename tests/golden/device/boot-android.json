@@ -1,0 +1,20 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n \"udid\": \"emulator-5554\",\n \"simulator\": \"iPhone 17\",\n \"slim\": false,\n \"state_name\": \"installed\",\n \"state_files\": []\n}\n"
+}

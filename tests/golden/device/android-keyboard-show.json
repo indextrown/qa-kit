@@ -1,0 +1,35 @@
+{
+  "calls": [
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages",
+      "-d"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "enable",
+      "com.google.android.inputmethod.latin"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "화면 키보드 켬 (com.google.android.inputmethod.latin)\n"
+}

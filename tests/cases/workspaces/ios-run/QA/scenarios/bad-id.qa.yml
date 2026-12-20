@@ -1,0 +1,3 @@
+name: 없는 ID
+steps:
+  - tap: HomeViewController.settingButton

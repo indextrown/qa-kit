@@ -1,0 +1,120 @@
+{
+  "responses": [
+    {
+      "status": 200,
+      "body": [
+        "login-flow",
+        "open-app",
+        "precheck"
+      ]
+    },
+    {
+      "status": 200,
+      "body": {
+        "scenario": [
+          "bad-id",
+          "home-01",
+          "home-02",
+          "login"
+        ],
+        "step": [
+          "login-flow",
+          "open-app",
+          "precheck"
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "text": "# 로그인해서 홈까지 간다\nname: 로그인\ntags: [smoke]\nsteps:\n  - use: open-app\n  - type: { into: LoginViewController.emailField, text: \"user@example.com\" }\n  - type: { into: LoginViewController.passwordField, text: \"${secret.PASSWORD}\" }\n  - tap: LoginViewController.loginButton\n  - wait: HomeViewController.titleLabel\n",
+        "hash": "6c6bb966fb12ce166b1351ebef7b4b26500450f2",
+        "path": "scenarios/login.qa.yml"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "text": "# 앱을 새로 켠다\nsteps:\n  - relaunch: true\n  - wait: LoginViewController.loginButton\n",
+        "hash": "2ddc5ff79fc5e309ecb5f0e2eb798f063f4460e1",
+        "path": "steps/open-app.qa.yml"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "파일 없음"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "파일 없음"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "파일 없음"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "total": 8,
+        "ids": [
+          "HeaderView.titleLabel",
+          "HomeViewController.settingsButton",
+          "HomeViewController.shipTable",
+          "HomeViewController.titleLabel",
+          "LoginViewController.emailField",
+          "LoginViewController.headerView",
+          "LoginViewController.loginButton",
+          "LoginViewController.passwordField"
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "total": 8,
+        "ids": [
+          "LoginViewController.emailField",
+          "LoginViewController.headerView",
+          "LoginViewController.loginButton",
+          "LoginViewController.passwordField"
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "total": 8,
+        "ids": []
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "steps": [],
+        "fromLaunch": false,
+        "prev": []
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "offset": 0,
+        "taps": []
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "offset": 0,
+        "taps": []
+      }
+    }
+  ],
+  "files": {}
+}

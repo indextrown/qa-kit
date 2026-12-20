@@ -1,0 +1,30 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "activity",
+      "activities"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "activity",
+      "top"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "기기: emulator-5554\n앱: com.example.droid\nActivity: com.example.droid.ui.MainActivity\nFragment: HomeFragment > NestedFragment\n"
+}

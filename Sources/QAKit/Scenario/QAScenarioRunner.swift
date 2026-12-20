@@ -161,6 +161,7 @@ public final class QAScenarioRunner {
     }
 
     private func runStep(_ raw: Any) throws {
+        if QACancel.requested { throw fail("멈춤: 실행을 보낸 쪽이 끊김 (멈추기 · Ctrl-C)") }
         guard let step = raw as? [String: Any] else { throw fail("단계 형식 오류: \(raw)") }
         let started = Date()
         var interruptSeconds = 0.0
@@ -199,6 +200,7 @@ public final class QAScenarioRunner {
     /// 단계가 기다리는 동안(wait·tap·wait-any·timeout 있는 조건) 1초에 한 번씩 interrupt를 다시 확인한다.
     /// 기다리는 사이에 늦게 뜬 팝업이 화면을 막아 단계가 시간 초과로 실패하지 않게.
     private func pollInterrupts() throws {
+        if QACancel.requested { throw fail("멈춤: 실행을 보낸 쪽이 끊김 (멈추기 · Ctrl-C)") }
         guard !interrupts.isEmpty, !handlingInterrupt, Date().timeIntervalSince(lastInterruptPoll) >= 1 else { return }
         lastInterruptPoll = Date()
         try handleInterrupts(before: currentStep)
@@ -262,9 +264,9 @@ public final class QAScenarioRunner {
             if let effect, try check(effect) {
                 throw fail("누르기 전에 이미 기대 효과가 맞음 → 탭의 효과를 확인할 수 없음: \(compact(effect))")
             }
-            waitUntilSettled(element)
-            recordTouch(element)
-            element.tap()
+            let frame = waitUntilSettled(element)
+            recordTouch(element, frame: frame)
+            quickTap(element, frame: frame)
             recordTouchDone()
             if let effect {
                 guard try evaluate(effect, timeout: number(step["expect-timeout"]) ?? 10) else {
@@ -276,8 +278,9 @@ public final class QAScenarioRunner {
             if let tapTarget = spec["tap"] {
                 let element = resolve(tapTarget)
                 try waitFor(element, timeout: 10, what: tapTarget)
-                recordTouch(element)
-                element.tap()
+                let frame = element.frame
+                recordTouch(element, frame: frame)
+                quickTap(element, frame: frame)
                 recordTouchDone()
             }
             let alert = app.alerts.firstMatch
@@ -290,8 +293,8 @@ public final class QAScenarioRunner {
         } else if let spec = step["type"] as? [String: Any] {
             let element = resolve(spec["into"] as Any)
             let value = text(spec["text"])
-            element.clearAndType(value)
-            try verifyTyped(element, value)
+            // 입력칸을 누르는 자리도 남긴다 — 라이브 화면의 실행기 커서가 입력칸으로 옮겨 가요 (전에는 앞 탭 자리에 머물렀음).
+            try typeInto(element, value)
 
         } else if let target = step["wait"] {
             let spec = target as? [String: Any]
@@ -355,10 +358,18 @@ public final class QAScenarioRunner {
             if let effect, try check(effect) {
                 throw fail("누르기 전에 이미 기대 효과가 맞음 → 길게 누르기의 효과를 확인할 수 없음: \(compact(effect))")
             }
-            waitUntilSettled(element)
-            recordTouch(element, "press")
-            element.press(forDuration: number(spec?["seconds"]) ?? number(step["seconds"]) ?? 1.0)
-            recordTouchDone("press-done")
+            let frame = waitUntilSettled(element)
+            recordTouch(element, "press", frame: frame)
+            let seconds = number(spec?["seconds"]) ?? number(step["seconds"]) ?? 1.0
+            // 탭처럼 이벤트 합성으로 바로 (XCUIElement.press는 앞뒤로 앱이 한가해질 때까지 기다려 0.6초 누름에 1.7초 걸렸다)
+            let center = CGPoint(x: frame.midX, y: frame.midY)
+            if canSynth([center]), (try? QASynth.press(at: center, seconds: seconds)) != nil {
+                recordTouchDone("press-done")   // 뗀 순간 (라이브 화면 점이 이때 떨어져요)
+                waitAppIdle()
+            } else {
+                element.press(forDuration: seconds)
+                recordTouchDone("press-done")
+            }
             if let effect {
                 guard try evaluate(effect, timeout: number(step["expect-timeout"]) ?? 10) else {
                     throw fail("길게 누른 뒤 기대 효과가 나타나지 않음: \(compact(effect))")
@@ -389,11 +400,31 @@ public final class QAScenarioRunner {
             }
             let a = start.screenPoint, b = end.screenPoint
             let dist = max(hypot(b.x - a.x, b.y - a.y), 1)
-            let speed = dist / CGFloat(max(number(spec["seconds"]) ?? 0.5, 0.1))   // 초당 포인트
-            recordPoint("drag", a)
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.05)
+            let seconds = max(number(spec["seconds"]) ?? 0.5, 0.1)
+            let speed = dist / CGFloat(seconds)   // 초당 포인트
+            // 끝 자리 · 걸리는 시간도 같이 남겨요 — 라이브 화면이 시작부터 손가락을 끝까지 같은 속도로 움직여요 (tapflow처럼).
+            recordPoint("drag", a, to: b, ms: seconds * 1000)
+            // 이벤트 합성으로 바로: 0.05초 누르고 → seconds 동안 옮기고 → 0.05초 있다가 뗌 (XCUITest와 같은 모양).
+            // XCUICoordinate.press(…thenDragTo:)는 앞뒤 기다림까지 0.3초 끌기에 1.2초 걸렸다.
+            var synthed = false
+            if canSynth([a, b]) {
+                do {
+                    try QASynth.drag(from: a, to: b, seconds: seconds, hold: 0.05, holdEnd: 0.05)
+                    synthed = true
+                } catch {
+                    testCase.note("바로 끌기 실패 → XCUITest 끌기: \(error)")
+                }
+            }
+            if !synthed {
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.05)
+            }
             recordPoint("drag-done", b)
-            RunLoop.current.run(until: Date().addingTimeInterval(number(spec["settle"]) ?? 0.3))
+            // settle을 주면 그만큼, 아니면 앱 안 AutoID에게 끝났는지 물어요 (예전 기본은 그냥 0.3초)
+            if let settle = number(spec["settle"]) {
+                RunLoop.current.run(until: Date().addingTimeInterval(settle))
+            } else {
+                waitAppIdle()
+            }
 
         } else if let spec = step["pinch"] as? [String: Any] {
             let element = resolve(spec["on"] as Any)
@@ -573,21 +604,35 @@ public final class QAScenarioRunner {
         } else if step["hide-keyboard"] != nil {
             let keyboard = app.keyboards.firstMatch
             if keyboard.exists {
-                // iPad 키보드에는 "키보드 내리기" 키가 있다 → 먼저 그 키 (Return은 화면에 따라 입력을 제출해 버릴 수 있음)
-                let dismiss = keyboard.buttons.matching(NSPredicate(format:
-                    "label CONTAINS[c] 'hide keyboard' OR label CONTAINS[c] 'dismiss' OR label CONTAINS '키보드'"
-                    + " OR identifier CONTAINS[c] 'dismiss'")).firstMatch
-                let keys = ["Return", "return", "Done", "완료", "확인", "이동"]
-                if dismiss.exists {
-                    dismiss.tap()
-                } else if let key = keys.map({ keyboard.buttons[$0] }).first(where: { $0.exists }) {
-                    key.tap()
-                } else {
-                    keyboard.buttons.allElementsBoundByIndex.last?.tap()
+                // 키보드가 실제로 사라질 때까지 — 남아 있으면 다음 탭이 키보드에 들어간다
+                func gone(within seconds: TimeInterval) -> Bool {
+                    let end = Date().addingTimeInterval(seconds)
+                    while keyboard.exists {
+                        if Date() >= end { return false }
+                        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+                    }
+                    return true
                 }
-                // 키보드가 실제로 사라질 때까지 (최대 3초) — 남아 있으면 다음 탭이 키보드에 들어간다
-                let end = Date().addingTimeInterval(3)
-                while keyboard.exists && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+                // 1) 앱 안 AutoID에게 입력칸을 내려놓게 (Darwin 알림, Return이 키보드를 닫지 않는 화면도 바로)
+                CFNotificationCenterPostNotification(
+                    CFNotificationCenterGetDarwinNotifyCenter(),
+                    CFNotificationName("dev.qakit.hide-keyboard" as CFString), nil, nil, true)
+                if !gone(within: 0.8) {
+                    // 2) AutoID가 없는 앱: 키보드의 키. iPad에는 "키보드 내리기" 키가 있다 → 먼저 그 키
+                    //    (Return은 화면에 따라 입력을 제출해 버릴 수 있음)
+                    let dismiss = keyboard.buttons.matching(NSPredicate(format:
+                        "label CONTAINS[c] 'hide keyboard' OR label CONTAINS[c] 'dismiss' OR label CONTAINS '키보드'"
+                        + " OR identifier CONTAINS[c] 'dismiss'")).firstMatch
+                    let keys = ["Return", "return", "Done", "완료", "확인", "이동"]
+                    if dismiss.exists {
+                        dismiss.tap()
+                    } else if let key = keys.map({ keyboard.buttons[$0] }).first(where: { $0.exists }) {
+                        key.tap()
+                    } else {
+                        keyboard.buttons.allElementsBoundByIndex.last?.tap()
+                    }
+                    _ = gone(within: 2)
+                }
             }
 
         } else if step["relaunch"] != nil {
@@ -752,16 +797,84 @@ public final class QAScenarioRunner {
     }
 
     /// 누르기 직전: 요소 위치가 두 번 연달아 같을 때까지 기다린다 (최대 2초). 화면 전환·스크롤·애니메이션 중에
-    /// 누르면 앱이 탭을 무시하거나 다른 곳에 닿는다. 이미 멈춰 있으면 0.1초 한 번만 본다.
-    private func waitUntilSettled(_ element: XCUIElement, maxWait: TimeInterval = 2) {
+    /// 누르면 앱이 탭을 무시하거나 다른 곳에 닿는다. 이미 멈춰 있으면 0.05초 한 번만 본다.
+    @discardableResult
+    private func waitUntilSettled(_ element: XCUIElement, maxWait: TimeInterval = 2) -> CGRect {
         let deadline = Date().addingTimeInterval(maxWait)
         var last = element.frame
         while Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
             let now = element.frame
-            if now == last { return }
+            if now == last { return now }
             last = now
         }
+        return last
+    }
+
+    /// 요소 가운데를 바로 누른다 (XCTest 이벤트 합성, 상주 실행기 /touch와 같은 길).
+    /// XCUIElement.tap()은 누르기 전후로 앱이 "한가해질" 때까지(XCTest quiescence) 기다리는데, 화면이 멈춘 뒤에도
+    /// 0.5~0.8초를 더 쓴다. 대신 앱 안 AutoID에게 전환 · 애니메이션이 끝났는지 묻는다(waitAppIdle)
+    /// — 화면 전환이 끝나야 다음 expect가 바뀐 화면을 본다(expect는 기다리지 않는다).
+    /// XCUIElement.tap()이 해 주는 일이 필요한 경우 — 화면 밖에 걸침(스크롤해서 누름), 키보드에 가림, 가로 화면,
+    /// 합성 실패 — 는 전처럼 element.tap().
+    private func quickTap(_ element: XCUIElement, frame f: CGRect) {
+        let s = app.frame
+        let keyboard = app.keyboards.firstMatch
+        // 앱 frame이 (0,0)에서 시작하는 세로 화면만 (가로면 앱 좌표가 화면 좌표와 달라 전처럼)
+        let fits = !f.isEmpty && s.contains(f) && s.origin == .zero && s.height >= s.width
+            && !(keyboard.exists && keyboard.frame.intersects(f))
+        if fits {
+            do {
+                try QASynth.tap(at: CGPoint(x: f.midX, y: f.midY))
+                waitAppIdle()
+                return
+            } catch {
+                testCase.note("바로 누르기 실패 → XCUITest 탭: \(error)")
+            }
+        }
+        element.tap()
+    }
+
+    /// 누른 뒤: 앱 안 AutoID에게 화면 전환 · 애니메이션이 끝났는지 묻고 답을 기다린다 (보통 0.1~0.4초).
+    /// AutoID가 답하지 않는 앱(주입 안 함)은 처음 한 번 1초 기다려 보고, 그다음부터 XCTest의 한가함 기다리기.
+    private static var idleReplied = false
+    private static var idleListening = false
+    private var autoIDAnswers: Bool?
+
+    private func waitAppIdle() {
+        if autoIDAnswers == false { xctestIdle(); return }
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        if !Self.idleListening {
+            Self.idleListening = true
+            CFNotificationCenterAddObserver(center, nil, { _, _, _, _, _ in
+                MainActor.assumeIsolated { QAScenarioRunner.idleReplied = true }
+            }, "dev.qakit.idle" as CFString, nil, .deliverImmediately)
+        }
+        Self.idleReplied = false
+        CFNotificationCenterPostNotification(center, CFNotificationName("dev.qakit.idle-ask" as CFString), nil, nil, true)
+        let end = Date().addingTimeInterval(autoIDAnswers == true ? 3 : 1)
+        while !Self.idleReplied && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
+        if Self.idleReplied { autoIDAnswers = true; return }
+        if autoIDAnswers == nil {
+            autoIDAnswers = false
+            testCase.note("앱 안 AutoID가 답하지 않음 → 누른 뒤 XCTest 한가함 기다리기")
+        }
+        xctestIdle()
+    }
+
+    /// XCUIElement.tap()이 누른 뒤 부르는 비공개 함수 (XCUIApplication.currentProcess
+    /// .waitForQuiescenceIncludingAnimationsIdle:isPreEvent:, Xcode 27에서 확인). 없으면 0.5초 쉰다.
+    private func xctestIdle() {
+        let app = self.app as NSObject
+        let current = NSSelectorFromString("currentProcess")
+        let sel = NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:isPreEvent:")
+        guard app.responds(to: current), let process = app.perform(current)?.takeUnretainedValue() as? NSObject,
+              process.responds(to: sel), let imp = process.method(for: sel) else {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            return
+        }
+        typealias Wait = @convention(c) (NSObject, Selector, Bool, Bool) -> Void
+        unsafeBitCast(imp, to: Wait.self)(process, sel, true, false)
     }
 
     /// 누르는 자리를 파일에 남긴다 (QA_TAPS_FILE, 시뮬레이터만) — qakit ui 라이브 화면이 커서를 그 자리로 옮겨 보여 준다.
@@ -770,10 +883,10 @@ public final class QAScenarioRunner {
     /// 기록: 누르기 직전("tap"·"swipe-…")과 누른 직후("tap-done", 같은 자리). UI는 직전에 커서를 옮기고 직후에 누름 표시 →
     /// 실제 누른 순간과 맞는다. 자리는 요소 중 **화면에 보이는 부분**(화면 밖으로 걸친 셀 등은 그 안쪽)의 사각형.
     private var lastTouch: CGRect?
-    private func recordTouch(_ element: XCUIElement, _ kind: String = "tap") {
+    private func recordTouch(_ element: XCUIElement, _ kind: String = "tap", frame: CGRect? = nil) {
         guard Self.touchFile != nil else { return }
         let s = app.frame
-        let f = element.frame.intersection(s)
+        let f = (frame ?? element.frame).intersection(s)
         guard !f.isEmpty, s.width > 0, s.height > 0 else { return }
         lastTouch = f
         writeTouch(kind, f, s)
@@ -785,19 +898,24 @@ public final class QAScenarioRunner {
         writeTouch(kind, f, app.frame)
     }
 
-    /// 화면 좌표 한 점 (끌기의 시작·끝)
-    private func recordPoint(_ kind: String, _ p: CGPoint) {
+    /// 화면 좌표 한 점 (끌기의 시작·끝). 끌기 시작은 끝 자리(`tx` · `ty`)와 걸리는 시간(`ms`)도 남겨요.
+    private func recordPoint(_ kind: String, _ p: CGPoint, to: CGPoint? = nil, ms: Double? = nil) {
         guard Self.touchFile != nil else { return }
         let s = app.frame
-        writeTouch(kind, CGRect(x: p.x - 1, y: p.y - 1, width: 2, height: 2), s)
+        var extra = ""
+        if let to {
+            extra = String(format: ",\"tx\":%.1f,\"ty\":%.1f", Double(to.x - s.minX), Double(to.y - s.minY))
+        }
+        if let ms { extra += String(format: ",\"ms\":%.0f", ms) }
+        writeTouch(kind, CGRect(x: p.x - 1, y: p.y - 1, width: 2, height: 2), s, extra: extra)
     }
 
-    private func writeTouch(_ kind: String, _ f: CGRect, _ s: CGRect) {
+    private func writeTouch(_ kind: String, _ f: CGRect, _ s: CGRect, extra: String = "") {
         guard let path = Self.touchFile else { return }
         let n = { (v: CGFloat) in String(format: "%.1f", Double(v)) }
         let line = "{\"t\":\(String(format: "%.3f", Date().timeIntervalSince1970)),\"kind\":\"\(kind)\","
             + "\"x\":\(n(f.minX - s.minX)),\"y\":\(n(f.minY - s.minY)),\"w\":\(n(f.width)),\"h\":\(n(f.height)),"
-            + "\"sw\":\(n(s.width)),\"sh\":\(n(s.height))}\n"
+            + "\"sw\":\(n(s.width)),\"sh\":\(n(s.height))\(extra)}\n"
         guard let data = line.data(using: .utf8) else { return }
         if let h = FileHandle(forWritingAtPath: path) {
             h.seekToEndOfFile(); h.write(data); try? h.close()
@@ -806,7 +924,49 @@ public final class QAScenarioRunner {
         }
     }
 
+    /// 이벤트 합성으로 바로 누를 수 있나: 앱 frame이 (0,0)에서 시작하는 세로 화면이고, 점이 모두 화면 안 ·
+    /// 키보드 밖 (quickTap과 같은 조건 — 아니면 XCUITest가 스크롤 · 회전을 맞춰 줘야 해요).
+    private func canSynth(_ points: [CGPoint]) -> Bool {
+        let s = app.frame
+        guard s.origin == .zero, s.height >= s.width, points.allSatisfy({ s.contains($0) }) else { return false }
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists {
+            let k = keyboard.frame
+            if points.contains(where: { k.contains($0) }) { return false }
+        }
+        return true
+    }
+
+    /// 쓸기: 요소의 보이는 부분 가운데서 그 방향으로 요소 길이의 절반쯤(화면의 0.12~0.35)을 0.15초에 튕기듯.
+    /// 끝 자리 · 시간을 기록해 라이브 화면이 같은 길로 그려요. 합성할 수 없으면 XCUITest swipe…()
+    /// (그쪽은 앞뒤로 앱이 한가해질 때까지 기다려요).
     private func swipe(_ element: XCUIElement, _ dir: String) {
+        let s = app.frame
+        let f = element.frame.intersection(s)
+        if !f.isEmpty {
+            let from = CGPoint(x: f.midX, y: f.midY)
+            let dy = min(max(f.height * 0.5, s.height * 0.12), s.height * 0.35)
+            let dx = min(max(f.width * 0.5, s.width * 0.12), s.width * 0.35)
+            var to: CGPoint
+            switch dir {
+            case "down": to = CGPoint(x: from.x, y: from.y + dy)
+            case "left": to = CGPoint(x: from.x - dx, y: from.y)
+            case "right": to = CGPoint(x: from.x + dx, y: from.y)
+            default: to = CGPoint(x: from.x, y: from.y - dy)
+            }
+            to = CGPoint(x: min(max(to.x, s.minX + 1), s.maxX - 1), y: min(max(to.y, s.minY + 1), s.maxY - 1))
+            let seconds = 0.15
+            if canSynth([from, to]) {
+                recordPoint("swipe-\(dir)", from, to: to, ms: seconds * 1000)
+                do {
+                    try QASynth.drag(from: from, to: to, seconds: seconds)
+                    waitAppIdle()
+                    return
+                } catch {
+                    testCase.note("바로 쓸기 실패 → XCUITest 쓸기: \(error)")
+                }
+            }
+        }
         recordTouch(element, "swipe-\(dir)")
         switch dir {
         case "down": element.swipeDown()
@@ -837,7 +997,7 @@ public final class QAScenarioRunner {
         if QAConfig.isDevice {
             // AutoID가 앱 설정 값을 JSON으로 담아 두는 숨은 요소 (0.5초마다 갱신)
             let element = app.descendants(matching: .any).matching(identifier: "QAKit.prefs").firstMatch
-            guard element.waitForExistence(timeout: 3), let json = element.value as? String,
+            guard element.exists || element.waitForExistence(timeout: 3), let json = element.value as? String,
                   let dict = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return nil }
             return dict[key]
         }
@@ -897,6 +1057,59 @@ public final class QAScenarioRunner {
 
     /// 넣은 뒤 칸의 값을 다시 읽는다 (Orca의 입력 다시 읽기). 옛 글자가 안 지워졌거나 두 번 들어갔거나 아예 안 들어갔으면
     /// 한 번 더 지우고 넣고, 그래도 틀리면 실패. 비밀번호 칸(값이 •)·서식이 붙는 칸(전화번호 등)·자동 완성은 비교하지 않는다.
+    /// type 단계. 칸 상태(자리 · 값 · 안내 글 · 입력 중인지 · 종류)를 스냅샷 한 번으로 읽고, 입력 중이 아니면 탭처럼
+    /// 이벤트 합성으로 눌러요. XCUITest 속성은 하나 읽을 때마다 약 45ms라 따로 읽으면 type 하나에 0.4초가 더 들었고
+    /// (2026-12-19 측정: 1.1초 중 typeText 0.47초), element.tap()은 0.3~0.4초예요.
+    /// 스냅샷을 못 찍으면 전처럼 clearAndType + verifyTyped.
+    private func typeInto(_ element: XCUIElement, _ value: String) throws {
+        guard element.exists || element.waitForExistence(timeout: 10) else {
+            throw fail("입력 칸이 10초 안에 나타나지 않음: \(element.identifier)")
+        }
+        guard let snap = try? element.snapshot() else {
+            recordTouch(element)
+            element.clearAndType(value)
+            recordTouchDone()
+            try verifyTyped(element, value)
+            return
+        }
+        let frame = snap.frame
+        recordTouch(element, frame: frame)
+        let obj = snap as AnyObject
+        let focused = (obj.responds(to: NSSelectorFromString("hasKeyboardFocus"))
+            ? obj.value(forKey: "hasKeyboardFocus") as? Bool : nil) ?? false
+        if !focused {
+            let center = CGPoint(x: frame.midX, y: frame.midY)
+            var ok = false
+            if canSynth([center]), (try? QASynth.tap(at: center)) != nil {
+                // 키보드가 다 올라올 때까지 기다리지 않고, 칸이 입력 중이 되면 바로 써요 (typeText는 키보드 애니메이션과 상관없어요)
+                let until = Date().addingTimeInterval(1)
+                repeat {
+                    ok = (element.value(forKey: "hasKeyboardFocus") as? Bool) == true
+                } while !ok && Date() < until
+            }
+            if !ok { element.tap() }
+        }
+        let current = snap.value as? String ?? ""
+        let placeholder = snap.placeholderValue
+        var keys = ""
+        if !current.isEmpty, current != placeholder {
+            keys = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)
+        }
+        keys += value
+        // 이벤트 합성으로 바로 쳐요. 못 하면(비공개 메서드 없음 등) XCUITest typeText. 빠져 들어가지 않은 글자는 아래 확인이 다시 넣어요.
+        if (try? QASynth.type(keys)) == nil {
+            element.typeText(keys)
+        }
+        recordTouchDone()
+        // 확인도 스냅샷 한 번 (안 들어갔거나 옛 글자가 남았으면 verifyTyped가 한 번 더 넣어요)
+        guard !value.isEmpty, snap.elementType != .secureTextField else { return }
+        let got = (try? element.snapshot())?.value as? String ?? ""
+        let empty = got.isEmpty || got == placeholder
+        if empty || (got != value && got.hasSuffix(value)) {
+            try verifyTyped(element, value)
+        }
+    }
+
     private func verifyTyped(_ element: XCUIElement, _ want: String) throws {
         guard !want.isEmpty, element.exists, element.elementType != .secureTextField else { return }
         let read = { (element.value as? String) ?? "" }

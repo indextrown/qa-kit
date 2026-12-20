@@ -1,0 +1,53 @@
+{
+  "code": 0,
+  "stdout": "앱 빌드 중: Demo (Debug, debug) — 처음엔 몇 분 걸립니다\n✅ 설치: Demo.app → iPhone 17\n✅ 권한 허용: location\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "sysctl",
+      "-n",
+      "hw.optional.arm64"
+    ],
+    [
+      "xcodebuild",
+      "build",
+      "-project",
+      "<TMP>/work/ios-run/Demo.xcodeproj",
+      "-scheme",
+      "Demo",
+      "-configuration",
+      "Debug",
+      "-destination",
+      "generic/platform=iOS Simulator",
+      "-derivedDataPath",
+      "<TMP>/work/ios-run/QA/.build/app",
+      "ARCHS=x86_64",
+      "ONLY_ACTIVE_ARCH=YES",
+      "-onlyUsePackageVersionsFromResolvedFile"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "install",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "<TMP>/work/ios-run/QA/.build/app/Build/Products/Debug-iphonesimulator/Demo.app"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "privacy",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "grant",
+      "location",
+      "com.example.demo"
+    ]
+  ]
+}

@@ -1,0 +1,15 @@
+# qakit dump-ui
+Application "Demo" @0,0 402x874
+  Other #LoginViewController.titleLabel @0,0 10x10
+  Other #HeaderView.titleLabel @0,0 10x10
+  Button #Tab.home @0,0 10x10
+  Cell #ShipCell.cell @0,0 10x10
+  Cell #ShipCell @0,0 10x10
+  Other #UnknownView.x @0,0 10x10
+  Other #LoginViewController.map.compass @0,0 10x10
+  Other #LoginViewController.observed.inner @0,0 10x10
+  Other #Loader.spinner @0,0 10x10
+  Other #SDKButton.label @0,0 10x10
+  Other #Panel.sdkInner @0,0 10x10
+  Other #LoginViewController.nav.right.0 @0,0 10x10
+  Other #LoginViewController.headerView.badge.countLabel @0,0 10x10

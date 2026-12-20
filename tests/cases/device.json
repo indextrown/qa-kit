@@ -1,0 +1,4682 @@
+{
+ "cases": [
+  {
+   "name": "select-slim-default",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "select-no-simslim",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "select-no-slim-flag",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "env": {
+    "QAKIT_DUMP_SLIM": "0"
+   },
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "select-slim-android",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "android",
+   "slim": true,
+   "env": {
+    "QAKIT_DUMP_SLIM": "1"
+   }
+  },
+  {
+   "name": "select-slim-device",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "env": {
+    "QAKIT_DUMP_SLIM": "1",
+    "QAKIT_DUMP_DEVICE": "x"
+   }
+  },
+  {
+   "name": "select-android-default",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "android",
+   "slim": true
+  },
+  {
+   "name": "select-udid",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "udid-sim",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "select-udid-unknown",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "udid-sim",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": []
+    }
+   }
+  },
+  {
+   "name": "select-explicit-slim",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_SLIM": "1"
+   }
+  },
+  {
+   "name": "select-device-name",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "Kim's iPhone"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-last-none",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "last"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-select",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "select"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-ambiguous",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "iphone"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-missing",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "nothing"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-unavailable",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "Old Phone"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-devmode",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "Dev Off"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-ipad-id",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "2a2a2a2a-0000-0000-0000-00000000cccc"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-udid",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "00008110-000B11112222801E"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-substring",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "ipad"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-last",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "last"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "files": {
+    "work/minimal/.qakit/device.json": "{\"udid\": \"00008110-000A11112222801E\", \"name\": \"x\"}"
+   }
+  },
+  {
+   "name": "select-device-last-broken",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "last"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "files": {
+    "work/minimal/.qakit/device.json": "{깨짐"
+   }
+  },
+  {
+   "name": "select-device-slim-default",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "env": {
+    "QAKIT_DUMP_DEVICE": "Kim's iPhone"
+   },
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "select-device-none",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_DEVICE": "select"
+   },
+   "fake": {}
+  },
+  {
+   "name": "select-secrets-override",
+   "kind": "call",
+   "args": [
+    "select"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_SECRETS": "~/other.txt"
+   }
+  },
+  {
+   "name": "boot-slim-create",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   },
+   "files": {
+    "work/minimal/.qakit/installed-slim.json": "{}",
+    "work/minimal/.qakit/installed-release-slim.json": "{}",
+    "work/minimal/.qakit/installed.json": "{}"
+   }
+  },
+  {
+   "name": "boot-slim-existing",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      },
+      {
+       "udid": "DDDDDDDD-0000-0000-0000-000000000001",
+       "name": "iPhone 17 (qakit slim)",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-slim-existing-booted",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      },
+      {
+       "udid": "DDDDDDDD-0000-0000-0000-000000000001",
+       "name": "iPhone 17 (qakit slim)",
+       "state": "Booted",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-slim-leftover",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      },
+      {
+       "udid": "EEEEEEEE-0000-0000-0000-000000000001",
+       "name": "iPhone 17 (qakit slim 만드는 중)",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      },
+      {
+       "udid": "EEEEEEEE-0000-0000-0000-000000000002",
+       "name": "iPhone 17 (qakit slim 만드는 중)",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-slim-fail",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    },
+    "slim_fail": true
+   }
+  },
+  {
+   "name": "boot-slim-explicit-no-simslim",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "env": {
+    "QAKIT_DUMP_SLIM": "1"
+   },
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-slim-old-ios",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-17-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-slim-old-ios-explicit",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "env": {
+    "QAKIT_DUMP_SLIM": "1"
+   },
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-17-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-slim-no-runtime-version",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-stock-missing",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": []
+    }
+   }
+  },
+  {
+   "name": "boot-nonslim-missing",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": []
+    }
+   }
+  },
+  {
+   "name": "boot-nonslim-booted",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-nonslim-shutdown",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "minimal",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-by-udid",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "udid-sim",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-slim-udid",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "udid-sim",
+   "slim": true,
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "boot-android",
+   "kind": "call",
+   "args": [
+    "boot"
+   ],
+   "ws": "android",
+   "android": true,
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:x model:Pixel_8 device:emu64a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "lock",
+   "kind": "call",
+   "args": [
+    "lock"
+   ],
+   "ws": "minimal",
+   "fake": {
+    "simctl": {
+     "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Booted",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [
+      {
+       "udid": "AAAAAAAA-0000-0000-0000-000000000002",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+       "isAvailable": true
+      }
+     ],
+     "com.apple.CoreSimulator.SimRuntime.watchOS-11-0": [
+      {
+       "udid": "CCCCCCCC-0000-0000-0000-000000000001",
+       "name": "iPhone 17",
+       "state": "Shutdown",
+       "deviceTypeIdentifier": "watch",
+       "isAvailable": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "devices",
+   "kind": "call",
+   "args": [
+    "devices"
+   ],
+   "fake": {
+    "devicectl": {
+     "result": {
+      "devices": [
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000AAAA",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000A11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "1F2E3D4C-0000-0000-0000-00000000BBBB",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008110-000B11112222801E",
+         "marketingName": "iPhone 13 mini"
+        },
+        "deviceProperties": {
+         "name": "Kim's iPhone Mini",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "2A2A2A2A-0000-0000-0000-00000000CCCC",
+        "hardwareProperties": {
+         "platform": "iPadOS",
+         "udid": "00008120-000C11112222801E",
+         "marketingName": "iPad Air"
+        },
+        "deviceProperties": {
+         "name": "Test iPad",
+         "osVersionNumber": "17.6",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "disconnected",
+         "transportType": "localNetwork"
+        }
+       },
+       {
+        "identifier": "3B3B3B3B-0000-0000-0000-00000000DDDD",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008030-000D11112222801E",
+         "marketingName": "iPhone 11"
+        },
+        "deviceProperties": {
+         "name": "Old Phone",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "unavailable",
+         "transportType": null
+        }
+       },
+       {
+        "identifier": "4C4C4C4C-0000-0000-0000-00000000EEEE",
+        "hardwareProperties": {
+         "platform": "iOS",
+         "udid": "00008101-000E11112222801E",
+         "marketingName": "iPhone 12"
+        },
+        "deviceProperties": {
+         "name": "Dev Off",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "disabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "5D5D5D5D-0000-0000-0000-00000000FFFF",
+        "hardwareProperties": {
+         "platform": "watchOS",
+         "udid": "00008301-000F11112222801E",
+         "marketingName": "iPhone 15 Pro"
+        },
+        "deviceProperties": {
+         "name": "Watch",
+         "osVersionNumber": "18.2",
+         "developerModeStatus": "enabled"
+        },
+        "connectionProperties": {
+         "tunnelState": "connected",
+         "transportType": "wired"
+        }
+       },
+       {
+        "identifier": "6E6E6E6E-0000-0000-0000-000000000000",
+        "hardwareProperties": {
+         "platform": "iOS"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "devices-empty",
+   "kind": "call",
+   "args": [
+    "devices"
+   ],
+   "fake": {
+    "devicectl": {}
+   }
+  },
+  {
+   "name": "device-file-path",
+   "kind": "call",
+   "args": [
+    "device_file_path",
+    "qakit-file-64756d70732f6c6f67696e2e747874",
+    "qakit-file-64756d70732feba19ceab7b8ec9db8_0_4A3F9C2E-1B2D-4C5E-8F90-ABCDEF012345.txt",
+    "qakit-file-64756d70732f61.txt",
+    "qakit-file:ui-dump",
+    "qakit-file:dumps/x.txt",
+    "qakit-filedumpshome",
+    "qakit-fileui-dump",
+    "other",
+    "qakit-file-zz",
+    "qakit-file-ff",
+    "qakit-file-abc"
+   ]
+  },
+  {
+   "name": "app-installed-yes",
+   "kind": "call",
+   "args": [
+    "app_installed",
+    "AAAAAAAA-0000-0000-0000-000000000001",
+    "com.example.demo"
+   ],
+   "fake": {
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "app-installed-no",
+   "kind": "call",
+   "args": [
+    "app_installed",
+    "AAAAAAAA-0000-0000-0000-000000000001",
+    "com.example.other"
+   ],
+   "fake": {
+    "apps": {
+     "AAAAAAAA-0000-0000-0000-000000000001": [
+      "com.example.demo"
+     ]
+    }
+   }
+  },
+  {
+   "name": "yaml-all",
+   "kind": "call",
+   "args": [
+    "yaml_all",
+    "."
+   ],
+   "ws": "yaml"
+  },
+  {
+   "name": "scenario-load-login",
+   "kind": "call",
+   "args": [
+    "scenario_load",
+    "scenarios/login.qa.yml",
+    "."
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-load-inherit",
+   "kind": "call",
+   "args": [
+    "scenario_load",
+    "scenarios/inherit.qa.yml",
+    "."
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-load-loop",
+   "kind": "call",
+   "args": [
+    "scenario_load",
+    "scenarios/loop.qa.yml",
+    "."
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-load-missing",
+   "kind": "call",
+   "args": [
+    "scenario_load",
+    "scenarios/missing.qa.yml",
+    "."
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-load-nosteps",
+   "kind": "call",
+   "args": [
+    "scenario_load",
+    "scenarios/nosteps.qa.yml",
+    "."
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-load-badsteps",
+   "kind": "call",
+   "args": [
+    "scenario_load",
+    "scenarios/badsteps.qa.yml",
+    "."
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-load-broken",
+   "kind": "call",
+   "args": [
+    "scenario_load",
+    "scenarios/broken.qa.yml",
+    "."
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-find-name",
+   "kind": "call",
+   "args": [
+    "scenario_find",
+    ".",
+    "login"
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-find-file",
+   "kind": "call",
+   "args": [
+    "scenario_find",
+    ".",
+    "inherit.qa.yml"
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-find-path",
+   "kind": "call",
+   "args": [
+    "scenario_find",
+    ".",
+    "scenarios/loop.qa.yml"
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-find-none",
+   "kind": "call",
+   "args": [
+    "scenario_find",
+    ".",
+    "nope"
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "scenario-check",
+   "kind": "call",
+   "args": [
+    "scenario_check",
+    "scenarios/login.qa.yml",
+    ".",
+    "LoginViewController.loginButton,HomeView.titleLabel,SplashView.logo",
+    "SDK_"
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "gen-ids",
+   "kind": "call",
+   "args": [
+    "gen_ids",
+    "."
+   ],
+   "ws": "swift-app"
+  },
+  {
+   "name": "gen-ids-app",
+   "kind": "call",
+   "args": [
+    "gen_ids",
+    "App"
+   ],
+   "ws": "swift-app"
+  },
+  {
+   "name": "gen-ids-exclude",
+   "kind": "call",
+   "args": [
+    "gen_ids",
+    "App",
+    "--exclude=App/Legacy"
+   ],
+   "ws": "swift-app"
+  },
+  {
+   "name": "gen-ids-file",
+   "kind": "call",
+   "args": [
+    "gen_ids",
+    "App/Views/HeaderView.swift",
+    "App/notes.txt"
+   ],
+   "ws": "swift-app"
+  },
+  {
+   "name": "gen-ids-verify",
+   "kind": "call",
+   "args": [
+    "gen_ids_verify",
+    ".",
+    "dumps/login.txt",
+    "dumps/extra.txt"
+   ],
+   "ws": "swift-app"
+  },
+  {
+   "name": "gen-ids-merge",
+   "kind": "call",
+   "args": [
+    "gen_ids_merge",
+    "App",
+    "SettingsView.default.0",
+    "SettingsView.1",
+    "HeaderView.swiftOnly",
+    "LoginViewController.loginButton",
+    "Solo"
+   ],
+   "ws": "swift-app"
+  },
+  {
+   "name": "readme-render",
+   "kind": "call",
+   "args": [
+    "readme_render",
+    "."
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "readme-write-markers",
+   "kind": "call",
+   "args": [
+    "readme_write",
+    ".",
+    "qa",
+    "앱: com.example.qa"
+   ],
+   "ws": "qa"
+  },
+  {
+   "name": "readme-write-new",
+   "kind": "call",
+   "args": [
+    "readme_write",
+    ".",
+    "demo",
+    "앱: com.example.demo"
+   ],
+   "ws": "minimal"
+  },
+  {
+   "name": "readme-write-append",
+   "kind": "call",
+   "args": [
+    "readme_write",
+    ".",
+    "qa",
+    ""
+   ],
+   "ws": "qa",
+   "files": {
+    "work/qa/README.md": "# 내 메모\n\n직접 쓴 글\n\n\n"
+   }
+  },
+  {
+   "name": "readme-render-empty",
+   "kind": "call",
+   "args": [
+    "readme_render",
+    "."
+   ],
+   "ws": "minimal"
+  },
+  {
+   "name": "h264-split",
+   "kind": "call",
+   "args": [
+    "h264",
+    "000000016742001f0000000168ce00000165888400000001419a"
+   ]
+  },
+  {
+   "name": "h264-rest",
+   "kind": "call",
+   "args": [
+    "h264",
+    "00000001419a00000141"
+   ]
+  },
+  {
+   "name": "h264-short",
+   "kind": "call",
+   "args": [
+    "h264",
+    "0102"
+   ]
+  },
+  {
+   "name": "h264-none",
+   "kind": "call",
+   "args": [
+    "h264",
+    "0102030405"
+   ]
+  },
+  {
+   "name": "h264-one",
+   "kind": "call",
+   "args": [
+    "h264",
+    "0000016742"
+   ]
+  },
+  {
+   "name": "h264-zeros",
+   "kind": "call",
+   "args": [
+    "h264",
+    "0000016700000000000000000168"
+   ]
+  },
+  {
+   "name": "h264-empty",
+   "kind": "call",
+   "args": [
+    "h264",
+    ""
+   ]
+  },
+  {
+   "name": "android-screen",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9a8b7c u0 com.example.droid/.ui.MainActivity t12}\n  topResumedActivity=ActivityRecord{a1b2c3 u0 com.example.droid/.ui.MainActivity t12}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity top",
+       "out": "TASK 12\n  ACTIVITY com.other/.Main 1a pid=10\n    #0: OtherFragment{1}\n  ACTIVITY com.example.droid/.ui.MainActivity 5f3 pid=1234\n  Added Fragments:\n    #0: ReportFragment{abc #0 tag}\n    #1: HomeFragment{def0 #1 id=0x7f}\n      #0: NestedFragment{123} state\n    #2: HomeFragment{9 #2}\n    #3: SupportRequestManagerFragment{7}\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-screen-json",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen",
+    "--json"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9a8b7c u0 com.example.droid/.ui.MainActivity t12}\n  topResumedActivity=ActivityRecord{a1b2c3 u0 com.example.droid/.ui.MainActivity t12}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity top",
+       "out": "TASK 12\n  ACTIVITY com.other/.Main 1a pid=10\n    #0: OtherFragment{1}\n  ACTIVITY com.example.droid/.ui.MainActivity 5f3 pid=1234\n  Added Fragments:\n    #0: ReportFragment{abc #0 tag}\n    #1: HomeFragment{def0 #1 id=0x7f}\n      #0: NestedFragment{123} state\n    #2: HomeFragment{9 #2}\n    #3: SupportRequestManagerFragment{7}\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-screen-window",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "nothing\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window",
+       "out": "  mCurrentFocus=Window{4f u0 com.android.launcher3/com.android.launcher3.uioverride.QuickstepLauncher}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity top",
+       "out": "ACTIVITY com.android.launcher3/.X 1 pid=1\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-screen-unknown",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "nothing\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window",
+       "out": "no focus\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-screen-none",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\n\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-screen-many",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:x model:A device:a\nR5CT\tdevice usb:1 model:SM_G device:g\nZZ\toffline\n\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-screen-serial-env",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen",
+    "--json"
+   ],
+   "env": {
+    "ANDROID_SERIAL": "R5CT"
+   },
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:x model:A device:a\nR5CT\tdevice usb:1 model:SM_G device:g\nZZ\toffline\n\n"
+      },
+      {
+       "args": "-s R5CT shell dumpsys activity activities",
+       "out": "ResumedActivity: ActivityRecord{1 u0 com.x/com.x.Main$Inner t1}\n"
+      },
+      {
+       "args": "-s R5CT shell dumpsys activity top",
+       "out": ""
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-screen-serial-missing",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen"
+   ],
+   "env": {
+    "ANDROID_SERIAL": "NOPE"
+   },
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:x model:A device:a\nR5CT\tdevice usb:1 model:SM_G device:g\nZZ\toffline\n\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-screen-avd",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen",
+    "--avd",
+    "qakit"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:x model:A device:a\nR5CT\tdevice usb:1 model:SM_G device:g\nZZ\toffline\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "qakit\nOK\n"
+      },
+      {
+       "args": "-s R5CT emu avd name",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9a8b7c u0 com.example.droid/.ui.MainActivity t12}\n  topResumedActivity=ActivityRecord{a1b2c3 u0 com.example.droid/.ui.MainActivity t12}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity top",
+       "out": "TASK 12\n  ACTIVITY com.other/.Main 1a pid=10\n    #0: OtherFragment{1}\n  ACTIVITY com.example.droid/.ui.MainActivity 5f3 pid=1234\n  Added Fragments:\n    #0: ReportFragment{abc #0 tag}\n    #1: HomeFragment{def0 #1 id=0x7f}\n      #0: NestedFragment{123} state\n    #2: HomeFragment{9 #2}\n    #3: SupportRequestManagerFragment{7}\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-screen-avd-no-console",
+   "kind": "cli",
+   "args": [
+    "android",
+    "screen",
+    "--avd",
+    "qakit"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:x model:A device:a\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell getprop ro.boot.qemu.avd_name",
+       "out": "qakit\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9a8b7c u0 com.example.droid/.ui.MainActivity t12}\n  topResumedActivity=ActivityRecord{a1b2c3 u0 com.example.droid/.ui.MainActivity t12}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity top",
+       "out": "TASK 12\n  ACTIVITY com.other/.Main 1a pid=10\n    #0: OtherFragment{1}\n  ACTIVITY com.example.droid/.ui.MainActivity 5f3 pid=1234\n  Added Fragments:\n    #0: ReportFragment{abc #0 tag}\n    #1: HomeFragment{def0 #1 id=0x7f}\n      #0: NestedFragment{123} state\n    #2: HomeFragment{9 #2}\n    #3: SupportRequestManagerFragment{7}\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-dump",
+   "kind": "cli",
+   "args": [
+    "android",
+    "dump"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9a8b7c u0 com.example.droid/.ui.MainActivity t12}\n  topResumedActivity=ActivityRecord{a1b2c3 u0 com.example.droid/.ui.MainActivity t12}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell wm density",
+       "out": "Physical density: 440\nOverride density: 420\n"
+      },
+      {
+       "args": "-s emulator-5554 shell uiautomator dump --compressed /data/local/tmp/qakit-dump.xml",
+       "out": "UI hierchary dumped to: /data/local/tmp/qakit-dump.xml\n"
+      },
+      {
+       "args": "-s emulator-5554 exec-out cat /data/local/tmp/qakit-dump.xml",
+       "out": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"false\" bounds=\"[0,0][1080,2400]\"><node index=\"0\" text=\"로그인&#10;화면\" resource-id=\"com.example.droid:id/titleText\" class=\"android.widget.TextView\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,110][1025,220]\" /><node index=\"1\" text=\"\" hint=\"이메일\" resource-id=\"com.example.droid:id/emailInput\" class=\"android.widget.EditText\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" password=\"false\" bounds=\"[55,275][1025,440]\" /><node index=\"2\" text=\"\" hint=\"비밀번호\" resource-id=\"com.example.droid:id/passwordInput\" class=\"android.widget.EditText\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" password=\"true\" bounds=\"[55,495][1025,660]\" /><node index=\"3\" text=\"로그인\" resource-id=\"com.example.droid:id/loginButton\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"false\" scrollable=\"false\" bounds=\"[55,715][1025,880]\" /><node index=\"4\" text=\"\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"true\" bounds=\"[0,935][1080,2400]\"><node index=\"0\" text=\"회원가입\" resource-id=\"LoginScreen.signUp\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,990][1025,1155]\" /><node index=\"1\" text=\"\" content-desc=\"닫기\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,1210][220,1375]\" /><node index=\"2\" text=\"\" resource-id=\"android:id/button1\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[0,0][0,0]\" /><node index=\"3\" text=\"\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" bounds=\"[0,1400][1080,1600]\"><node index=\"0\" text=\"첫 줄\" class=\"android.widget.TextView\" package=\"com.example.droid\" bounds=\"[10,1410][500,1450]\" /><node index=\"1\" text=\"둘째 줄\" class=\"android.widget.TextView\" package=\"com.example.droid\" bounds=\"[10,1460][500,1500]\" /></node><node index=\"4\" text=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" bounds=\"[1000,1700][1100,1800]\"><node index=\"0\" content-desc=\"Navigate up\" class=\"android.view.View\" package=\"com.example.droid\" bounds=\"[1010,1710][1090,1790]\" /></node><node index=\"5\" text=\"켜기\" class=\"androidx.appcompat.widget.SwitchCompat\" package=\"com.example.droid\" checked=\"true\" bounds=\"[0,1900][200,1950]\" /><node index=\"6\" text=\"\" class=\"androidx.recyclerview.widget.RecyclerView\" package=\"com.example.droid\" selected=\"true\" bounds=\"[0,2000][1080,2400]\" /></node></node><node index=\"1\" text=\"허용\" resource-id=\"com.android.permissioncontroller:id/permission_allow_button\" class=\"android.widget.Button\" package=\"com.android.permissioncontroller\" clickable=\"true\" enabled=\"true\" bounds=\"[100,100][300,200]\" /></hierarchy>"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "Display: mDisplayId=0\n  init=1080x2400 420dpi cur=1080x2400 app=1080x2337\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity top",
+       "out": "TASK 12\n  ACTIVITY com.other/.Main 1a pid=10\n    #0: OtherFragment{1}\n  ACTIVITY com.example.droid/.ui.MainActivity 5f3 pid=1234\n  Added Fragments:\n    #0: ReportFragment{abc #0 tag}\n    #1: HomeFragment{def0 #1 id=0x7f}\n      #0: NestedFragment{123} state\n    #2: HomeFragment{9 #2}\n    #3: SupportRequestManagerFragment{7}\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-dump-json",
+   "kind": "cli",
+   "args": [
+    "android",
+    "dump",
+    "--json",
+    "--package",
+    "com.example.droid"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9a8b7c u0 com.example.droid/.ui.MainActivity t12}\n  topResumedActivity=ActivityRecord{a1b2c3 u0 com.example.droid/.ui.MainActivity t12}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell wm density",
+       "out": "Physical density: 440\nOverride density: 420\n"
+      },
+      {
+       "args": "-s emulator-5554 shell uiautomator dump --compressed /data/local/tmp/qakit-dump.xml",
+       "out": "UI hierchary dumped to: /data/local/tmp/qakit-dump.xml\n"
+      },
+      {
+       "args": "-s emulator-5554 exec-out cat /data/local/tmp/qakit-dump.xml",
+       "out": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"false\" bounds=\"[0,0][1080,2400]\"><node index=\"0\" text=\"로그인&#10;화면\" resource-id=\"com.example.droid:id/titleText\" class=\"android.widget.TextView\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,110][1025,220]\" /><node index=\"1\" text=\"\" hint=\"이메일\" resource-id=\"com.example.droid:id/emailInput\" class=\"android.widget.EditText\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" password=\"false\" bounds=\"[55,275][1025,440]\" /><node index=\"2\" text=\"\" hint=\"비밀번호\" resource-id=\"com.example.droid:id/passwordInput\" class=\"android.widget.EditText\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" password=\"true\" bounds=\"[55,495][1025,660]\" /><node index=\"3\" text=\"로그인\" resource-id=\"com.example.droid:id/loginButton\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"false\" scrollable=\"false\" bounds=\"[55,715][1025,880]\" /><node index=\"4\" text=\"\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"true\" bounds=\"[0,935][1080,2400]\"><node index=\"0\" text=\"회원가입\" resource-id=\"LoginScreen.signUp\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,990][1025,1155]\" /><node index=\"1\" text=\"\" content-desc=\"닫기\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,1210][220,1375]\" /><node index=\"2\" text=\"\" resource-id=\"android:id/button1\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[0,0][0,0]\" /><node index=\"3\" text=\"\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" bounds=\"[0,1400][1080,1600]\"><node index=\"0\" text=\"첫 줄\" class=\"android.widget.TextView\" package=\"com.example.droid\" bounds=\"[10,1410][500,1450]\" /><node index=\"1\" text=\"둘째 줄\" class=\"android.widget.TextView\" package=\"com.example.droid\" bounds=\"[10,1460][500,1500]\" /></node><node index=\"4\" text=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" bounds=\"[1000,1700][1100,1800]\"><node index=\"0\" content-desc=\"Navigate up\" class=\"android.view.View\" package=\"com.example.droid\" bounds=\"[1010,1710][1090,1790]\" /></node><node index=\"5\" text=\"켜기\" class=\"androidx.appcompat.widget.SwitchCompat\" package=\"com.example.droid\" checked=\"true\" bounds=\"[0,1900][200,1950]\" /><node index=\"6\" text=\"\" class=\"androidx.recyclerview.widget.RecyclerView\" package=\"com.example.droid\" selected=\"true\" bounds=\"[0,2000][1080,2400]\" /></node></node><node index=\"1\" text=\"허용\" resource-id=\"com.android.permissioncontroller:id/permission_allow_button\" class=\"android.widget.Button\" package=\"com.android.permissioncontroller\" clickable=\"true\" enabled=\"true\" bounds=\"[100,100][300,200]\" /></hierarchy>"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "Display: mDisplayId=0\n  init=1080x2400 420dpi cur=1080x2400 app=1080x2337\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity top",
+       "out": "TASK 12\n  ACTIVITY com.other/.Main 1a pid=10\n    #0: OtherFragment{1}\n  ACTIVITY com.example.droid/.ui.MainActivity 5f3 pid=1234\n  Added Fragments:\n    #0: ReportFragment{abc #0 tag}\n    #1: HomeFragment{def0 #1 id=0x7f}\n      #0: NestedFragment{123} state\n    #2: HomeFragment{9 #2}\n    #3: SupportRequestManagerFragment{7}\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-dump-out",
+   "kind": "cli",
+   "args": [
+    "android",
+    "dump",
+    "-o",
+    "screen.txt",
+    "--print",
+    "--package",
+    "com.android.permissioncontroller"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9a8b7c u0 com.example.droid/.ui.MainActivity t12}\n  topResumedActivity=ActivityRecord{a1b2c3 u0 com.example.droid/.ui.MainActivity t12}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell wm density",
+       "out": "Physical density: 160\n"
+      },
+      {
+       "args": "-s emulator-5554 shell uiautomator dump --compressed /data/local/tmp/qakit-dump.xml",
+       "out": "UI hierchary dumped to: /data/local/tmp/qakit-dump.xml\n"
+      },
+      {
+       "args": "-s emulator-5554 exec-out cat /data/local/tmp/qakit-dump.xml",
+       "out": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"false\" bounds=\"[0,0][1080,2400]\"><node index=\"0\" text=\"로그인&#10;화면\" resource-id=\"com.example.droid:id/titleText\" class=\"android.widget.TextView\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,110][1025,220]\" /><node index=\"1\" text=\"\" hint=\"이메일\" resource-id=\"com.example.droid:id/emailInput\" class=\"android.widget.EditText\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" password=\"false\" bounds=\"[55,275][1025,440]\" /><node index=\"2\" text=\"\" hint=\"비밀번호\" resource-id=\"com.example.droid:id/passwordInput\" class=\"android.widget.EditText\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" password=\"true\" bounds=\"[55,495][1025,660]\" /><node index=\"3\" text=\"로그인\" resource-id=\"com.example.droid:id/loginButton\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"false\" scrollable=\"false\" bounds=\"[55,715][1025,880]\" /><node index=\"4\" text=\"\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"true\" bounds=\"[0,935][1080,2400]\"><node index=\"0\" text=\"회원가입\" resource-id=\"LoginScreen.signUp\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,990][1025,1155]\" /><node index=\"1\" text=\"\" content-desc=\"닫기\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,1210][220,1375]\" /><node index=\"2\" text=\"\" resource-id=\"android:id/button1\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[0,0][0,0]\" /><node index=\"3\" text=\"\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" bounds=\"[0,1400][1080,1600]\"><node index=\"0\" text=\"첫 줄\" class=\"android.widget.TextView\" package=\"com.example.droid\" bounds=\"[10,1410][500,1450]\" /><node index=\"1\" text=\"둘째 줄\" class=\"android.widget.TextView\" package=\"com.example.droid\" bounds=\"[10,1460][500,1500]\" /></node><node index=\"4\" text=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" bounds=\"[1000,1700][1100,1800]\"><node index=\"0\" content-desc=\"Navigate up\" class=\"android.view.View\" package=\"com.example.droid\" bounds=\"[1010,1710][1090,1790]\" /></node><node index=\"5\" text=\"켜기\" class=\"androidx.appcompat.widget.SwitchCompat\" package=\"com.example.droid\" checked=\"true\" bounds=\"[0,1900][200,1950]\" /><node index=\"6\" text=\"\" class=\"androidx.recyclerview.widget.RecyclerView\" package=\"com.example.droid\" selected=\"true\" bounds=\"[0,2000][1080,2400]\" /></node></node><node index=\"1\" text=\"허용\" resource-id=\"com.android.permissioncontroller:id/permission_allow_button\" class=\"android.widget.Button\" package=\"com.android.permissioncontroller\" clickable=\"true\" enabled=\"true\" bounds=\"[100,100][300,200]\" /></hierarchy>"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "Display: mDisplayId=0\n  init=1080x2400 420dpi cur=1080x2400 app=1080x2337\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity top",
+       "out": "TASK 12\n  ACTIVITY com.other/.Main 1a pid=10\n    #0: OtherFragment{1}\n  ACTIVITY com.example.droid/.ui.MainActivity 5f3 pid=1234\n  Added Fragments:\n    #0: ReportFragment{abc #0 tag}\n    #1: HomeFragment{def0 #1 id=0x7f}\n      #0: NestedFragment{123} state\n    #2: HomeFragment{9 #2}\n    #3: SupportRequestManagerFragment{7}\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-dump-out-quiet",
+   "kind": "cli",
+   "args": [
+    "android",
+    "dump",
+    "-o",
+    "screen.txt"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "nothing\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window",
+       "out": "no focus\n"
+      },
+      {
+       "args": "-s emulator-5554 shell wm density",
+       "out": "x"
+      },
+      {
+       "args": "-s emulator-5554 shell uiautomator dump --compressed /data/local/tmp/qakit-dump.xml",
+       "out": "UI hierchary dumped to: /data/local/tmp/qakit-dump.xml\n"
+      },
+      {
+       "args": "-s emulator-5554 exec-out cat /data/local/tmp/qakit-dump.xml",
+       "out": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"false\" bounds=\"[0,0][1080,2400]\"><node index=\"0\" text=\"로그인&#10;화면\" resource-id=\"com.example.droid:id/titleText\" class=\"android.widget.TextView\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,110][1025,220]\" /><node index=\"1\" text=\"\" hint=\"이메일\" resource-id=\"com.example.droid:id/emailInput\" class=\"android.widget.EditText\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" password=\"false\" bounds=\"[55,275][1025,440]\" /><node index=\"2\" text=\"\" hint=\"비밀번호\" resource-id=\"com.example.droid:id/passwordInput\" class=\"android.widget.EditText\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" password=\"true\" bounds=\"[55,495][1025,660]\" /><node index=\"3\" text=\"로그인\" resource-id=\"com.example.droid:id/loginButton\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"false\" scrollable=\"false\" bounds=\"[55,715][1025,880]\" /><node index=\"4\" text=\"\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"false\" enabled=\"true\" scrollable=\"true\" bounds=\"[0,935][1080,2400]\"><node index=\"0\" text=\"회원가입\" resource-id=\"LoginScreen.signUp\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,990][1025,1155]\" /><node index=\"1\" text=\"\" content-desc=\"닫기\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[55,1210][220,1375]\" /><node index=\"2\" text=\"\" resource-id=\"android:id/button1\" class=\"android.widget.Button\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" scrollable=\"false\" bounds=\"[0,0][0,0]\" /><node index=\"3\" text=\"\" resource-id=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" enabled=\"true\" bounds=\"[0,1400][1080,1600]\"><node index=\"0\" text=\"첫 줄\" class=\"android.widget.TextView\" package=\"com.example.droid\" bounds=\"[10,1410][500,1450]\" /><node index=\"1\" text=\"둘째 줄\" class=\"android.widget.TextView\" package=\"com.example.droid\" bounds=\"[10,1460][500,1500]\" /></node><node index=\"4\" text=\"\" class=\"android.view.View\" package=\"com.example.droid\" clickable=\"true\" bounds=\"[1000,1700][1100,1800]\"><node index=\"0\" content-desc=\"Navigate up\" class=\"android.view.View\" package=\"com.example.droid\" bounds=\"[1010,1710][1090,1790]\" /></node><node index=\"5\" text=\"켜기\" class=\"androidx.appcompat.widget.SwitchCompat\" package=\"com.example.droid\" checked=\"true\" bounds=\"[0,1900][200,1950]\" /><node index=\"6\" text=\"\" class=\"androidx.recyclerview.widget.RecyclerView\" package=\"com.example.droid\" selected=\"true\" bounds=\"[0,2000][1080,2400]\" /></node></node><node index=\"1\" text=\"허용\" resource-id=\"com.android.permissioncontroller:id/permission_allow_button\" class=\"android.widget.Button\" package=\"com.android.permissioncontroller\" clickable=\"true\" enabled=\"true\" bounds=\"[100,100][300,200]\" /></hierarchy>"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell wm size",
+       "out": "Physical size: 720x1280\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-dump-none",
+   "kind": "cli",
+   "args": [
+    "android",
+    "dump"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\n\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-rotate-landscape",
+   "kind": "cli",
+   "args": [
+    "android",
+    "rotate",
+    "landscape"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell wm size",
+       "out": "Physical size: 1080x2400\n"
+      },
+      {
+       "args": "-s emulator-5554 shell settings put system accelerometer_rotation 0",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell settings put system user_rotation 1",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "  cur=2400x1080 app=2337x1080\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-rotate-auto",
+   "kind": "cli",
+   "args": [
+    "android",
+    "rotate",
+    "auto"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell settings put system accelerometer_rotation 1",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "Display: mDisplayId=0\n  init=1080x2400 420dpi cur=1080x2400 app=1080x2337\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-rotate-tablet",
+   "kind": "cli",
+   "args": [
+    "android",
+    "rotate",
+    "landscape"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell wm size",
+       "out": "Physical size: 2560x1600\nOverride size: 1280x800\n"
+      },
+      {
+       "args": "-s emulator-5554 shell settings put system accelerometer_rotation 0",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell settings put system user_rotation 0",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "cur=2560x1600\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-rotate-none",
+   "kind": "cli",
+   "args": [
+    "android",
+    "rotate",
+    "portrait"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\n\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-boot-running",
+   "kind": "cli",
+   "args": [
+    "android",
+    "boot"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "qakit\nOK\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-boot-orientation",
+   "kind": "cli",
+   "args": [
+    "android",
+    "boot",
+    "--orientation",
+    "portrait"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "qakit\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell wm size",
+       "out": "Physical size: 1080x2400\n"
+      },
+      {
+       "args": "-s emulator-5554 shell settings put system accelerometer_rotation 0",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell settings put system user_rotation 0",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "Display: mDisplayId=0\n  init=1080x2400 420dpi cur=1080x2400 app=1080x2337\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-boot-missing-avd",
+   "kind": "cli",
+   "args": [
+    "android",
+    "boot",
+    "--avd",
+    "nexus"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      }
+     ],
+     "emulator": [
+      {
+       "args": "-list-avds",
+       "out": "INFO    | Storing crashdata\npixel\nqakit\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-doctor-ok",
+   "kind": "cli",
+   "args": [
+    "android",
+    "doctor"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      }
+     ],
+     "emulator": [
+      {
+       "args": "-list-avds",
+       "out": "qakit\n"
+      }
+     ]
+    }
+   },
+   "files": {
+    "home/.android/avd/qakit.avd/config.ini": "hw.gpu.enabled=yes\nhw.gpu.mode=host\nhw.keyboard=yes\nother=1\n"
+   },
+   "android": true,
+   "sort_calls": true
+  },
+  {
+   "name": "android-doctor-problems",
+   "kind": "cli",
+   "args": [
+    "android",
+    "doctor",
+    "--timeout",
+    "7"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\nemulator-5554\tdevice product:x model:A device:a\nR5CT\tdevice usb:1 model:SM_G device:g\nZZ\toffline\n\n"
+      }
+     ],
+     "emulator": [
+      {
+       "args": "-list-avds",
+       "out": "qakit\npixel\n"
+      }
+     ]
+    }
+   },
+   "files": {
+    "home/.android/avd/qakit.avd/config.ini": "hw.gpu.enabled=yes\nhw.gpu.mode=host\nhw.keyboard=yes\nother=1\n",
+    "home/.android/avd/pixel.avd/config.ini": "hw.gpu.enabled=no\nhw.keyboard=yes\nimage.sysdir.1=system-images/x/\n"
+   },
+   "android": true,
+   "sort_calls": true
+  },
+  {
+   "name": "android-doctor-no-avd",
+   "kind": "cli",
+   "args": [
+    "android",
+    "doctor"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\n\n"
+      }
+     ],
+     "emulator": [
+      {
+       "args": "-list-avds",
+       "out": ""
+      }
+     ]
+    }
+   },
+   "android": true,
+   "sort_calls": true
+  },
+  {
+   "name": "android-setup-ready",
+   "kind": "cli",
+   "args": [
+    "android",
+    "setup",
+    "--image",
+    "system-images;android-35;google_apis;test"
+   ],
+   "fake": {
+    "tools": {
+     "sdkmanager": [
+      {
+       "args": "--licenses",
+       "out": "accepted\n"
+      },
+      {
+       "args": "--install platform-tools emulator system-images;android-35;google_apis;test",
+       "out": "done\n"
+      }
+     ],
+     "emulator": [
+      {
+       "args": "-list-avds",
+       "out": "qakit\n"
+      }
+     ]
+    }
+   },
+   "files": {
+    "home/.android/avd/qakit.avd/config.ini": "hw.gpu.enabled=no\nhw.keyboard=yes\nimage.sysdir.1=system-images/x/\n"
+   },
+   "android": true
+  },
+  {
+   "name": "android-setup-create",
+   "kind": "cli",
+   "args": [
+    "android",
+    "setup",
+    "--image",
+    "img;x",
+    "--avd",
+    "tablet",
+    "--device-profile",
+    "pixel_tablet"
+   ],
+   "fake": {
+    "tools": {
+     "sdkmanager": [
+      {
+       "args": "--licenses",
+       "out": ""
+      },
+      {
+       "args": "--install platform-tools emulator img;x",
+       "out": ""
+      }
+     ],
+     "emulator": [
+      {
+       "args": "-list-avds",
+       "out": "qakit\n"
+      }
+     ],
+     "avdmanager": [
+      {
+       "args": "create avd -n tablet -k img;x -d pixel_tablet",
+       "out": "ok\n"
+      }
+     ]
+    }
+   },
+   "files": {
+    "home/.android/avd/tablet.avd/config.ini": "a=1\n"
+   },
+   "android": true
+  },
+  {
+   "name": "android-setup-sdk-fail",
+   "kind": "cli",
+   "args": [
+    "android",
+    "setup",
+    "--image",
+    "img;x"
+   ],
+   "fake": {
+    "tools": {
+     "sdkmanager": [
+      {
+       "args": "--licenses",
+       "out": ""
+      },
+      {
+       "args": "--install platform-tools emulator img;x",
+       "out": "partial\n",
+       "err": "Error: network down\n",
+       "code": 1
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-frames-refused",
+   "kind": "cli",
+   "args": [
+    "android",
+    "frames",
+    "--port",
+    "1"
+   ],
+   "android": true
+  },
+  {
+   "name": "android-logs",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs"
+   ],
+   "ws": "android",
+   "files": {
+    "work/android/secrets.txt": "TOKEN=secret-value-123\n"
+   },
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-crash",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--crash"
+   ],
+   "ws": "android",
+   "files": {
+    "work/android/secrets.txt": "TOKEN=secret-value-123\n"
+   },
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-net",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--net"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-json",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--json"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-level",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--level",
+    "W",
+    "-n",
+    "3"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-grep",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--grep",
+    "REPO|main"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-since",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--since",
+    "10m"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell date +%s.%3N",
+       "out": "1765950000.123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -T 1765949400.123 --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -T 1765949400.123 -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -T 1765949400.123 -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-since-bad",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--since",
+    "ten"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-package",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--package",
+    "com.none",
+    "--net"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.none",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": ""
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-foreground",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--crash"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys activity activities",
+       "out": "  mResumedActivity: ActivityRecord{9a8b7c u0 com.example.droid/.ui.MainActivity t12}\n  topResumedActivity=ActivityRecord{a1b2c3 u0 com.example.droid/.ui.MainActivity t12}\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-no-device",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "List of devices attached\n\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-grant",
+   "kind": "call",
+   "args": [
+    "android_grant",
+    "emulator-5554"
+   ],
+   "ws": "android-perm",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "-s emulator-5554 shell pm grant com.example.droid android.permission.ACCESS_FINE_LOCATION",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell pm grant com.example.droid android.permission.ACCESS_COARSE_LOCATION",
+       "err": "denied\n",
+       "code": 1
+      },
+      {
+       "args": "-s emulator-5554 shell dumpsys deviceidle whitelist +com.example.droid",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell pm grant com.example.droid android.permission.CAMERA",
+       "out": ""
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-keyboard-hide",
+   "kind": "call",
+   "args": [
+    "android_keyboard",
+    "emulator-5554",
+    "0"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "-s emulator-5554 shell pm list packages",
+       "out": "package:com.google.android.inputmethod.latin\npackage:com.x\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -d",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell pm disable-user --user 0 com.google.android.inputmethod.latin",
+       "out": ""
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-keyboard-show",
+   "kind": "call",
+   "args": [
+    "android_keyboard",
+    "emulator-5554",
+    "1"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "-s emulator-5554 shell pm list packages",
+       "out": "package:com.google.android.inputmethod.latin\npackage:com.x\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -d",
+       "out": "package:com.google.android.inputmethod.latin\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm enable com.google.android.inputmethod.latin",
+       "out": ""
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-keyboard-device",
+   "kind": "call",
+   "args": [
+    "android_keyboard",
+    "R5CT",
+    "0"
+   ],
+   "android": true
+  },
+  {
+   "name": "android-touch-tap",
+   "kind": "call",
+   "args": [
+    "android_touch",
+    "emulator-5554",
+    "tap",
+    "0.06",
+    "0.5",
+    "0.25"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "Display: mDisplayId=0\n  init=1080x2400 420dpi cur=1080x2400 app=1080x2337\n"
+      },
+      {
+       "args": "-s emulator-5554 shell input tap 540 600",
+       "out": ""
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-touch-press",
+   "kind": "call",
+   "args": [
+    "android_touch",
+    "emulator-5554",
+    "press",
+    "1.5",
+    "0.1",
+    "0.9"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "Display: mDisplayId=0\n  init=1080x2400 420dpi cur=1080x2400 app=1080x2337\n"
+      },
+      {
+       "args": "-s emulator-5554 shell input swipe 108 2160 108 2160 1500",
+       "out": ""
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-touch-swipe-fail",
+   "kind": "call",
+   "args": [
+    "android_touch",
+    "emulator-5554",
+    "swipe",
+    "0.3",
+    "0.5",
+    "0.8",
+    "0.5",
+    "0.2"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "-s emulator-5554 shell dumpsys window displays",
+       "out": "Display: mDisplayId=0\n  init=1080x2400 420dpi cur=1080x2400 app=1080x2337\n"
+      },
+      {
+       "args": "-s emulator-5554 shell input swipe 540 1920 540 480 300",
+       "err": "Error: bad\n",
+       "code": 0
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-launch",
+   "kind": "call",
+   "args": [
+    "android_launch",
+    "emulator-5554",
+    "com.example.droid",
+    "1"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "-s emulator-5554 shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.example.droid",
+       "out": "priority=0 preferredOrder=0 match=0x108000\ncom.example.droid/.MainActivity\n"
+      },
+      {
+       "args": "-s emulator-5554 shell am force-stop com.example.droid",
+       "out": ""
+      },
+      {
+       "args": "-s emulator-5554 shell am start -W --activity-clear-task -n com.example.droid/.MainActivity",
+       "out": "Status: ok\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-launch-missing",
+   "kind": "call",
+   "args": [
+    "android_launch",
+    "emulator-5554",
+    "com.example.droid",
+    "0"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "-s emulator-5554 shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.example.droid",
+       "out": "No activity found\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-launch-error",
+   "kind": "call",
+   "args": [
+    "android_launch",
+    "emulator-5554",
+    "com.example.droid",
+    "0"
+   ],
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "-s emulator-5554 shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.example.droid",
+       "out": "priority=0 preferredOrder=0 match=0x108000\ncom.example.droid/.MainActivity\n"
+      },
+      {
+       "args": "-s emulator-5554 shell am start -W --activity-clear-task -n com.example.droid/.MainActivity",
+       "out": "Starting\n",
+       "err": "Error: Activity class does not exist\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-avd-tuned",
+   "kind": "call",
+   "args": [
+    "android_avd_tuned",
+    "qakit",
+    "fix"
+   ],
+   "files": {
+    "home/.android/avd/qakit.avd/config.ini": "hw.gpu.enabled=no\nhw.keyboard=yes\nimage.sysdir.1=system-images/x/\n"
+   }
+  },
+  {
+   "name": "android-avd-missing",
+   "kind": "call",
+   "args": [
+    "android_avd_tuned",
+    "nope"
+   ]
+  },
+  {
+   "name": "android-avd-home",
+   "kind": "call",
+   "args": [
+    "android_avd_tuned",
+    "qakit"
+   ],
+   "env": {
+    "ANDROID_AVD_HOME": "~/avds"
+   },
+   "files": {
+    "home/avds/qakit.avd/config.ini": "hw.gpu.enabled=yes\nhw.gpu.mode=host\nhw.keyboard=yes\nother=1\n"
+   }
+  },
+  {
+   "name": "android-logs-grep-lookbehind",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--grep",
+    "(?<=Main)Activity"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  },
+  {
+   "name": "android-logs-grep-backref",
+   "kind": "cli",
+   "args": [
+    "android",
+    "logs",
+    "--grep",
+    "(t)\\1p"
+   ],
+   "ws": "android",
+   "fake": {
+    "tools": {
+     "adb": [
+      {
+       "args": "devices -l",
+       "out": "* daemon started successfully\nList of devices attached\nemulator-5554\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\n\n"
+      },
+      {
+       "args": "-s emulator-5554 emu avd name",
+       "out": "pixel\nOK\n"
+      },
+      {
+       "args": "-s emulator-5554 shell pm list packages -U com.example.droid",
+       "out": "package:com.example.droid.debug uid:10124\npackage:com.example.droid uid:10123\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime --uid=10123",
+       "out": "--------- beginning of main\n12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: Bearer abc.def\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"zzz\",\"password\":\"pw\"}\n12-17 10:00:00.900  1234  1234 F Native: abort with secret-value-123\n12-17 10:00:01.000  1234  1234 E Auth: access_token=tok123&x=1\ngarbage line without format\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b crash",
+       "out": "--------- beginning of crash\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: Process: com.example.droid, PID: 1234\n12-17 10:00:02.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n12-17 10:00:02.000  9999  9999 E AndroidRuntime: other pid line\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: FATAL EXCEPTION: main\n12-17 10:00:03.000  5555  5555 E AndroidRuntime: Process: com.example.droid.debug, PID: 5555\n"
+      },
+      {
+       "args": "-s emulator-5554 shell logcat -d -v threadtime -b system",
+       "out": "12-17 10:00:04.000   500   600 E ActivityManager: ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n12-17 10:00:04.000   500   600 E ActivityManager: PID: 1234\n12-17 10:00:04.000   500   600 E ActivityManager: Reason: Input dispatching timed out\n12-17 10:00:04.000   500   601 I ActivityManager: unrelated\n12-17 10:00:05.000   500   600 E ActivityManager: ANR in com.example.droid.debug\n"
+      }
+     ]
+    }
+   },
+   "android": true
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+name: demo
+app:
+  bundleId: com.example.demo
+simulator: iPhone 17

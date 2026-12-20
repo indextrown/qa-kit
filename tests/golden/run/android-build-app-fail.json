@@ -1,0 +1,25 @@
+{
+  "code": 1,
+  "stdout": "앱 빌드 중: :app:assembleDebug — 처음엔 라이브러리를 받느라 몇 분 걸립니다\n",
+  "stderr": "❌ 앱 빌드 실패\n   → e: file.kt:3:5 Unresolved reference: foo\n   Execution failed for task ':app:compileDebugKotlin'.\n   > Compilation error\n",
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "gradlew",
+      "--console=plain",
+      ":app:assembleDebug"
+    ]
+  ]
+}

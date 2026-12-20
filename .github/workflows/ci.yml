@@ -1,78 +1,54 @@
-# PR·push마다: 파이썬 컴파일·단위 테스트, UI 빌드 결과(ui/dist)가 소스와 같고 모두 커밋됐는지.
-# 시뮬레이터·Xcode가 필요한 확인(실제 실행)은 여기서 하지 않는다 — 시범 앱에서 손으로.
+# PR·push마다: Rust 형식 · clippy · 테스트(골든 포함), 커밋한 bin/qakit이 universal이고 지금 소스로 빌드됐는지,
+# 파이썬 · 웹 파일이 다시 들어오지 않았는지, 맥 앱 번들 · DMG가 만들어지는지.
+# 시뮬레이터 · 에뮬레이터가 필요한 확인(실제 실행)은 여기서 하지 않는다 — 시범 앱에서 손으로.
 name: CI
 on:
   pull_request:
   push:
     branches: [develop, main]
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  python:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, python: "3.12" }
-          - { os: macos-latest, python: system }   # 맥 기본 /usr/bin/python3 (3.9) — 맥 앱이 이걸로 돈다, 3.10 이상 문법 금지
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        if: matrix.python != 'system'
-        with:
-          python-version: ${{ matrix.python }}
-      - name: 파이썬 고르기
-        run: echo "PY=$([ '${{ matrix.python }}' = system ] && echo /usr/bin/python3 || echo python)" >> "$GITHUB_ENV"
-      - name: 컴파일
-        run: $PY --version && $PY -m py_compile bin/qakit lib/qakit/*.py Tools/gen-ids/gen_ids.py Tools/scenario/scenario_tools.py
-      - name: 단위 테스트
-        run: $PY -m unittest discover -s tests -v
-
-  web:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - name: UI 빌드
-        working-directory: web
-        run: npm ci && npm run build
-      - name: ui/dist가 소스와 같고 모두 커밋됐는지
-        run: |
-          if [ -n "$(git status --porcelain ui/dist)" ]; then
-            echo "::error::ui/dist가 web/ 소스와 다릅니다 — cd web && npm run build 뒤 ui/dist까지 커밋하세요"
-            git status --porcelain ui/dist
-            exit 1
-          fi
-          for f in $(grep -o 'assets/[^"]*' ui/dist/index.html); do
-            git ls-files --error-unmatch "ui/dist/$f" >/dev/null || { echo "::error::커밋 안 된 빌드 파일: ui/dist/$f"; exit 1; }
-          done
-
-  mac-app:   # 맥 앱 셸(App/)이 컴파일되고 번들·DMG가 만들어지는지 (켜 보는 확인은 손으로)
+  rust:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 화면·터치 도구 컴파일 (사용자 맥에서 처음 쓸 때 빌드되는 것)
+      - name: 툴체인 (rust-toolchain.toml의 버전 · 두 타깃)
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - name: 형식
+        run: cargo fmt --all --check
+      - name: clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: 테스트 (단위 · 골든 base · device · run · mcp · ui_api)
+        run: cargo test --workspace --locked
+      - name: 커밋한 bin/qakit이 universal이고 지금 소스로 빌드됐는지 (D-21)
+        run: scripts/build-cli.sh --check
+      - name: 파이썬 · 웹 · Swift 앱 소스 0개 (D-19)
+        run: |
+          left="$(git ls-files '*.py' web ui App/Sources)"
+          if [ -n "$left" ]; then
+            echo "::error::지운 파이썬 · 웹 · Swift 앱 파일이 다시 들어왔습니다"
+            echo "$left"
+            exit 1
+          fi
+
+  mac-app:   # 맥 앱 번들 · DMG가 만들어지는지 (켜 보는 확인은 손으로)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 툴체인
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - name: 화면 · 터치 도구 컴파일 (사용자 맥에서 처음 쓸 때 빌드되는 것)
         run: |
           for t in simscreen simtouch; do xcrun swiftc -O "Tools/$t/$t.swift" -o "/tmp/$t"; done
           xcrun swiftc -O scripts/sim-probe.swift -o /tmp/sim-probe   # 비공개 API 조사 도구 (docs/private-apis.md)
           xcrun swiftc -O scripts/objc-dump.swift -o /tmp/objc-dump   # (docs/reverse-engineering.md)
-          python3 -m py_compile scripts/macho-tools.py
-      - name: 앱·DMG 만들기
+          xcrun swiftc -O scripts/macho-tools.swift -o /tmp/macho-tools
+      - name: 앱 · DMG 만들기
         run: scripts/build-dmg.sh
-      - name: 번들 확인
-        run: |
-          APP="dist/QA Kit.app"
-          lipo -archs "$APP/Contents/MacOS/QAKit"
-          plutil -lint "$APP/Contents/Info.plist"
-          test -x "$APP/Contents/Resources/kit/bin/qakit"
-          test -f "$APP/Contents/Resources/kit/ui/dist/index.html"
-          test -f "$APP/Contents/Resources/AppIcon.icns"
-          codesign --verify --strict "$APP"
-          /usr/bin/python3 "$APP/Contents/Resources/kit/bin/qakit" --version
-          python3 "$APP/Contents/Resources/kit/bin/qakit" --version   # 맥 기본이 아닌 Python도 번들 안에 .pyc를 쓰면 안 된다
-          test -z "$(find "$APP" -name __pycache__)" && codesign --verify --strict "$APP"
-          hdiutil verify "dist/QA-Kit-$(cat VERSION).dmg"
+      - name: 번들 확인 (앱 · 번들 안 qakit이 universal, .py 0개, 안쪽부터 서명)
+        run: scripts/check-bundle.sh

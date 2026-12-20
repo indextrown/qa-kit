@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "stdout": "확인 중: <TMP>/kit (main, 1.0.0+e46629c)\n새 버전: 1.0.0+e46629c → 1.1.0 (커밋 2개)\n   012b27f 버그 고침\n   9adfe50 기능 추가\n✅ 업데이트 완료: qakit 1.1.0+012b27f\n✅ 옮김: Claude Code 스킬 <TMP>/home/.claude/skills/ios-qa-kit → <TMP>/home/.claude/skills/qa-kit  (이제 /qa-kit, $qa-kit으로 부릅니다)\n⚠️  다른 폴더를 가리키는 링크가 있습니다: <TMP>/home/.claude/skills/qa-kit, <TMP>/home/.local/bin/qakit → <TMP>/kit/bin/qakit install-skill\nAutoID·swiftui-ids 도구는 다음 build-app 때 바뀐 것만 자동으로 다시 빌드됩니다.\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "home/.claude/skills (링크)": [
+      "qa-kit -> <TMP>/kit/skills/qa-kit"
+    ],
+    "home/.local/bin (링크)": [
+      "qakit -> /elsewhere/bin/qakit"
+    ]
+  }
+}

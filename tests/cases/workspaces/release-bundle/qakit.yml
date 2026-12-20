@@ -1,0 +1,5 @@
+name: rel
+app:
+  scheme: Demo
+  release:
+    bundleId: com.example.rel

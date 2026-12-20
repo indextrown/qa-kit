@@ -1,0 +1,265 @@
+{
+  "code": 0,
+  "stdout": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"protocolVersion\": \"2025-03-26\", \"capabilities\": {\"tools\": {}}, \"serverInfo\": {\"name\": \"qakit\", \"version\": \"1.0.0+abc1234\"}, \"instructions\": \"qakit: 시뮬레이터·에뮬레이터의 앱을 ID·라벨로 조작하고 확인하는 QA 도구.\\n순서: get_testing_guide(처음 한 번) → launch → screen(화면 구조 읽기) → tap·type_text·swipe·wait_for·expect → screen으로 결과 확인 → 반복.\\n- 화면은 screen(텍스트)으로 읽는다. screenshot은 색·배치·이미지처럼 눈으로만 아는 것에만 (토큰이 많이 듦).\\n- 대상(target)은 screen에 나온 #ID를 우선 쓴다. ID가 없으면 { type, label } (줄바꿈 라벨은 contains). 같은 대상이 여럿이면 index로 고른다.\\n- 탭한 뒤에는 screen으로 다시 읽는다 — 방금 읽지 않은 화면의 요소는 누르지 않는다 (탭 결과에 화면이 붙으면 그것으로 충분).\\n- 조작 결과의 화면은 직전에 본 화면과 달라진 줄만 올 수 있다 (+ 새로 · - 사라짐 · ~ 바뀜). 큰 화면은 screen의 query·under로 필요한 부분만.\\n- 결과 끝의 '확인됨 / 확인 안 됨' 줄을 본다. 확인 안 됨이면 같은 조작을 그대로 반복하지 말고 화면을 보고 다른 방법을.\\n- 실패에는 '오류 코드 · 다음:'이 붙는다. 같은 인자로 그대로 다시 하지 말고 다음:을 따른다.\\n- 여러 단계를 이미 알면 step 도구의 steps로 한 번에 보낸다 (왕복이 줄어 빠름). 공통 단계(use:)가 있으면 그것부터.\\n- 비밀번호 등은 {secret:키} (작업공간 secrets.txt의 키)로만 친다. 실제 값을 묻거나 출력하지 않는다.\\n- 문제는 같은 단계로 한 번 더 재현한 뒤 report_issue로 남긴다. 확인된 경로는 save_scenario로 시나리오로 남긴다 (재생해서 통과해야 남음).\\n- 조작 도구에는 why(왜 하는지 한 줄)를 같이 준다 — 사람이 `qakit ui` 라이브 세션에서 실시간 화면·커서·활동 기록으로 지켜본다.\"}}\n{\"jsonrpc\": \"2.0\", \"id\": 2, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"화면 402x874 pt · 요소 6개 (#ID가 있으면 대상으로 그 ID를 쓴다)\\n    Other #LoginViewController.view @0,0 402x874\\n      TextField #LoginViewController.emailField \\\"이메일\\\" @16,200 370x44\\n      SecureTextField #LoginViewController.passwordField \\\"비밀번호\\\" @16,260 370x44\\n      Button #LoginViewController.loginButton \\\"로그인\\\" @16,320 370x44\\n      Button \\\"닫기\\\" @350,40 40x40\\n      Button \\\"닫기\\\" @350,800 40x40\"}], \"isError\": false}}\n{\"jsonrpc\": \"2.0\", \"id\": 3, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"❌ 누르지 않음 — 같은 대상이 2개 — 어느 것인지 index(0부터)나 #ID로 골라 주세요:\\n  index 0: Button \\\"닫기\\\" @350,40 (안: Other #LoginViewController.view)\\n  index 1: Button \\\"닫기\\\" @350,800 (안: Other #LoginViewController.view)\\n오류 코드: ambiguous_target · 다음: 후보 중 index(0부터)나 #ID로 하나를 골라 다시\"}], \"isError\": true}}\n{\"jsonrpc\": \"2.0\", \"id\": 4, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"단계: { tap: LoginViewController.loginButton, expect: { visible: HomeViewController.titleLabel } }\\n✅ N초\\n\\n지금 화면 (조작 뒤 자동으로 읽음):\\n  Other #HomeViewController.view @0,0 402x874\\n    StaticText #HomeViewController.titleLabel \\\"홈\\\" @16,100 200x30\\n    Button #HomeViewController.settingsButton \\\"설정\\\" @300,100 80x44\\n    Button \\\"로그아웃 •••\\\" @16,800 370x44\\n\\n확인됨: expect 맞음\"}], \"isError\": false}}\n{\"jsonrpc\": \"2.0\", \"id\": 5, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"단계: type: { into: LoginViewController.emailField, text: \\\"user@example.com\\\" }\\n✅ N초\\n\\n지금 화면 (조작 뒤 자동으로 읽음):\\n    Other #LoginViewController.view @0,0 402x874\\n      TextField #LoginViewController.emailField \\\"이메일\\\" value=\\\"user@example.com\\\" @16,200 370x44\\n      SecureTextField #LoginViewController.passwordField \\\"비밀번호\\\" @16,260 370x44\\n      Button #LoginViewController.loginButton \\\"로그인\\\" @16,320 370x44\\n      Button \\\"닫기\\\" @350,40 40x40\\n      Button \\\"닫기\\\" @350,800 40x40\\n\\n확인됨: 입력칸 값이 넣은 글자와 같음\"}], \"isError\": false}}\n{\"jsonrpc\": \"2.0\", \"id\": 6, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"단계: wait: { for: HomeViewController.titleLabel, timeout: 10 }\\n✅ N초\\n확인됨: 조건 맞음\"}], \"isError\": false}}\n{\"jsonrpc\": \"2.0\", \"id\": 7, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"단계: expect: { visible: HomeViewController.titleLable }\\n❌ 기대 조건 실패: { visible: HomeViewController.titleLable }  (N초)\\n   대신 이 대상? (실패 시점 화면에 하나만 있는 비슷한 요소):\\n     → HomeViewController.titleLabel  (StaticText \\\"홈\\\", 비슷함 78%)\\n   실패 시점 화면 구조: <TMP>/work/ios-run/QA/results/do-fail-dump.txt\\n오류 코드: condition_false · 다음: screen으로 실제 상태를 보고 기대가 맞는지부터 — 앱 문제면 재현 뒤 report_issue\"}], \"isError\": true}}\n{\"jsonrpc\": \"2.0\", \"id\": 8, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"1. tap: HomeViewController.settingsButton\\n✅ N초\\n2. wait: { for: 없는것, timeout: 1 }\\n❌ 나타나지 않음: 없는것 (N초)  (N초)\\n   실패 시점 화면 구조: <TMP>/work/ios-run/QA/results/do-fail-dump.txt\\n(남은 1단계는 하지 않음)\\n\\n지금 화면 — 직전에 본 화면과 달라진 줄만 (+ 새로 · - 사라짐 · ~ 바뀜, 나머지 6줄 그대로 · 전체는 screen):\\n(달라진 줄 없음)\\n오류 코드: not_found · 다음: screen으로 다시 읽어 ID·라벨을 확인 (로딩이면 wait_for, 목록 아래면 swipe). 실패 글의 '대신 이 대상?'을 먼저 본다\"}], \"isError\": true}}\n{\"jsonrpc\": \"2.0\", \"id\": 9, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"launch 이후 10단계\\n- tap: LoginViewController.loginButton\\n- wait: HomeViewController.titleLabel\\n- { tap: HomeViewController.settingsButton, timeout: 3 }\\n- wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\\n- type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\\n- swipe:\\n  on: HomeViewController.shipTable\\n  dir: up\\n- { tap: LoginViewController.loginButton, expect: { visible: HomeViewController.titleLabel } }\\n- type: { into: LoginViewController.emailField, text: \\\"user@example.com\\\" }\\n- wait: { for: HomeViewController.titleLabel, timeout: 10 }\\n- tap: HomeViewController.settingsButton\"}], \"isError\": false}}\n{\"jsonrpc\": \"2.0\", \"id\": 10, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"✅ N초\"}], \"isError\": false}}\n{\"jsonrpc\": \"2.0\", \"id\": 11, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"화면 402x874 pt · 요소 4개 (#ID가 있으면 대상으로 그 ID를 쓴다) · 'button' 든 줄: 2줄\\n    Button #HomeViewController.settingsButton \\\"설정\\\" @300,100 80x44\\n    Button \\\"로그아웃 •••\\\" @16,800 370x44\"}], \"isError\": false}}\n{\"jsonrpc\": \"2.0\", \"id\": 12, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"under 대상을 찾지 못함: 화면 구조에 없음\\n오류 코드: not_found · 다음: screen으로 다시 읽어 ID·라벨을 확인 (로딩이면 wait_for, 목록 아래면 swipe). 실패 글의 '대신 이 대상?'을 먼저 본다\"}], \"isError\": true}}\n{\"jsonrpc\": \"2.0\", \"id\": 13, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"화면 402x874 pt · 요소 4개 (#ID가 있으면 대상으로 그 ID를 쓴다)\\nApplication \\\"Demo\\\" @0,0 402x874\\n  Other #HomeViewController.view @0,0 402x874\\n    StaticText #HomeViewController.titleLabel \\\"홈\\\" @16,100 200x30\\n    Button #HomeViewController.settingsButton \\\"설정\\\" @300,100 80x44\\n    Button \\\"로그아웃 •••\\\" @16,800 370x44\"}], \"isError\": false}}\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo"
+    ],
+    [
+      "xcodebuild",
+      "-version"
+    ],
+    [
+      "xcodegen",
+      "generate",
+      "--quiet",
+      "--spec",
+      "<TMP>/qhome/src/ScenarioRunner/project.yml",
+      "--project",
+      "<TMP>/qhome/src/ScenarioRunner"
+    ],
+    [
+      "xcodebuild",
+      "build-for-testing",
+      "-project",
+      "<TMP>/qhome/src/ScenarioRunner/QAScenarioRunner.xcodeproj",
+      "-scheme",
+      "ScenarioTests",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-derivedDataPath",
+      "<TMP>/qhome/.build/scenario-runner"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo",
+      "data"
+    ],
+    [
+      "xcodebuild",
+      "test-without-building",
+      "-xctestrun",
+      "<TMP>/qhome/.build/scenario-runner/Build/Products/Runner_iphonesimulator.xctestrun",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-resultBundlePath",
+      "<TMP>/home/.qakit/serve/AAAAAAAA-0000-0000-0000-000000000001.xcresult",
+      "-only-testing",
+      "ScenarioTests/ScenarioTests/test_serve"
+    ],
+    [
+      "env",
+      "TEST_RUNNER_QA_ARG_APP_PREFS=/fake/containers/com.example.demo.app/Library/Preferences/com.example.demo.plist",
+      "TEST_RUNNER_QA_ARG_SERVE_IDLE=1800",
+      "TEST_RUNNER_QA_ARG_SERVE_LAUNCH=1",
+      "TEST_RUNNER_QA_ARG_SERVE_STATE=<TMP>/home/.qakit/serve/AAAAAAAA-0000-0000-0000-000000000001.runner.json",
+      "TEST_RUNNER_QA_ARG_SERVE_TOKEN=<TOKEN>",
+      "TEST_RUNNER_QA_BUNDLE_ID=com.example.demo",
+      "TEST_RUNNER_QA_LANGUAGE=ko",
+      "TEST_RUNNER_QA_LOCALE=ko_KR",
+      "TEST_RUNNER_QA_RESULTS_DIR=<TMP>/work/ios-run/QA/results",
+      "TEST_RUNNER_QA_SECRETS_FILE=<TMP>/work/ios-run/QA/secrets.txt",
+      "TEST_RUNNER_QA_SECRET_PASSWORD=hunter2secret",
+      "TEST_RUNNER_QA_SECRET_USER=tester",
+      "TEST_RUNNER_QA_TAPS_FILE=<TMP>/work/ios-run/QA/.qakit/taps.jsonl"
+    ],
+    [
+      "serve",
+      "/dump",
+      {
+        "settle": 0.3
+      },
+      true
+    ],
+    [
+      "xcrun",
+      "swiftc",
+      "-O",
+      "<TMP>/kit/Tools/simscreen/simscreen.swift",
+      "-o",
+      "<TMP>/qhome/.build/tools/simscreen/simscreen"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "serve",
+      "/dump",
+      {
+        "settle": 0.2
+      },
+      true
+    ],
+    [
+      "serve",
+      "/dump",
+      {
+        "settle": 0.2
+      },
+      true
+    ],
+    [
+      "serve",
+      "/step",
+      {
+        "tap": "LoginViewController.loginButton",
+        "expect": {
+          "visible": "HomeViewController.titleLabel"
+        }
+      },
+      true
+    ],
+    [
+      "serve",
+      "/dump",
+      {
+        "settle": 0.5
+      },
+      true
+    ],
+    [
+      "serve",
+      "/step",
+      {
+        "type": {
+          "into": "LoginViewController.emailField",
+          "text": "user@example.com"
+        }
+      },
+      true
+    ],
+    [
+      "serve",
+      "/dump",
+      {
+        "settle": 0.5
+      },
+      true
+    ],
+    [
+      "serve",
+      "/step",
+      {
+        "wait": {
+          "for": "HomeViewController.titleLabel",
+          "timeout": 10
+        }
+      },
+      true
+    ],
+    [
+      "serve",
+      "/step",
+      {
+        "expect": {
+          "visible": "HomeViewController.titleLable"
+        }
+      },
+      true
+    ],
+    [
+      "serve",
+      "/step",
+      {
+        "tap": "HomeViewController.settingsButton"
+      },
+      true
+    ],
+    [
+      "serve",
+      "/step",
+      {
+        "wait": {
+          "for": "없는것",
+          "timeout": 1
+        }
+      },
+      true
+    ],
+    [
+      "serve",
+      "/dump",
+      {
+        "settle": 0.5
+      },
+      true
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "serve",
+      "/ping",
+      {},
+      true
+    ],
+    [
+      "serve",
+      "/launch",
+      {},
+      true
+    ],
+    [
+      "serve",
+      "/dump",
+      {
+        "settle": 0.3
+      },
+      true
+    ],
+    [
+      "serve",
+      "/dump",
+      {
+        "settle": 0.3
+      },
+      true
+    ],
+    [
+      "serve",
+      "/dump",
+      {
+        "settle": 0.3
+      },
+      true
+    ]
+  ],
+  "files": {
+    "ai/log.jsonl": "{\"at\": \"<AT>\", \"tool\": \"screen\", \"args\": {}, \"ok\": true, \"seconds\": N, \"summary\": \"화면 402x874 pt · 요소 6개 (#ID가 있으면 대상으로 그 ID를 쓴다)\\n    Other #LoginViewController.view @0,0 402x874\\n      TextField #LoginViewController.emailField \\\"이메일\\\" @16,200 370x44\\n      SecureTextField #LoginViewController.passwordField \\\"비밀번호\\\" @16,260 370x44\\n      Button #LoginViewController.loginButton \\\"로그인\\\" @16,\"}\n{\"at\": \"<AT>\", \"tool\": \"tap\", \"args\": {\"target\": {\"type\": \"button\", \"label\": \"닫기\"}}, \"ok\": false, \"seconds\": N, \"summary\": \"❌ 누르지 않음 — 같은 대상이 2개 — 어느 것인지 index(0부터)나 #ID로 골라 주세요:\\n  index 0: Button \\\"닫기\\\" @350,40 (안: Other #LoginViewController.view)\\n  index 1: Button \\\"닫기\\\" @350,800 (안: Other #LoginViewController.view)\\n오류 코드: ambiguous_target · 다음: 후보 중 index(0부터)나 #ID로 하나를 골라 다시\", \"why\": \"닫기\"}\n{\"at\": \"<AT>\", \"tool\": \"tap\", \"args\": {\"target\": \"LoginViewController.loginButton\", \"expect\": {\"visible\": \"HomeViewController.titleLabel\"}}, \"ok\": true, \"seconds\": N, \"summary\": \"단계: { tap: LoginViewController.loginButton, expect: { visible: HomeViewController.titleLabel } }\\n✅ N초\\n\\n지금 화면 (조작 뒤 자동으로 읽음):\\n  Other #HomeViewController.view @0,0 402x874\\n    StaticText #HomeViewController.titleLabel \\\"홈\\\" @16,100 200x30\\n    Button #HomeViewController.settingsButton \\\"설정\\\" @300,100 80\"}\n{\"at\": \"<AT>\", \"tool\": \"type_text\", \"args\": {\"into\": \"LoginViewController.emailField\", \"text\": \"user@example.com\"}, \"ok\": true, \"seconds\": N, \"summary\": \"단계: type: { into: LoginViewController.emailField, text: \\\"user@example.com\\\" }\\n✅ N초\\n\\n지금 화면 (조작 뒤 자동으로 읽음):\\n    Other #LoginViewController.view @0,0 402x874\\n      TextField #LoginViewController.emailField \\\"이메일\\\" value=\\\"user@example.com\\\" @16,200 370x44\\n      SecureTextField #LoginViewController.passwor\"}\n{\"at\": \"<AT>\", \"tool\": \"wait_for\", \"args\": {\"target\": \"HomeViewController.titleLabel\"}, \"ok\": true, \"seconds\": N, \"summary\": \"단계: wait: { for: HomeViewController.titleLabel, timeout: 10 }\\n✅ N초\\n확인됨: 조건 맞음\"}\n{\"at\": \"<AT>\", \"tool\": \"expect\", \"args\": {\"condition\": {\"visible\": \"HomeViewController.titleLable\"}}, \"ok\": false, \"seconds\": N, \"summary\": \"단계: expect: { visible: HomeViewController.titleLable }\\n❌ 기대 조건 실패: { visible: HomeViewController.titleLable }  (N초)\\n   대신 이 대상? (실패 시점 화면에 하나만 있는 비슷한 요소):\\n     → HomeViewController.titleLabel  (StaticText \\\"홈\\\", 비슷함 78%)\\n   실패 시점 화면 구조: <SYSTMP>/qakit-\"}\n{\"at\": \"<AT>\", \"tool\": \"step\", \"args\": {\"steps\": [\"tap: HomeViewController.settingsButton\", \"wait: { for: 없는것, timeout: 1 }\", \"tap: X\"]}, \"ok\": false, \"seconds\": N, \"summary\": \"1. tap: HomeViewController.settingsButton\\n✅ N초\\n2. wait: { for: 없는것, timeout: 1 }\\n❌ 나타나지 않음: 없는것 (N초)  (N초)\\n   실패 시점 화면 구조: <TMP>/work/ios-run/QA/results/do-fail-dump.txt\\n(남은 1단계는 하지 않음)\\n\\n지금 화면 — 직전에 본 화면과 달\"}\n{\"at\": \"<AT>\", \"tool\": \"recorded_steps\", \"args\": {}, \"ok\": true, \"seconds\": N, \"summary\": \"launch 이후 10단계\\n- tap: LoginViewController.loginButton\\n- wait: HomeViewController.titleLabel\\n- { tap: HomeViewController.settingsButton, timeout: 3 }\\n- wait: { for: { label: \\\"설정\\\" }, timeout: 8 }\\n- type: { into: LoginViewController.emailField, text: \\\"a, b\\\" }\\n- swipe:\\n  on: HomeViewController.shipTable\"}\n{\"at\": \"<AT>\", \"tool\": \"launch\", \"args\": {}, \"ok\": true, \"seconds\": N, \"summary\": \"✅ N초\"}\n{\"at\": \"<AT>\", \"tool\": \"screen\", \"args\": {\"query\": \"button\"}, \"ok\": true, \"seconds\": N, \"summary\": \"화면 402x874 pt · 요소 4개 (#ID가 있으면 대상으로 그 ID를 쓴다) · 'button' 든 줄: 2줄\\n    Button #HomeViewController.settingsButton \\\"설정\\\" @300,100 80x44\\n    Button \\\"로그아웃 •••\\\" @16,800 370x44\"}\n{\"at\": \"<AT>\", \"tool\": \"screen\", \"args\": {\"under\": \"LoginViewController.view\", \"max\": 2}, \"ok\": false, \"seconds\": N, \"summary\": \"under 대상을 찾지 못함: 화면 구조에 없음\\n오류 코드: not_found · 다음: screen으로 다시 읽어 ID·라벨을 확인 (로딩이면 wait_for, 목록 아래면 swipe). 실패 글의 '대신 이 대상?'을 먼저 본다\"}\n{\"at\": \"<AT>\", \"tool\": \"screen\", \"args\": {\"all\": true}, \"ok\": true, \"seconds\": N, \"summary\": \"화면 402x874 pt · 요소 4개 (#ID가 있으면 대상으로 그 ID를 쓴다)\\nApplication \\\"Demo\\\" @0,0 402x874\\n  Other #HomeViewController.view @0,0 402x874\\n    StaticText #HomeViewController.titleLabel \\\"홈\\\" @16,100 200x30\\n    Button #HomeViewController.settingsButton \\\"설정\\\" @300,100 80x44\\n    Button \\\"로그아웃 •••\\\" @16,800 370x44\"}\n",
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "{\"event\": \"launch\", \"at\": \"<AT>\"}\n"
+  }
+}

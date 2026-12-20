@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "확인 중: <TMP>/kit (main, 1.0.0+292fcb8)\n새 버전: 1.0.0+292fcb8 → 1.1.0 (커밋 2개)\n   012b27f 버그 고침\n   9adfe50 기능 추가\n",
+  "stderr": "❌ 설치 폴더에 원격에 없는 커밋이 1개 있어 빨리 감기(fast-forward)가 안 됩니다.\n   → git -C <TMP>/kit log @{u}..HEAD 로 확인\n",
+  "calls": []
+}

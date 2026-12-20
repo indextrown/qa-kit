@@ -1,0 +1,52 @@
+{
+  "code": 0,
+  "stderr": "",
+  "workspace": {
+    "app_override": false,
+    "autoid": "inject",
+    "build": "debug",
+    "build_args": [],
+    "build_dir": "<TMP>/work/minimal/.build",
+    "bundle_id": "com.example.demo",
+    "cfg": {
+      "app": {
+        "bundleId": "com.example.demo"
+      },
+      "name": "demo",
+      "simulator": "iPhone 17"
+    },
+    "config_path": "<TMP>/work/minimal/qakit.yml",
+    "configuration": "Debug",
+    "device": null,
+    "emulator": "qakit",
+    "id_allow": [],
+    "id_sources": [],
+    "keyboard": "hide",
+    "language": null,
+    "locale": null,
+    "module": "app",
+    "name": "demo",
+    "orientation": "",
+    "package": "",
+    "permissions": [],
+    "platform": "ios",
+    "precheck": null,
+    "project": null,
+    "results_dir": "<TMP>/work/minimal/results",
+    "root": "<TMP>/work/minimal",
+    "runner_dir": "<TMP>/work/minimal/Runner",
+    "scheme": "",
+    "secrets": {},
+    "secrets_path": "<TMP>/work/minimal/secrets.txt",
+    "simulator": "iPhone 17",
+    "slim": false,
+    "slim_explicit": false,
+    "state_name": "installed",
+    "stock_simulator": "iPhone 17",
+    "swiftui": "auto",
+    "sync_mode": "auto",
+    "variant": "debug",
+    "worktree_base": "develop",
+    "worktree_update": "auto"
+  }
+}

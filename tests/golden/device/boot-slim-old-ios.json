@@ -1,0 +1,44 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "boot",
+      "AAAAAAAA-0000-0000-0000-000000000001"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "bootstatus",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "-b"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "⚠️  슬림 시뮬레이터는 iOS 18.5 이상에서만 씁니다 (지금 iOS 17.5). → 기본 시뮬레이터로 실행합니다\n   → 그보다 낮으면 재부팅할 때 슬림 설정이 풀립니다. 새 iOS 런타임을 설치하거나 --no-slim으로 실행하세요.\n시뮬레이터 부팅 중: iPhone 17\n{\n \"udid\": \"AAAAAAAA-0000-0000-0000-000000000001\",\n \"simulator\": \"iPhone 17\",\n \"slim\": false,\n \"state_name\": \"installed\",\n \"state_files\": []\n}\n"
+}

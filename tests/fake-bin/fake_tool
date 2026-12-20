@@ -1,0 +1,6 @@
+#!/bin/sh
+# 골든 비교용 가짜 도구 입구 (D-29). 부른 이름(xcrun · adb · gradlew …)을 넘겨 Rust 가짜 도구
+# (crates/qakit-cli/src/bin/qakit-fake-tool.rs, 테스트가 QAKIT_FAKE_TOOL에 경로를 넣어요)를 불러요.
+QAKIT_FAKE_NAME="$(basename "$0")"
+export QAKIT_FAKE_NAME
+exec "${QAKIT_FAKE_TOOL:?QAKIT_FAKE_TOOL이 없습니다 (cargo test로 돌리세요)}" "$@"

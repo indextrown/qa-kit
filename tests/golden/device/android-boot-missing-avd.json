@@ -1,0 +1,28 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "emulator",
+      "-list-avds"
+    ],
+    [
+      "emulator",
+      "-list-avds"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ AVD 'nexus'가 없습니다. 있는 AVD: pixel, qakit\n   → qakit android setup\n",
+  "stdout": ""
+}

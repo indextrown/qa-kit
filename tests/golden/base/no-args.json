@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stderr": "usage: qakit [-h] [--version] [-w WORKSPACE] [--app APP]\n             [--build {debug,release}] [--device [기기]] [--slim] [--no-slim]\n             [--secrets SECRETS]\n             {init,install-skill,serve,do,touch,coverage,mcp,ui,show,update,doctor,build-app,swiftui-ids,sync,worktree-update,gen-ids,dump-ui,test,run,check,save,restore,readme,history,summarize,android}\n             ...\nqakit: error: the following arguments are required: command\n",
+  "stdout": ""
+}

@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "stdout": "✅ Codex: codex mcp add qakit\n",
+  "stderr": "",
+  "calls": [
+    [
+      "codex",
+      "mcp",
+      "add",
+      "qakit",
+      "--",
+      "<KIT>/bin/qakit",
+      "-w",
+      "<TMP>/work/ios-run/QA",
+      "--no-slim",
+      "mcp"
+    ]
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "code": 0,
+  "stdout": "프로젝트 분석 중: <TMP>/work/apps/Sample/Sample.xcodeproj\n  scheme: Sample-Dev (후보: SampleKit, Sample, Sample-Dev)\n  configuration: Staging\n  bundleId: com.example.sample.dev\n✅ 작업공간 생성: <TMP>/work/apps/qa-workspaces/sample\n다음 할 일:\n  1. <TMP>/work/apps/qa-workspaces/sample/qakit.yml 확인 (permissions, language)\n  2. secrets.example.txt를 참고해 secrets.txt 작성 (로그인이 필요한 앱이면)\n  3. cd <TMP>/work/apps/qa-workspaces/sample && qakit doctor && qakit build-app && qakit dump-ui\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcodebuild",
+      "-list",
+      "-json",
+      "-project",
+      "<TMP>/work/apps/Sample/Sample.xcodeproj"
+    ],
+    [
+      "xcodebuild",
+      "-showBuildSettings",
+      "-json",
+      "-project",
+      "<TMP>/work/apps/Sample/Sample.xcodeproj",
+      "-scheme",
+      "Sample-Dev",
+      "-configuration",
+      "Staging",
+      "-sdk",
+      "iphonesimulator"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ],
+  "files": {
+    "work/apps/qa-workspaces/sample/qakit.yml": "# qakit 작업공간 설정 — `qakit init`이 만든 초안. 값을 확인하고 고치세요.\nname: sample\n\napp:\n  project: <TMP>/work/apps/Sample/Sample.xcodeproj          # .xcodeproj 또는 .xcworkspace\n  scheme: Sample-Dev\n  configuration: Staging\n  bundleId: com.example.sample.dev\n  # xcodebuild에 덧붙일 인자 (필요할 때만). 시뮬레이터는 이 맥의 아키텍처 하나만 빌드한다\n  # buildArgs: [\"EXCLUDED_ARCHS=x86_64\"]\n  # --build release 때 쓸 설정 (생략하면 configuration: Release, bundleId는 프로젝트에서 자동으로 읽음)\n  #   주의: 앱의 Release가 실서비스 서버를 쓰면 시나리오도 실서비스에 접속한다\n  # release:\n  #   configuration: Release\n\nsimulator: iPhone 17\nlanguage: ko                    # 화면 글자로 요소를 찾을 때 언어가 바뀌지 않도록 고정\nlocale: ko_KR\n\n# 테스트 전에 미리 허용할 권한 (simctl privacy 이름)\n# 예) location, location-always, photos, camera, microphone, contacts, calendar, notifications\npermissions: []\n\nsecrets: ./secrets.txt          # KEY=VALUE 형식, git에 올리지 않음\n\n# inject: 시뮬레이터에서 dylib을 주입해 자동 ID 부여 (앱 수정 없음)\n# embedded: 앱에 AutoID.swift를 넣은 경우 (실기기용)\nautoid: inject\n\n# SwiftUI 화면 ID: QA 워크트리에서 build-app 할 때 소스에 .accessibilityIdentifier를 끼워 넣고 빌드 뒤 되돌린다\n#   auto: 앱 소스에 import SwiftUI가 있으면 함 / insert: 항상 / off: 안 함  (워크트리가 아니면 실패)\nswiftui: auto\n\n# 앱 변경 동기화: test 실행 전 앱 소스가 마지막 빌드 이후 바뀌었는지 확인\n#   auto: 바뀌었으면 재빌드·설치·ID 재생성 후 테스트 / warn: 알리기만 / off: 확인 안 함\nsync: auto\n\n# QA 워크트리 최신화 (qakit init --worktree로 만든 경우)\n#   QA 워크트리 브랜치는 그대로 유지하고, 다른 브랜치로 병합하거나 push하지 않는다 (사용자가 직접 요청할 때만).\n#   base 브랜치(원격이 앞서면 origin/<base>)가 앞서 있으면 그 커밋을 QA 워크트리로 가져온다 (merge).\n#   base에 release/* 같은 패턴을 쓰면 버전이 가장 높은 브랜치를 따라간다.\n#   update — auto: test/run 전에 자동으로 가져옴 / warn: 알리기만 / off: 확인 안 함. 수동: qakit worktree-update\nworktree:\n  base: develop\n  update: auto\n\n# ID 상수 생성 대상 소스 (기본: 앱 프로젝트 폴더 전체, Pods/Tests 제외)\n# ids:\n#   sources: [~/path/to/app/Sources]\n#   allow: [ThirdPartySDK]           # 검사하지 않을 ID 접두어 (앱 밖 SDK 화면 등, 시나리오 ID 검사에서 통과)\n",
+    "work/apps/qa-workspaces/sample/README.md": "# sample QA\n\n이 폴더는 qa-kit QA 작업공간이다. 테스트 대상 앱: `<TMP>/work/apps/Sample/Sample.xcodeproj`\n\n- 실행: `qakit run <시나리오>` / `qakit test` / 기록 `qakit history`\n- 새 QA 만들기: AI에게 `/qa-kit <시나리오 설명>` (만든 뒤 `qakit save`)\n- 앱 특이사항: `NOTES.md` · 복구: `qakit restore`\n\n<!-- qakit:auto:start -->\n\n## QA 목록 (자동 생성)\n\n> `qakit`이 파일을 보고 만든다 (run·test·check·save·restore 때 갱신, 수동: `qakit readme`). 이 표시 사이는 직접 고치지 않는다.\n\n### 시나리오 파일 — `qakit run <이름>`\n\n(없음)\n\n### 공통 단계 — 시나리오에서 `- use: <이름>`\n\n(없음)\n\n### Swift 테스트 — `qakit test <클래스>[/<테스트>]`\n\n| 테스트 | 무엇을 확인하나 | 파일 | 마지막 실행 |\n|---|---|---|---|\n| `SmokeTests/test_appLaunches` | 기본 동작 확인: 앱이 실행되고 화면에 무언가 뜨는지. | `SmokeTests.swift` | - |\n\n<!-- qakit:auto:end -->\n"
+  }
+}

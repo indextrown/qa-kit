@@ -1,0 +1,42 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "bench": null,
+    "build": "release",
+    "command": "run",
+    "device": null,
+    "exclude_tag": [
+      "z"
+    ],
+    "fail_fast": false,
+    "func": "cmd_run",
+    "junit": null,
+    "keep_going": false,
+    "no_check": false,
+    "no_precheck": false,
+    "no_profile": false,
+    "no_serve": false,
+    "precheck": false,
+    "reset": false,
+    "reuse_app": false,
+    "scenario": [
+      "a",
+      "b"
+    ],
+    "secrets": null,
+    "serve": false,
+    "slim": null,
+    "tag": [
+      "x",
+      "y"
+    ],
+    "timeout": 600,
+    "var": [
+      "k=v",
+      "q=w"
+    ],
+    "video": "fail",
+    "workspace": null
+  }
+}

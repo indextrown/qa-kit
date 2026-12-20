@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n \"name: x\\napp:\\n  bundleId: a\\n\\nworktree:\\n  base: release/*\\n\",\n \"name: x\\napp:\\n  bundleId: a\\n\\nworktree:\\n  update: warn\\n\",\n \"name: x\\napp:\\n  bundleId: a\\n\\nworktree:\\n  update: off\\n  base: main\\n\",\n \"name: x\\nworktree:   # QA 워크트리\\n  base: release/*   # 따라갈 브랜치\\n\\n  other: 1\\nsimulator: s\\n\",\n \"name: x\\nworktree:   # QA 워크트리\\n  update: warn\\n  base: develop   # 따라갈 브랜치\\n\\n  other: 1\\nsimulator: s\\n\",\n \"name: x\\nworktree:   # QA 워크트리\\n  update: off\\n  base: main   # 따라갈 브랜치\\n\\n  other: 1\\nsimulator: s\\n\",\n \"name: x\\nworktree:\\n  base: release/*\\n  update: auto\\n\",\n \"name: x\\nworktree:\\n  update: warn\\n\",\n \"name: x\\nworktree:\\n  base: main\\n  update: off\\n\"\n]\n",
+  "stderr": "",
+  "calls": []
+}

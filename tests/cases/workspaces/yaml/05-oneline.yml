@@ -1,0 +1,1 @@
+{ tap: LoginView.button, expect: { exists: HomeView.title, timeout: 3 } }

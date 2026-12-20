@@ -1,0 +1,13 @@
+name: droid-run
+platform: android
+app:
+  project: ./app-src
+  module: app
+  variant: debug
+  packageName: com.example.droid
+emulator: pixel
+permissions: [location, background, unknownperm]
+secrets: ./secrets.txt
+sync: off
+worktree:
+  update: off

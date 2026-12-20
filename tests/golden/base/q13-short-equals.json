@@ -1,0 +1,20 @@
+{
+  "code": 0,
+  "parsed": {
+    "android_command": "dump",
+    "app": null,
+    "avd": null,
+    "build": null,
+    "command": "android",
+    "device": null,
+    "func": "cmd_android_dump",
+    "json": false,
+    "out": "out.txt",
+    "package": null,
+    "print": false,
+    "secrets": null,
+    "settle": 0,
+    "slim": null,
+    "workspace": null
+  }
+}

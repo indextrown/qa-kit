@@ -1,0 +1,66 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages",
+      "-U",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "--uid=10123"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "crash"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "system"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "12-17 10:00:00.200  1234  1250 D okhttp.OkHttpClient: --> GET https://api.example.com/v1/items?id=1\n12-17 10:00:00.300  1234  1251 D okhttp.OkHttpClient: --> POST https://api.example.com/v1/login\n12-17 10:00:00.400  1234  1250 D okhttp.OkHttpClient: <-- 500 Server Error https://api.example.com/v1/items?id=1 (123ms)\n12-17 10:00:00.450  1234  1251 D okhttp.OkHttpClient: Authorization: •••\n12-17 10:00:00.500  1234  1251 D okhttp.OkHttpClient: <-- HTTP FAILED: java.net.UnknownHostException: api.example.com\n\n── 요약\n💥 앱 크래시 (1번)\n   FATAL EXCEPTION: main\n   Process: com.example.droid, PID: 1234\n   java.lang.IllegalStateException: boom\n⏳ ANR (응답 없음, 1번)\n   ANR in com.example.droid (com.example.droid/.ui.MainActivity)\n   PID: 1234\n   Reason: Input dispatching timed out\n🌐 실패한 요청 2개 / 전체 2개\n   12-17 10:00:00.400  500  https://api.example.com/v1/items?id=1 (123ms)\n   12-17 10:00:00.500  실패  POST https://api.example.com/v1/login — java.net.UnknownHostException: api.example.com\n"
+}

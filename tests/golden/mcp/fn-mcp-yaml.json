@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "[\n \"abc\",\n \"LoginView.button\",\n \"\\\"true\\\"\",\n \"\\\"null\\\"\",\n \"\\\"yes\\\"\",\n \"\\\"a b\\\"\",\n \"\\\"1abc\\\"\",\n \"_x-y.z\",\n \"\\\"\\\"\",\n \"\\\"한글\\\"\",\n \"\\\"q\\\\\\\"uote\\\"\",\n \"true\",\n \"false\",\n \"3\",\n \"2.5\",\n \"None\",\n \"[a, 1, { b: \\\"c d\\\" }]\",\n \"{ id: x, index: 0 }\",\n \"{ type: button, label: \\\"닫기\\\" }\",\n \"{ all: [{ visible: A }, { missing: { label: B } }] }\",\n {\n  \"id\": \"x\",\n  \"index\": 0\n },\n {\n  \"type\": \"button\",\n  \"label\": \"닫기\"\n },\n {\n  \"all\": [\n   {\n    \"hittable\": \"A\"\n   },\n   {\n    \"not-hittable\": {\n     \"label\": \"B\"\n    }\n   }\n  ]\n },\n {\n  \"not-hittable\": \"A\",\n  \"exists\": \"B\",\n  \"any\": [\n   {\n    \"hittable\": \"C\"\n   },\n   \"x\"\n  ],\n  \"all\": \"no\"\n }\n]\n",
+  "stderr": "",
+  "calls": []
+}

@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ Dev Off의 개발자 모드가 꺼져 있습니다.\n   → 기기에서 설정 › 개인정보 보호 및 보안 › 개발자 모드를 켜세요\n",
+  "stdout": ""
+}

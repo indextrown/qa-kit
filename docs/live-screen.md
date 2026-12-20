@@ -1,12 +1,12 @@
 # 실시간 화면: 시뮬레이터 화면 메모리를 바로 읽기
 
-`qakit ui` 라이브 세션은 시뮬레이터 화면을 **사진(스크린샷)** 이 아니라 **실시간 영상**으로 보여 줍니다.
+맥 앱의 기기 화면(손으로 기록 · AI로 기록)은 시뮬레이터 화면을 **사진(스크린샷)** 이 아니라 **실시간 영상**으로 보여 줍니다.
 이 문서는 그 원리와 qakit의 구현(`Tools/simscreen/simscreen.swift`), tapflow와의 차이를 정리합니다.
 쓰는 비공개 API 전체(형식·조사하는 법·위험과 대비)는 [private-apis.md](private-apis.md).
 
 ## 한 줄 요약
 
-시뮬레이터는 앱 화면을 Mac의 **공유 메모리(IOSurface)** 에 그립니다. qakit은 Xcode의 비공개 부품(CoreSimulator)으로 그 메모리를 찾아 붙잡고, 시뮬레이터가 **새 장면을 그릴 때마다(프레임 콜백)** 작게 줄인 JPEG로 바꿔 브라우저에 보냅니다.
+시뮬레이터는 앱 화면을 Mac의 **공유 메모리(IOSurface)** 에 그립니다. qakit은 Xcode의 비공개 부품(CoreSimulator)으로 그 메모리를 찾아 붙잡고, 시뮬레이터가 **새 장면을 그릴 때마다(프레임 콜백)** 작게 줄인 JPEG로 바꿔 앱 창에 그립니다.
 
 ```
 시뮬레이터 (앱이 화면을 그림)
@@ -15,10 +15,10 @@
 simscreen (Swift 도구)     새 장면 알림(프레임 콜백) → 900px로 줄여 하드웨어 JPEG
    │  stdout: [길이 4바이트][JPEG] …
    ▼
-qakit ui 서버 (Python)     최신 한 장을 보관 → 보고 있는 브라우저 모두에게
-   │  /api/stream  (MJPEG: multipart/x-mixed-replace)
+qakit-core Live           최신 한 장을 보관 · 바뀐 정도와 초당 장수를 셈 (보는 화면 여럿이 나눠 봄)
+   │
    ▼
-브라우저 <img>             받는 대로 바로 그림 = 영상처럼 보임
+맥 앱 (gpui)               백그라운드 스레드가 JPEG를 풀어 마지막 한 장만 들고 있다가 → 창이 그림 = 영상처럼 보임
 ```
 
 ## 왜 스크린샷으로는 안 되나
@@ -84,7 +84,7 @@ SimScreen(화면 포트의 descriptor)
 
 ```text
 인코딩 스레드 (콜백 모드는 새 장면에 깨고, 폴링 모드는 1/fps마다 깬다):
-  seed가 지난번과 다르면 (또는 2초 지났으면 — 새로 붙은 브라우저용)
+  seed가 지난번과 다르면 (또는 2초 지났으면 — 새로 붙은 화면용)
     IOSurface → VTPixelTransfer(GPU)로 900px 폭으로 줄임 → VideoToolbox 하드웨어 JPEG(품질 0.7)
     (하드웨어가 안 되면 CGImage → 줄임 → ImageIO JPEG. SIMSCREEN_NO_HW=1이면 이쪽만)
     stdout에 [4바이트 길이][JPEG]
@@ -96,16 +96,18 @@ SimScreen(화면 포트의 descriptor)
 - 확인용: `simscreen <udid> --once out.jpg` → 한 장 저장하고 끝.
 - 준비되면 stderr에 `ready 1206x2622`, 실패하면 `simscreen: <이유>`와 0이 아닌 종료 코드.
 
-### 4. qakit ui 서버
+### 4. 맥 앱 (`qakit-core::live` · `qakit-app/src/live`)
 
 | 할 일 | 방법 |
 |---|---|
 | 빌드 | 처음 쓸 때 `xcrun swiftc -O`로 `Tools/simscreen/.build/simscreen` (소스 해시가 바뀌었을 때만, 몇 초) |
-| 띄우기 | 브라우저가 `/api/stream`을 처음 열 때 하나만. 여러 브라우저가 같은 도구를 나눠 봄 |
-| 보내기 | 읽은 최신 한 장을 `multipart/x-mixed-replace; boundary=qakitframe`로 각 브라우저에 |
-| 끄기 | 보는 브라우저가 없으면 30초 뒤, `qakit ui` 종료 시 |
-| 상태 | `/api/stream-status` → 실행 중인지, 최근 초당 장수, 멈춘 이유 |
-| 실패 | 빌드 실패·비공개 API 바뀜·시뮬레이터 꺼짐 → 라이브 세션이 **스크린샷 방식으로 자동 전환**하고 이유 표시. 30초 동안은 다시 시도하지 않음 |
+| 띄우기 | 기기 화면이 보이는 화면(손으로 기록 · AI로 기록)이 처음 볼 때 하나만. 두 화면이 같은 도구를 나눠 봄. 안 보이는 화면은 줄기를 받지 않음 |
+| 그리기 | `Live`가 최신 한 장을 들고, 앱의 백그라운드 스레드가 JPEG를 풀어 마지막 한 장만 남김 → 창은 그때그때 그 한 장을 그림 (느리면 장면을 건너뜀) |
+| 끄기 | 보는 화면이 없으면 30초 뒤, 앱을 끌 때 (도구는 앱의 자식이라 함께 정리) |
+| 상태 | 화면 아래에 지금 방식(실시간 · 스크린샷)과 최근 초당 장수, 멈춘 이유 |
+| 실패 | 빌드 실패·비공개 API 바뀜·시뮬레이터 꺼짐 → **스크린샷 방식으로 자동 전환**하고 이유 표시. 30초 동안은 다시 시도하지 않음 |
+
+안드로이드 에뮬레이터는 `screenrecord` H.264를 앱이 VideoToolbox로 풀어요. 디코더를 못 만들면 JPEG 줄기(`qakit android frames`)로 바꿔요.
 
 ## SimulatorKit 뜯어보기 (Xcode 27, 2026-11)
 
@@ -131,9 +133,9 @@ SimScreen(화면 포트의 descriptor)
 | | tapflow | qakit |
 |---|---|---|
 | 화면 메모리 | SimulatorKit의 화면 콜백 등록 (`registerScreenCallbacksWithUUID:…frameCallback:…`) — 새 프레임마다 호출됨 | 같은 프레임 콜백을 SimulatorKit 없이 CoreSimulator의 `SimScreen`에 바로 등록 (안 되면 seed 폴링) |
-| 인코딩 | H.264 (VideoToolbox 하드웨어) 기본, 안 되는 브라우저는 JPEG | 하드웨어 JPEG (VideoToolbox) → MJPEG — 로컬(127.0.0.1)이라 대역폭 걱정이 적고 디코더가 필요 없음 |
-| 전송 | relay 서버를 거쳐 WebSocket (원격 팀 공유) | 같은 Mac의 HTTP (`<img>` 하나) |
-| 터치 | SimulatorKit의 HID 신호 주입 — 좌표로 진짜 손가락처럼 | XCUITest가 **ID·라벨로** (시나리오에 이름으로 기록되는 게 핵심이라 좌표 터치는 안 씀) |
+| 인코딩 | H.264 (VideoToolbox 하드웨어) 기본, 안 되는 브라우저는 JPEG | 하드웨어 JPEG (VideoToolbox) — 같은 Mac의 파이프라 대역폭 걱정이 적고 디코더가 단순함 |
+| 전송 | relay 서버를 거쳐 WebSocket (원격 팀 공유) | 같은 Mac의 파이프 (도구 stdout → 앱) |
+| 터치 | SimulatorKit의 HID 신호 주입 — 좌표로 진짜 손가락처럼, 기기 로그로 닿았는지 확인 | 손 조작 · AI 직접 터치는 같은 HID 주입(simtouch)을 먼저 쓰고 기기 로그로 확인, 막힌 부팅은 XCTest 이벤트 합성([private-apis.md 4-2](private-apis.md#4-2-hid를-먼저-닿았는지-기기-로그로-확인-앱--ai-qa)). 기록은 좌표가 아니라 누른 요소의 **ID·라벨로** |
 | Xcode 27 대응 | SimulatorKit 위치 변경으로 한때 화면·터치가 안 됨 (tapflow #797) | SimulatorKit을 링크하지 않아 그 변경과 무관. CoreSimulator 위치는 그대로 |
 
 방법(어떤 포트·속성을 쓰는지)만 참고했고, 코드는 직접 작성했습니다.
@@ -144,10 +146,10 @@ SimScreen(화면 포트의 descriptor)
 |---|---|
 | 화면 메모리 | 1206×2622, 색·노치 정상 |
 | 화면이 움직일 때 (쉬지 않는 60Hz 애니메이션, 10초) | **프레임 콜백 597장(60fps), 장면 간격 중앙값 16.6ms·90% 18ms·99% 21ms**. 예전 폴링은 486~492장(약 49fps), 20.5ms·23ms·25ms — 폴링 박자와 화면 박자가 어긋나 장면을 건너뛰고 간격이 들쭉날쭉했다 |
-| 서버를 거쳐 브라우저까지 | 15초에 881장(약 59fps). CPU(10초): Python 서버 0.18초(1.8%) · simscreen 1.33초(13%) — 중계 비용은 무시할 만하고 대부분 인코딩 |
+| 중계를 거쳐 화면까지 (예전 웹 화면, 2026-11) | 15초에 881장(약 59fps). CPU(10초): 중계 서버 1.8% · simscreen 13% — 중계 비용은 무시할 만하고 대부분 인코딩. 지금 앱은 중계 없이 같은 줄기를 받아요 |
 | 한 장 만들기 (900px) | 하드웨어 JPEG 약 7ms · CoreGraphics+ImageIO 약 24ms (2026-11 이전 방식) |
 | 한 장 크기 | 약 200KB (900×1956) |
-| 도구 CPU (계속 바뀔 때 50장/초) | 하드웨어 약 12% · CoreGraphics 약 84% — 이전 방식은 CPU를 시뮬레이터·브라우저와 다퉈 버벅였다. 멈춰 있으면 거의 0 |
+| 도구 CPU (계속 바뀔 때 50장/초) | 하드웨어 약 12% · CoreGraphics 약 84% — 이전 방식은 CPU를 시뮬레이터·화면 쪽과 다퉈 버벅였다. 멈춰 있으면 거의 0 |
 | 멈춰 있을 때 | 2초에 한 장 |
 
 ## 한계와 위험

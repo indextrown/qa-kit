@@ -1,0 +1,65 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "activity",
+      "activities"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "wm",
+      "density"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "uiautomator",
+      "dump",
+      "--compressed",
+      "/data/local/tmp/qakit-dump.xml"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "exec-out",
+      "cat",
+      "/data/local/tmp/qakit-dump.xml"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "window",
+      "displays"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "dumpsys",
+      "activity",
+      "top"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "✅ 저장: screen.txt\n# qakit dump-ui\n# package: com.android.permissioncontroller\n# activity: com.example.droid.ui.MainActivity (앞 화면: com.example.droid)\n# fragments: -\n# interactive: 10, with ID: 6 (60%)\n# coords: dp (density 1)\n# missing ID: Button \"닫기\", Cell \"첫 줄\", Button \"Navigate up\", Switch \"켜기\"\nApplication \"com.android.permissioncontroller\" @0,0 1080x2400\n# (다른 앱 창: com.example.droid)\n  StaticText #titleText \"로그인 화면\" @55,110 970x110\n  TextField #emailInput value=\"이메일\" @55,275 970x165\n  SecureTextField #passwordInput value=\"비밀번호\" @55,495 970x165\n  Button #loginButton \"로그인\" (disabled) @55,715 970x165\n  Other @0,935 1080x1465\n    Button #LoginScreen.signUp \"회원가입\" @55,990 970x165\n    Button \"닫기\" @55,1210 165x165\n    Button #android.button1 @0,0 0x0\n    Cell @0,1400 1080x200\n      StaticText \"첫 줄\" @10,1410 490x40\n      StaticText \"둘째 줄\" @10,1460 490x40\n    Button \"Navigate up\" @1000,1700 100x100\n      Other \"Navigate up\" @1010,1710 80x80\n    Switch \"켜기\" (selected) @0,1900 200x50\n    CollectionView (selected) @0,2000 1080x400\n  Button #permission_allow_button \"허용\" @100,100 200x100\n"
+}

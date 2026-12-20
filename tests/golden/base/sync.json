@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "sync",
+    "device": null,
+    "func": "cmd_sync",
+    "rebuild": true,
+    "secrets": null,
+    "skip_build": true,
+    "slim": null,
+    "workspace": null
+  }
+}

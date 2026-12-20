@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "<AT>  ✅ login                                            3.2s  앱 main@abc1234  [run]\n<AT>  ❌ login                                            5.0s  앱 main@abc1234  [run]\n<AT>  ❌ home-01                                          1.0s  앱 -@-  [run]\n<AT>  ⏭ LoginTests/test_login                              0s  앱 -@-  [test]\n<AT>  ✅ home-01                                          2.5s  앱 dev@-  [run]\n",
+  "stderr": "",
+  "calls": []
+}

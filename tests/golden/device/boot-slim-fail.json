@@ -1,0 +1,58 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "create",
+      "iPhone 17 (qakit slim 만드는 중)",
+      "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+      "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
+    ],
+    [
+      "simslim",
+      "on",
+      "BBBBBBBB-0000-0000-0000-000000000001"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "delete",
+      "BBBBBBBB-0000-0000-0000-000000000001"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ SimSlim 적용 실패 (1) → 만든 시뮬레이터를 지웠습니다.\nsimslim: boot timed out\n\n   → simslim on을 직접 돌려 원인을 보거나 --no-slim으로 실행하세요.\n",
+  "stdout": "슬림 시뮬레이터 만드는 중 (처음 한 번, 1~2분): iPhone 17 (qakit slim) ← iPhone 17 · iOS-26-5\n"
+}

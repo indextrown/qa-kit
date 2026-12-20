@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: qakit do [-h] [--force] [--no-record] [--title TITLE] [--tag TAG]\n                [--start 공통단계] [--timeout TIMEOUT] [--settle SETTLE]\n                [--build {debug,release}] [--device [기기]] [--slim] [--no-slim]\n                step [step ...]\nqakit do: error: the following arguments are required: step\n"
+}

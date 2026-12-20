@@ -1,0 +1,34 @@
+{
+  "calls": [
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "cmd",
+      "package",
+      "resolve-activity",
+      "--brief",
+      "-a",
+      "android.intent.action.MAIN",
+      "-c",
+      "android.intent.category.LAUNCHER",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "am",
+      "start",
+      "-W",
+      "--activity-clear-task",
+      "-n",
+      "com.example.droid/.MainActivity"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 앱 실행 실패: com.example.droid/.MainActivity\n   → Starting\nError: Activity class does not exist\n",
+  "stdout": ""
+}

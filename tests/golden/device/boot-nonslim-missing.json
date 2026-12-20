@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 시뮬레이터 'iPhone 17'를 찾지 못했습니다.\n   → xcrun simctl list devices available 로 이름을 확인하고 qakit.yml의 simulator를 고치세요.\n",
+  "stdout": ""
+}

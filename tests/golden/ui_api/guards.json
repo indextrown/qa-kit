@@ -1,0 +1,177 @@
+{
+  "responses": [
+    {
+      "status": 409,
+      "body": {
+        "error": "실행할 시나리오나 태그를 고르세요"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "실행할 시나리오나 태그를 고르세요"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "stopping": false
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "좌표가 없거나 이상함 (kind: tap·press·swipe, x·y·x2·y2는 0~1)"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "좌표가 없거나 이상함 (kind: tap·press·swipe, x·y·x2·y2는 0~1)"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "좌표가 없거나 이상함 (kind: tap·press·swipe, x·y·x2·y2는 0~1)"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "단계가 비었거나 너무 김"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "단계가 비었거나 너무 김"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "녹화 중이 아님"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "돌고 있는 AI QA가 없음"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "목표를 적어 주세요 (2000자 이내)"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "시나리오 이름은 영문 소문자·숫자·- 만 (예: login-03-empty-password)"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "공통 단계가 없습니다: steps/no-such.qa.yml"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "바탕이 될 AI 세션을 찾지 못함"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "보낼 말을 적어 주세요 (4000자 이내)"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "없는 주소"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "running": false,
+        "args": null,
+        "started": null,
+        "ended": null,
+        "code": null,
+        "total": 0,
+        "lines": [],
+        "draft": null
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "running": false,
+        "args": null,
+        "started": null,
+        "ended": null,
+        "code": null,
+        "total": 0,
+        "lines": [],
+        "draft": null
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "run": false,
+        "runArgs": null,
+        "ai": false,
+        "aiGoal": null,
+        "record": false
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "recording": false,
+        "started": null
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "running": false,
+        "engine": null,
+        "goal": null,
+        "started": null,
+        "mode": null,
+        "chat": false,
+        "run": null,
+        "queue": [],
+        "ended": null,
+        "code": null,
+        "limit": null,
+        "stopped": null,
+        "dir": null,
+        "total": 0,
+        "events": [],
+        "result": null
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "없는 주소"
+      }
+    }
+  ],
+  "files": {}
+}

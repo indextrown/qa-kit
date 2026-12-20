@@ -1,0 +1,15 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "❌ 기기 'nope'를 찾지 못했습니다.\n   → 이름을 정확히 쓰거나 --device select로 고르세요. 기기 목록:\n   (페어링된 기기 없음)\n",
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "❌ --bench 30: 시간에 단위를 붙이세요.\n   → 예) --bench 30s (N초) / --bench 30m (30분) / --bench 1h (1시간) / --bench 1h30m · N초 · 5분도 됨\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}

@@ -1,8 +1,8 @@
 .build/
 *.xcresult
 .DS_Store
-__pycache__/
 ScenarioRunner/*.xcodeproj/
 .swiftpm/
 .claude/worktrees/
 /dist/
+/target/

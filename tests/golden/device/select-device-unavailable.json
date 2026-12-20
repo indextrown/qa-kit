@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ Old Phone이(가) 연결돼 있지 않습니다.\n   → 기기 잠금을 풀고 Mac과 같은 Wi-Fi에 있는지 확인하세요 (처음엔 케이블로 한 번 연결해 Xcode에서 페어링)\n",
+  "stdout": ""
+}

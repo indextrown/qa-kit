@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit android dump [-h] [--avd AVD] [--package PACKAGE]\n                          [--settle SETTLE] [-o OUT] [--print] [--json]\n\noptional arguments:\n  -h, --help         show this help message and exit\n  --avd AVD          여러 기기 중 이 AVD의 에뮬레이터\n  --package PACKAGE  이 앱 기준으로 (기본: 앞에 있는 앱)\n  --settle SETTLE    덤프 전 대기 초\n  -o OUT, --out OUT  파일로 저장\n  --print            --out과 함께 화면에도 출력\n  --json             요소 목록을 JSON으로\n",
+  "stderr": ""
+}

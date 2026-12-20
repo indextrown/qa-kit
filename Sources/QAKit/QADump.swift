@@ -20,14 +20,33 @@ public enum QADump {
     /// 현재 화면을 덤프한다.
     /// - Parameters:
     ///   - app: 대상 앱
-    ///   - settle: 덤프 전 기다릴 시간 (화면 전환/애니메이션 대기)
+    ///   - settle: 덤프 전 최대로 기다릴 시간 (화면 전환/애니메이션 대기). 앱 안 AutoID가 한가하다고 답하면 그때 바로 읽는다.
     ///   - name: 지정하면 results/ui-dump.txt 대신 results/dumps/<name>.txt에 저장 (시나리오 `dump:` 단계용)
     /// 실기기에서 저장할 파일을 첨부 대신 받아 갈 곳 (결과 폴더 기준 경로, 내용).
     /// 상주 실행기는 xcresult를 꺼내지 않으므로 이것으로 모아 응답에 담는다.
     public static var fileSink: ((String, String) -> Void)?
 
+    /// 화면 전환 · 한 번 도는 애니메이션이 끝날 때까지 (최대 `settle`초). 앱 안 AutoID에게 dev.qakit.idle-ask로 묻고
+    /// dev.qakit.idle 답이 오면 바로 돌아간다 — 보통 0.1초 안팎. AutoID가 없는 앱이면 예전처럼 `settle`초를 다 쉰다.
+    private static var idleReplied = false
+    private static var idleListening = false
+    static func waitIdle(upTo settle: TimeInterval) {
+        guard settle > 0 else { return }
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        if !idleListening {
+            idleListening = true
+            CFNotificationCenterAddObserver(center, nil, { _, _, _, _, _ in
+                MainActor.assumeIsolated { QADump.idleReplied = true }
+            }, "dev.qakit.idle" as CFString, nil, .deliverImmediately)
+        }
+        idleReplied = false
+        CFNotificationCenterPostNotification(center, CFNotificationName("dev.qakit.idle-ask" as CFString), nil, nil, true)
+        let end = Date().addingTimeInterval(settle)
+        while !idleReplied && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
+    }
+
     public static func run(app: XCUIApplication, settle: TimeInterval = 2, name: String? = nil, save: Bool = true) throws -> String {
-        RunLoop.current.run(until: Date().addingTimeInterval(settle))
+        waitIdle(upTo: settle)
 
         let snapshot = try app.snapshot()
         var lines: [String] = []

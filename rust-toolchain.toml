@@ -1,0 +1,7 @@
+# qakit 개발 툴체인. rustup이 이 파일을 읽어 같은 버전과 두 타깃을 써요.
+# rustup 1.28부터는 이 파일만으로 자동 설치되지 않아서 docs/development.md의 설치 줄과 함께 봐요.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin"]

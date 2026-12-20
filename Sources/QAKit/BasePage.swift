@@ -28,13 +28,13 @@ open class BasePage {
 
     /// 화면이 떠 있는지
     public func isDisplayed(timeout: TimeInterval = 0) -> Bool {
-        timeout > 0 ? anchor.waitForExistence(timeout: timeout) : anchor.exists
+        timeout > 0 ? (anchor.exists || anchor.waitForExistence(timeout: timeout)) : anchor.exists
     }
 
     /// 화면이 뜰 때까지 기다리고, 안 뜨면 실패
     @discardableResult
     public func waitUntilDisplayed(timeout: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line) -> Self {
-        if !anchor.waitForExistence(timeout: timeout) {
+        if !(anchor.exists || anchor.waitForExistence(timeout: timeout)) {
             XCTFail("\(type(of: self))가 \(Int(timeout))초 안에 뜨지 않음 (anchor: \(anchor.identifier))", file: file, line: line)
         }
         return self

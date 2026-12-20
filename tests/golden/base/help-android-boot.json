@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit android boot [-h] [--avd AVD] [--headless]\n                          [--orientation {landscape,portrait,auto}]\n                          [--landscape]\n\noptional arguments:\n  -h, --help            show this help message and exit\n  --avd AVD             AVD 이름 (기본 qakit)\n  --headless            창 없이 (CI)\n  --orientation {landscape,portrait,auto}, -o {landscape,portrait,auto}\n                        부팅 뒤 화면 방향 고정 (landscape: 가로, portrait: 세로, auto: 기기\n                        회전 따름)\n  --landscape           = --orientation landscape\n",
+  "stderr": ""
+}

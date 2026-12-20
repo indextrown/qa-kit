@@ -1,0 +1,95 @@
+{
+  "code": 1,
+  "stdout": "시나리오 실행기 빌드 중 (도구가 바뀌었을 때 한 번)...\n상주 실행기 시작 중 (앱 실행 포함 1분 안팎)...\n✅ 상주 실행기 준비됨 (포트 N, N초)\n덤프 저장: <TMP>/work/ios-run/QA/results/dumps/fail.txt\n❌ 나타나지 않음: HomeViewController.titleLable (N초)  (N초 · 실행기 시작 포함 전체 N초)\n   대신 이 대상? (실패 시점 화면에 하나만 있는 비슷한 요소):\n     → HomeViewController.titleLabel  (StaticText \"홈\", 비슷함 88%)\n   실패 시점 화면 구조: <TMP>/work/ios-run/QA/results/do-fail-dump.txt\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo"
+    ],
+    [
+      "xcodebuild",
+      "-version"
+    ],
+    [
+      "xcodegen",
+      "generate",
+      "--quiet",
+      "--spec",
+      "<TMP>/qhome/src/ScenarioRunner/project.yml",
+      "--project",
+      "<TMP>/qhome/src/ScenarioRunner"
+    ],
+    [
+      "xcodebuild",
+      "build-for-testing",
+      "-project",
+      "<TMP>/qhome/src/ScenarioRunner/QAScenarioRunner.xcodeproj",
+      "-scheme",
+      "ScenarioTests",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-derivedDataPath",
+      "<TMP>/qhome/.build/scenario-runner"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "get_app_container",
+      "AAAAAAAA-0000-0000-0000-000000000001",
+      "com.example.demo",
+      "data"
+    ],
+    [
+      "xcodebuild",
+      "test-without-building",
+      "-xctestrun",
+      "<TMP>/qhome/.build/scenario-runner/Build/Products/Runner_iphonesimulator.xctestrun",
+      "-destination",
+      "id=AAAAAAAA-0000-0000-0000-000000000001",
+      "-resultBundlePath",
+      "<TMP>/home/.qakit/serve/AAAAAAAA-0000-0000-0000-000000000001.xcresult",
+      "-only-testing",
+      "ScenarioTests/ScenarioTests/test_serve"
+    ],
+    [
+      "env",
+      "TEST_RUNNER_QA_ARG_APP_PREFS=/fake/containers/com.example.demo.app/Library/Preferences/com.example.demo.plist",
+      "TEST_RUNNER_QA_ARG_SERVE_IDLE=1800",
+      "TEST_RUNNER_QA_ARG_SERVE_LAUNCH=1",
+      "TEST_RUNNER_QA_ARG_SERVE_STATE=<TMP>/home/.qakit/serve/AAAAAAAA-0000-0000-0000-000000000001.runner.json",
+      "TEST_RUNNER_QA_ARG_SERVE_TOKEN=<TOKEN>",
+      "TEST_RUNNER_QA_BUNDLE_ID=com.example.demo",
+      "TEST_RUNNER_QA_LANGUAGE=ko",
+      "TEST_RUNNER_QA_LOCALE=ko_KR",
+      "TEST_RUNNER_QA_RESULTS_DIR=<TMP>/work/ios-run/QA/results",
+      "TEST_RUNNER_QA_SECRETS_FILE=<TMP>/work/ios-run/QA/secrets.txt",
+      "TEST_RUNNER_QA_SECRET_PASSWORD=hunter2secret",
+      "TEST_RUNNER_QA_SECRET_USER=tester",
+      "TEST_RUNNER_QA_TAPS_FILE=<TMP>/work/ios-run/QA/.qakit/taps.jsonl"
+    ],
+    [
+      "serve",
+      "/step",
+      {
+        "wait": "HomeViewController.titleLable"
+      },
+      true
+    ]
+  ],
+  "files": {
+    "work/ios-run/QA/results/do-fail-dump.txt": "# qakit dump-ui\n# app: com.example.demo\nApplication \"Demo\" @0,0 402x874\n  Other #HomeViewController.view @0,0 402x874\n    StaticText #HomeViewController.titleLabel \"홈\" @16,100 200x30\n    Button #HomeViewController.settingsButton \"설정\" @300,100 80x44\n    Button \"로그아웃 •••\" @16,800 370x44\n",
+    "work/ios-run/QA/.qakit/do-steps.jsonl": "<없음>"
+  }
+}

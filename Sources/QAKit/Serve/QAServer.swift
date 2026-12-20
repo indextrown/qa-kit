@@ -12,6 +12,21 @@
 import Foundation
 import Network
 
+/// 지금 처리 중인 요청을 보낸 쪽이 끊겼다 (멈추기 · Ctrl-C · 강제 종료로 `qakit run`이 죽음).
+/// 시나리오의 기다리는 곳(pollInterrupts)과 단계 시작에서 보고 그만둔다 — 그러지 않으면 아무도 기다리지 않는
+/// 단계(최대 수십 초)가 끝날 때까지 다음 화면 읽기 · 실행이 줄을 선다.
+public enum QACancel {
+    private static let lock = NSLock()
+    private static var on = false
+    public static var requested: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return on
+    }
+    static func set(_ value: Bool) {
+        lock.lock(); on = value; lock.unlock()
+    }
+}
+
 public final class QAServer {
 
     public struct Request {
@@ -30,9 +45,14 @@ public final class QAServer {
     }
 
     private struct Pending {
+        let id: Int
         let request: Request
         let reply: (Response) -> Void
     }
+
+    private var nextID = 0
+    /// 메인 루프가 지금 처리 중인 요청 (보낸 쪽이 끊기면 QACancel).
+    private var running: Int?
 
     public let token: String
     public private(set) var port: UInt16 = 0
@@ -105,9 +125,16 @@ public final class QAServer {
     public func processNext(_ handler: (Request) -> Response) -> Bool {
         lock.lock()
         let next = pending.isEmpty ? nil : pending.removeFirst()
+        running = next?.id
         lock.unlock()
         guard let next else { return false }
-        next.reply(handler(next.request))
+        QACancel.set(false)
+        let response = handler(next.request)
+        lock.lock()
+        running = nil
+        lock.unlock()
+        QACancel.set(false)
+        next.reply(response)
         return true
     }
 
@@ -143,8 +170,30 @@ public final class QAServer {
             return
         }
         lock.lock()
-        pending.append(Pending(request: request, reply: reply))
+        nextID += 1
+        let id = nextID
+        pending.append(Pending(id: id, request: request, reply: reply))
         lock.unlock()
+        watchClose(connection, id: id)
+    }
+
+    /// 요청을 보낸 뒤 응답을 기다리던 쪽이 연결을 닫으면(프로세스가 죽음) 그 요청을 그만둔다:
+    /// 아직 줄에 있으면 빼고, 처리 중이면 QACancel. 응답을 보낸 뒤 우리가 닫을 때도 불리지만 그땐 running이 이미 비어 있다.
+    private func watchClose(_ connection: NWConnection, id: Int) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] _, _, isComplete, error in
+            guard let self else { return }
+            guard isComplete || error != nil else {
+                self.watchClose(connection, id: id)
+                return
+            }
+            self.lock.lock()
+            if self.running == id {
+                QACancel.set(true)
+            } else {
+                self.pending.removeAll { $0.id == id }
+            }
+            self.lock.unlock()
+        }
     }
 
     // MARK: - HTTP (최소한: 요청 한 개, Content-Length 본문, 응답 뒤 연결 닫음)

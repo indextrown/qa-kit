@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "devicectl",
+      "list",
+      "devices",
+      "--json-output",
+      "<TMP>/tmp/<FILE>"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "📱 실기기: Kim's iPhone Mini (iPhone 13 mini, iOS 18.2, 무선 연결됨)\n{\n \"simulator\": \"iPhone 17\",\n \"slim\": false,\n \"slim_explicit\": false,\n \"stock_simulator\": \"iPhone 17\",\n \"state_name\": \"installed-device-00008110-000B11112222801E\",\n \"device\": {\n  \"name\": \"Kim's iPhone Mini\",\n  \"id\": \"1F2E3D4C-0000-0000-0000-00000000BBBB\",\n  \"udid\": \"00008110-000B11112222801E\",\n  \"model\": \"iPhone 13 mini\",\n  \"os\": \"18.2\",\n  \"state\": \"connected\",\n  \"transport\": \"localNetwork\",\n  \"developerMode\": true,\n  \"available\": true\n },\n \"secrets_path\": \"<TMP>/work/minimal/secrets.txt\"\n}\n"
+}

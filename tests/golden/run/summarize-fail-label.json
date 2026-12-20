@@ -1,0 +1,38 @@
+{
+  "code": 0,
+  "stdout": "── 결과: 통과 0 / 실패 1 / 전체 1\n\n❌ ScenarioTests/test_run()\n   원인: 기대 조건 실패: {\"label\": \"설 정\", \"type\": \"button\"}\n   마지막 단계:\n     - [1] launch fresh\n     -   앱 실행\n     - [2] tap LoginViewController.loginButton\n     -   누름\n     -     깊이 3\n     -       깊이 4\n     - [3] wait HomeViewController.titleLable\n   대신 이 대상? (실패 시점 화면에 하나만 있는 비슷한 요소):\n     → { type: button, label: \"설정\" }  (Button, 비슷함 80%)\n   실패 시점 화면 구조 (ID/라벨 있는 요소):\n           StaticText, identifier: 'HomeViewController.titleLabel', label: '홈' @16,100 200x30\n           Button, identifier: 'HomeViewController.settingsButton', label: '설정' Selected @300,100 80x44\n           Button, label: '로그아웃 •••' Disabled @16,800 370x44\n           Table, identifier: 'HomeViewController.shipTable' @0,200 402x500\n   스크린샷: <TMP>/work/ios-run/QA/results/r1/result-attachments/shot1.png\n",
+  "stderr": "",
+  "calls": [
+    [
+      "xcrun",
+      "xcresulttool",
+      "get",
+      "test-results",
+      "tests",
+      "--path",
+      "<TMP>/work/ios-run/QA/results/r1/result.xcresult"
+    ],
+    [
+      "xcrun",
+      "xcresulttool",
+      "export",
+      "attachments",
+      "--path",
+      "<TMP>/work/ios-run/QA/results/r1/result.xcresult",
+      "--output-path",
+      "<TMP>/work/ios-run/QA/results/r1/result-attachments"
+    ],
+    [
+      "xcrun",
+      "xcresulttool",
+      "get",
+      "test-results",
+      "activities",
+      "--path",
+      "<TMP>/work/ios-run/QA/results/r1/result.xcresult",
+      "--test-id",
+      "ScenarioTests/test_run()",
+      "--compact"
+    ]
+  ]
+}

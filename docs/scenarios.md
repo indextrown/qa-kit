@@ -27,7 +27,7 @@ steps:
 ```
 
 ```bash
-qakit check search-favorite      # 형식 + 적힌 ID가 앱에 있는지 (실행 없이, Swift의 컴파일 에러 역할)
+qakit check search-favorite      # 형식 + 단계 문법 + 적힌 ID가 앱에 있는지 (실행 없이, Swift의 컴파일 에러 역할)
 qakit run search-favorite        # 실행 (reset: true면 앱 초기화부터)
 qakit run search-favorite --var item=라떼   # vars 값을 바꿔서 실행 (매개변수)
 ```

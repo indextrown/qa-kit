@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: qakit android frames [-h] --port PORT\nqakit android frames: error: the following arguments are required: --port\n"
+}

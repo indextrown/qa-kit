@@ -1,0 +1,5 @@
+{
+  "code": 1,
+  "stderr": "❌ qakit.yml 3번째 줄을 읽을 수 없음:   - bad: item\n",
+  "stdout": ""
+}

@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "coverage",
+    "device": null,
+    "func": "cmd_coverage",
+    "json": true,
+    "secrets": null,
+    "slim": null,
+    "unused": true,
+    "workspace": null
+  }
+}

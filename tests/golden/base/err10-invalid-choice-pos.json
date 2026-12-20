@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: qakit android rotate [-h] [--avd AVD] {landscape,portrait,auto}\nqakit android rotate: error: argument orientation: invalid choice: 'sideways' (choose from 'landscape', 'portrait', 'auto')\n"
+}

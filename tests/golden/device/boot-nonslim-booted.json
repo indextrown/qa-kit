@@ -1,0 +1,15 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n \"udid\": \"AAAAAAAA-0000-0000-0000-000000000001\",\n \"simulator\": \"iPhone 17\",\n \"slim\": false,\n \"state_name\": \"installed\",\n \"state_files\": []\n}\n"
+}

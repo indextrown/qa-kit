@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "{\n \"active\": 90,\n \"binary\": \"Demo\",\n \"app\": {\n  \"HomeViewController.reload()\": 20,\n  \"ShipStore.decode()\": 30\n },\n \"src\": {\n  \"HomeViewController.reload()\": \"Home.swift:40\"\n },\n \"self\": [\n  [\n   \"??? (SwiftUI)\",\n   \"SwiftUI\",\n   40\n  ],\n  [\n   \"HomeViewController.reload()\",\n   \"Demo\",\n   10\n  ],\n  [\n   \"ShipStore.decode()\",\n   \"Demo\",\n   30\n  ],\n  [\n   \"objc_msgSend\",\n   \"libobjc.A.dylib\",\n   10\n  ]\n ],\n \"top\": {\n  \"active\": 90,\n  \"binary\": \"Demo\",\n  \"self\": [\n   [\n    \"??? (SwiftUI)\",\n    \"SwiftUI\",\n    44.44444444444444\n   ],\n   [\n    \"ShipStore.decode()\",\n    \"앱\",\n    33.333333333333336\n   ],\n   [\n    \"HomeViewController.reload()\",\n    \"앱\",\n    11.11111111111111\n   ]\n  ],\n  \"app\": [\n   [\n    \"ShipStore.decode()\",\n    \"\",\n    33.333333333333336\n   ],\n   [\n    \"HomeViewController.reload()\",\n    \"Home.swift:40\",\n    22.22222222222222\n   ]\n  ]\n }\n}\n",
+  "stderr": "",
+  "calls": []
+}

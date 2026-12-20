@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "restore",
+    "device": null,
+    "force": true,
+    "from_name": "a",
+    "func": "cmd_restore",
+    "secrets": null,
+    "slim": null,
+    "to": "b",
+    "workspace": null
+  }
+}

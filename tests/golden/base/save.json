@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "save",
+    "device": null,
+    "func": "cmd_save",
+    "message": "memo",
+    "secrets": null,
+    "slim": null,
+    "workspace": null
+  }
+}

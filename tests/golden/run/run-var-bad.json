@@ -1,0 +1,15 @@
+{
+  "code": 2,
+  "stdout": "",
+  "stderr": "❌ --var 형식이 잘못됐습니다: 'novalue'\n   → 예) --var ship=\"ULTRA FOREST\"\n",
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ]
+}

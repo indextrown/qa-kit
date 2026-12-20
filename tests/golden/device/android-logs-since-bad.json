@@ -1,0 +1,20 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ --since 형식: 30s, 10m, 2h (받은 값: ten)\n",
+  "stdout": ""
+}

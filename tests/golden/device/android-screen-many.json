@@ -1,0 +1,12 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ]
+  ],
+  "code": 1,
+  "stderr": "❌ 안드로이드 기기가 여러 대 연결돼 있습니다: emulator-5554, R5CT\n   → ANDROID_SERIAL=<serial> 로 하나를 고르세요\n",
+  "stdout": ""
+}

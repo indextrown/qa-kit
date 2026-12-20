@@ -1,0 +1,5 @@
+{
+  "code": 0,
+  "stdout": "usage: qakit doctor [-h] [--system] [--json] [--timeout TIMEOUT]\n                    [--build {debug,release}] [--device [기기]] [--slim]\n                    [--no-slim]\n\noptional arguments:\n  -h, --help            show this help message and exit\n  --system              작업공간 없이 이 맥의 도구만 (Xcode·xcodegen·AI·안드로이드)\n  --json                --system 결과를 JSON으로 (맥 앱이 읽음)\n  --timeout TIMEOUT     바깥 도구(xcodebuild·simctl 등) 하나를 기다리는 최대 초 (기본 20) — 넘기면\n                        그 항목만 '확인 못 함'\n  --build {debug,release}\n                        빌드 종류 (기본 debug)\n  --device [기기]         실기기에서 실행: select(방향키로 고르기, 값 생략 시) · last(지난번 기기) ·\n                        <기기 이름>\n  --slim                SimSlim으로 백그라운드 서비스를 끈 슬림 시뮬레이터에서 실행 — iOS 시뮬레이터의 기본\n                        (simslim이 있으면). 직접 주면 슬림을 못 쓸 때 멈춤 · brew install\n                        mobai-app/tap/simslim\n  --no-slim             슬림 시뮬레이터를 쓰지 않고 qakit.yml의 기본 시뮬레이터에서 실행 (푸시 알림 · 유니버설\n                        링크 시나리오 등)\n",
+  "stderr": ""
+}

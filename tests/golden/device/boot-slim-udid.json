@@ -1,0 +1,75 @@
+{
+  "calls": [
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "create",
+      "iPhone 17 (qakit slim 만드는 중)",
+      "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+      "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
+    ],
+    [
+      "simslim",
+      "on",
+      "BBBBBBBB-0000-0000-0000-000000000001"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "rename",
+      "BBBBBBBB-0000-0000-0000-000000000001",
+      "iPhone 17 (qakit slim)"
+    ],
+    [
+      "xcrun",
+      "simctl",
+      "list",
+      "devices",
+      "available",
+      "-j"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "슬림 시뮬레이터 만드는 중 (처음 한 번, 1~2분): iPhone 17 (qakit slim) ← iPhone 17 · iOS-26-5\n✅ 슬림 시뮬레이터 준비: iPhone 17 (qakit slim)\n{\n \"udid\": \"BBBBBBBB-0000-0000-0000-000000000001\",\n \"simulator\": \"iPhone 17 (qakit slim)\",\n \"slim\": true,\n \"state_name\": \"installed-slim\",\n \"state_files\": []\n}\n"
+}

@@ -1,0 +1,4 @@
+name: 로그인
+steps:
+  - use: open-app
+  - tap: loginButton

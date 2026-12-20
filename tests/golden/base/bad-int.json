@@ -1,0 +1,5 @@
+{
+  "code": 2,
+  "stderr": "usage: qakit history [-h] [-n N] [--test TEST] [--build {debug,release}]\n                     [--device [기기]] [--slim] [--no-slim]\nqakit history: error: argument -n: invalid int value: 'many'\n",
+  "stdout": ""
+}

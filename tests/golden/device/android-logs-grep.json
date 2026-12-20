@@ -1,0 +1,66 @@
+{
+  "calls": [
+    [
+      "adb",
+      "devices",
+      "-l"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "pm",
+      "list",
+      "packages",
+      "-U",
+      "com.example.droid"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "--uid=10123"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "crash"
+    ],
+    [
+      "adb",
+      "-s",
+      "emulator-5554",
+      "shell",
+      "logcat",
+      "-d",
+      "-v",
+      "threadtime",
+      "-b",
+      "system"
+    ]
+  ],
+  "code": 0,
+  "stderr": "",
+  "stdout": "12-17 10:00:00.100  1234  1234 I MainActivity: started\n12-17 10:00:00.600  1234  1234 E Repo: load failed 42 times\n12-17 10:00:00.700  1234  1234 E Repo: load failed 7 times\n12-17 10:00:00.800  1234  1234 W Repo: slow {\"refresh_token\":\"•••\",\"password\":\"•••\"}\n"
+}

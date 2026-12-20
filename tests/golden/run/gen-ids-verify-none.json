@@ -1,0 +1,6 @@
+{
+  "code": 1,
+  "stdout": "   소스 2개 → ID 8개 → Runner/UITests/Generated/QAIDs.swift\n",
+  "stderr": "❌ 비교할 화면 덤프가 없습니다.\n   → qakit dump-ui 를 화면별로 몇 번 실행한 뒤 다시 시도하세요.\n",
+  "calls": []
+}

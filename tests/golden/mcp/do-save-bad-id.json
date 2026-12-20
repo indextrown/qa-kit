@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "stdout": "✅ 시나리오 초안: <TMP>/work/ios-run/QA/scenarios/bad-01.qa.yml (단계 1개)\n⚠️  앱에 없는 ID: LoginViewController.loginBtn (비슷한 ID: LoginViewController.loginButton, LoginViewController.headerView, LoginViewController.emailField)\n✅ 형식·ID 검사 통과 → 다듬은 뒤 qakit run bad-01\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "work/ios-run/QA/scenarios/bad-01.qa.yml": "name: bad-01\n# (qakit do 기록에서 만든 초안, <MINUTE>) 무엇을 확인하는지 1~2줄로 바꿔 쓰고, 판정(expect)을 더한다.\nsteps:\n  - tap: LoginViewController.loginBtn\n"
+  }
+}

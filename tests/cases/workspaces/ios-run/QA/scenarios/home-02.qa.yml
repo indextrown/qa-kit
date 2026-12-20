@@ -1,0 +1,6 @@
+name: 홈 목록
+tags: [home]
+steps:
+  - use: open-app
+  - tap: HomeViewController.shipTable
+  - wait: HomeViewController.titleLabel

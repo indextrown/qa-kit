@@ -1,0 +1,6 @@
+{
+  "calls": [],
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\"error\": \"steps는 목록이어야 합니다: 'hello'\"}\n"
+}

@@ -1,0 +1,6 @@
+{
+  "code": 0,
+  "stdout": "{\n \"targets\": [\n  \"HomeViewController.titleLabel  (StaticText \\\"홈\\\", 비슷함 88%)\"\n ],\n \"lines\": [\n  \"   대신 이 대상? (실패 시점 화면에 하나만 있는 비슷한 요소):\",\n  \"     → HomeViewController.titleLabel  (StaticText \\\"홈\\\", 비슷함 88%)\"\n ],\n \"elements\": [\n  {\n   \"type\": \"StaticText\",\n   \"id\": \"HomeViewController.titleLabel\",\n   \"label\": \"홈\"\n  },\n  {\n   \"type\": \"Button\",\n   \"id\": \"HomeViewController.settingsButton\",\n   \"label\": \"설정\"\n  },\n  {\n   \"type\": \"Button\",\n   \"id\": null,\n   \"label\": \"로그아웃 hunter2secret\"\n  }\n ]\n}\n",
+  "stderr": "",
+  "calls": []
+}

@@ -1,0 +1,10 @@
+{
+  "code": 0,
+  "stdout": "✅ 시나리오 초안: <TMP>/work/ios-run/QA/scenarios/login-02.qa.yml (단계 5개, 탭 다음 기다림 2곳을 탭의 expect로 합침)\n✅ 형식·ID 검사 통과 → 다듬은 뒤 qakit run login-02\n",
+  "stderr": "",
+  "calls": [],
+  "files": {
+    "work/ios-run/QA/scenarios/login-02.qa.yml": "name: \"로그인: 다시\"\n# (qakit do 기록에서 만든 초안, <MINUTE>) 무엇을 확인하는지 1~2줄로 바꿔 쓰고, 판정(expect)을 더한다.\ntags: [smoke, 새 태그]\nsteps:\n  - use: open-app\n  - tap: LoginViewController.loginButton\n    expect: { visible: HomeViewController.titleLabel }\n  - tap: HomeViewController.settingsButton\n    timeout: 3\n    expect: { visible: { label: 설정 } }\n    expect-timeout: 8\n  - type: { into: LoginViewController.emailField, text: \"a, b\" }\n  - swipe:\n      on: HomeViewController.shipTable\n      dir: up\n",
+    "work/ios-run/QA/README.md": "<없음>"
+  }
+}

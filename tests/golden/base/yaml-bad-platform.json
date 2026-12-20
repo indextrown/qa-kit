@@ -1,0 +1,5 @@
+{
+  "code": 1,
+  "stderr": "❌ qakit.yml platform은 ios 또는 android여야 합니다: windows\n",
+  "stdout": ""
+}

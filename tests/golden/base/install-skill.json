@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "parsed": {
+    "app": null,
+    "build": null,
+    "command": "install-skill",
+    "device": null,
+    "func": "cmd_install_skill",
+    "secrets": null,
+    "slim": null,
+    "uninstall": true,
+    "workspace": null
+  }
+}

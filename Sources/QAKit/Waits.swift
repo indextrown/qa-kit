@@ -61,7 +61,8 @@ public extension XCUIElement {
 
     /// 나타날 때까지 기다린 뒤 탭. 없으면 실패.
     func waitAndTap(timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
-        guard waitForExistence(timeout: timeout) else {
+        // 이미 있으면 바로 (waitForExistence는 있는 요소에도 1초 가까이 걸림 — type 2.1초 중 1초)
+        guard exists || waitForExistence(timeout: timeout) else {
             XCTFail("요소가 \(Int(timeout))초 안에 나타나지 않음: \(self)", file: file, line: line)
             return
         }
@@ -70,11 +71,13 @@ public extension XCUIElement {
 
     /// 기존 내용을 지우고 입력. secure: true면 실패 메시지에 값을 남기지 않는다.
     func clearAndType(_ text: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
-        guard waitForExistence(timeout: timeout) else {
+        // 이미 있으면 바로 (waitForExistence는 있는 요소에도 1초 가까이 걸림 — type 2.1초 중 1초)
+        guard exists || waitForExistence(timeout: timeout) else {
             XCTFail("입력 칸이 \(Int(timeout))초 안에 나타나지 않음: \(identifier)", file: file, line: line)
             return
         }
-        tap()
+        // 이미 입력 중인 칸이면 다시 누르지 않는다 (누르기 한 번 0.3~0.4초)
+        if (value(forKey: "hasKeyboardFocus") as? Bool) != true { tap() }
         if let current = value as? String, !current.isEmpty, current != placeholderValue {
             typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
         }
